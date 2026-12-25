@@ -160,7 +160,6 @@ export default function Wochenrueckblick() {
       </div>
       {zeilen.length > 0 && (
         <div className="mt-3 rounded-2xl bg-karte2 px-3 py-2">
-          <p className="pb-1 text-[11px] text-grau">Letzte 7 Tage, Pfeil: Vergleich mit den 7 Tagen davor</p>
           {zeilen.map((z) => (
             <VergleichZeile key={z.label} z={z} />
           ))}
@@ -174,18 +173,15 @@ export default function Wochenrueckblick() {
           )}
         </div>
       )}
-      <div className="mt-3 space-y-2">
-        {erkenntnisse.length === 0 ? (
-          <p className="text-[13px] text-grau">Zusammenhänge (z. B. Schlaf und Stimmung) erscheinen, sobald genug Einträge da sind.</p>
-        ) : (
-          erkenntnisse.map((e) => (
+      {erkenntnisse.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {erkenntnisse.map((e) => (
             <p key={e} className="rounded-2xl bg-karte2 p-3 text-[14px] leading-snug text-text/85">
               {e}
             </p>
-          ))
-        )}
-        {erkenntnisse.length > 0 && <p className="px-1 text-[11px] text-grau">Basis: letzte 30 Tage. Ein Zusammenhang ist ein Hinweis, kein Beweis.</p>}
-      </div>
+          ))}
+        </div>
+      )}
     </Karte>
   )
 }

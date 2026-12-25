@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Inbox, List, ListChecks, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Inbox, List, type LucideIcon } from 'lucide-react'
 import { db, type Aufgabe } from '../../core/db'
 import { heute } from '../../core/datum'
 import { kurzDatum, relativ } from '../../core/format'
@@ -171,12 +171,6 @@ export default function ErinnerungenSeite() {
         )}
       {listenName && <NeuerAbschnitt ort={listenOrt(listenName)} farbe={farbe} />}
       {eintraege.length === 0 && ansicht === 'erledigt' && <p className="py-6 text-center text-grau">Noch nichts erledigt.</p>}
-
-      <div className="mt-6">
-        <p className="flex items-center justify-center gap-1 text-[12px] text-grau">
-          <ListChecks size={13} /> Änderungen gehen beim nächsten Abgleich (↻ auf Heute) an Apple.
-        </p>
-      </div>
 
       <ErinnerungSheet aufgabe={bearbeiten} listen={listen} onZu={() => setBearbeiten(undefined)} />
     </div>

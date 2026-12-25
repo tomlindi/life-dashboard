@@ -46,7 +46,6 @@ export function ZielFormular({ offen, onZu }: FormProps) {
           </button>
         ))}
       </div>
-      <p className="mb-4 text-[13px] text-grau">Tipp: Danach kannst du Unterziele hinzufügen. Der Fortschritt berechnet sich dann automatisch.</p>
       <Knopf farbe={FARBE} onClick={speichern} deaktiviert={!titel.trim()}>
         Ziel anlegen
       </Knopf>

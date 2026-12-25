@@ -8,6 +8,12 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.16.0 – 25.12.2026
+
+**Aufgeräumt.** Beim Scrollen läuft der Text nicht mehr hinter die Statusleiste. Erklärtexte unter den Karten sind weg (in Einstellungen, Import und Backup bleiben die Anleitungen). Unter Körper erscheinen nur noch Karten mit Werten.
+
+**Schlaf zeigt nur noch die letzte Nacht.** Verläufe, Wochenschnitt und die Liste früherer Nächte sind weg. Die Daten bleiben gespeichert und zählen weiter für Erholung und Schnitt.
+
 ## 1.15.0 – 25.12.2026
 
 **Drei Ringe auf Heute.** Die Karte „Dein Tag“ zeigt Erholung und Schlaf (0 bis 100) und Belastung (0 bis 21, aus den Trainings von heute). Bei der Erholung zählt die HRV jetzt am meisten, dadurch kann der Wert anders ausfallen als vorher.

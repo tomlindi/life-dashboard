@@ -205,7 +205,6 @@ function UebungenVerwalten({ alle }: { alle: RehaUebung[] }) {
   return (
     <Karte>
       <Aufklapper titel="Übungen vom Physio" anzahl={alle.length} farbe={FARBE} standardOffen={alle.length === 0}>
-        <p className="mb-2 text-[13px] leading-snug text-grau">Nur Übungen eintragen, die dein Physio dir gegeben hat. Ausgeschaltete Übungen bleiben gespeichert, stehen aber nicht mehr bei „Heute“.</p>
         <ul className="mb-2">
           {alle.map((u) => (
             <li key={u.id} className="flex items-center gap-2 py-1">
@@ -250,7 +249,6 @@ export default function KnieSeite() {
       <VerlaufKarte opDatum={opDatum} />
       <Meilensteine />
       <UebungenVerwalten alle={alle} />
-      <p className="px-1 text-[12px] leading-snug text-grau">Die App plant kein Training. Belastung, Übungen und Freigaben sprichst du mit Arzt und Physio ab.</p>
     </Seite>
   )
 }

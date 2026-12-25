@@ -8,7 +8,6 @@ import type { Mahlzeit } from '../../core/db'
 import { zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
-import HealthSymbol from '../../core/ui/HealthSymbol'
 import Sheet from '../../core/ui/Sheet'
 import { Knopf } from '../../core/ui/Formular'
 import { FARBE, NAEHRWERTE, alsText, alsZahl, hatNaehrwerte, summe, useErnaehrungsZiele, type Naehrwert, type Naehrwerte } from './naehrwerte'
@@ -46,13 +45,6 @@ export default function NaehrwertRinge({ mahlzeiten, health }: { mahlzeiten: Mah
           </div>
         ))}
       </div>
-      {health ? (
-        <p className="mt-3 flex items-center gap-1.5 text-[13px] text-grau">
-          <HealthSymbol /> Aus Apple Health. Die Schätzungen der Foto-Analyse zählen heute nicht dazu.
-        </p>
-      ) : (
-        mahlzeiten.some(hatNaehrwerte) && <p className="mt-3 text-[13px] text-grau">Geschätzt aus deinen Mahlzeiten (noch keine Werte aus Apple Health).</p>
-      )}
       {!health && ohne > 0 && (
         <p className="mt-3 text-[13px] text-grau">{ohne === 1 ? '1 Mahlzeit' : `${ohne} Mahlzeiten`} ohne Nährwerte</p>
       )}
@@ -106,9 +98,6 @@ function ZieleFormular({ ziele, onSpeichern }: { ziele: Naehrwerte; onSpeichern:
           </label>
         ))}
       </div>
-      <p className="text-[13px] leading-snug text-grau">
-        Faustregel für Sportler: etwa 1,2–2 g Protein pro kg Körpergewicht. Wie viele Kalorien du brauchst, hängt stark von Größe, Gewicht und Training ab.
-      </p>
       <Knopf farbe={FARBE} onClick={speichern}>
         Speichern
       </Knopf>

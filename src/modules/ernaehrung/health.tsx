@@ -104,10 +104,8 @@ export function WasserUndAlkohol() {
             <GlassWater key={i} size={zielGlaeser > 10 ? 26 : 30} color={i < volleGlaeser ? '#64d2ff' : 'var(--color-leer)'} fill={i < volleGlaeser ? '#64d2ff55' : 'transparent'} />
           ))}
         </div>
-        {ausHealth ? (
-          // Health hat für heute einen Wert -> der ersetzt den Zähler (sonst wäre es doppelt)
-          <p className="text-[13px] leading-snug text-grau">Heute kommt der Wert aus Apple Health und ersetzt den Gläser-Zähler.</p>
-        ) : (
+        {/* Hat Health für heute einen Wert, ersetzt der den Zähler (sonst wäre es doppelt) */}
+        {!ausHealth && (
           <div className="flex gap-2">
             <button onClick={() => db.wasser.put({ datum: tag, glaeser: Math.max(0, glaeser - 1) })} className="tippbar flex h-12 w-14 items-center justify-center rounded-2xl bg-karte2" aria-label="Ein Glas weniger">
               <Minus size={20} />

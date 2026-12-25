@@ -92,7 +92,6 @@ export default function StressMusterKarte() {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-[12px] leading-snug text-grau">Garmin liefert nur den Tagesschnitt, Uhrzeiten gibt es nicht.</p>
     </Karte>
   )
 }

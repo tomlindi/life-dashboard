@@ -266,9 +266,6 @@ export default function AufgabenListe({ projektId, aufgaben, farbe }: { projektI
           </Aufklapper>
         </div>
       )}
-      <p className="pl-2 pt-1 text-[12px] text-grau">
-        Tipp: Aufgabe nach links wischen für Unteraufgabe{abschnitte.length > 0 ? ', Abschnitt' : ''} oder Löschen. Abschnitts-Überschrift antippen zum Umbenennen, Verschieben oder Löschen.
-      </p>
       <AbschnittWahl
         titel={verschieben?.titel}
         abschnitte={abschnitte}

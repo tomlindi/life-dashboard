@@ -35,9 +35,6 @@ export default function RingeKarte() {
           </Link>
         ))}
       </div>
-      <p className="mt-3 text-[12px] leading-snug text-grau">
-        Eigene Richtwerte. Belastung geht bis {BELASTUNG_MAX} und zählt nur Trainings. Für dein Knie zählt, was dein Physio sagt.
-      </p>
     </Karte>
   )
 }

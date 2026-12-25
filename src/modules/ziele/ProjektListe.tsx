@@ -124,7 +124,6 @@ export default function ProjektListe() {
           <SortierListe eintraege={sichtbar} schluessel={(p) => p.id} onNeueReihenfolge={(neuOrdnung) => speichereReihenfolge(projekte, neuOrdnung)} className="flex flex-col gap-2">
             {(p, zieht) => <ProjektZeile p={p} anteil={f(p).anteil} offen={f(p).offen} zieht={zieht} />}
           </SortierListe>
-          <p className="mt-2 text-[12px] text-grau">Zum Verschieben ein Projekt gedrückt halten und ziehen.</p>
         </>
       ) : (
         <ul className="flex flex-col gap-2">

@@ -151,7 +151,7 @@ export default function Editor({ notiz, onZurueck }: { notiz: Notiz; onZurueck: 
   return (
     <div className="flex min-h-full flex-col px-4 pb-8 pt-3">
       {/* Kopf: zurück + Werkzeuge */}
-      <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-center bg-grund/90 px-2 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-center bg-grund px-2">
         <button onClick={onZurueck} className="tippbar inline-flex min-h-11 flex-1 items-center text-[17px]" style={{ color: FARBE }}>
           <ChevronLeft size={24} /> {ordnerName}
         </button>

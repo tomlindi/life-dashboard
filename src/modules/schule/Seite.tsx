@@ -196,7 +196,6 @@ export default function SchuleSeite() {
           <div>
             <p className="text-[13px] text-grau">entspricht Note</p>
             <p className="text-[40px] font-bold leading-tight">{gesamt === null ? '–' : formatNote(punkteZuNote(gesamt))}</p>
-            <p className="text-[12px] leading-snug text-grau">aus den gerundeten Halbjahresnoten, „2x“-Fächer doppelt</p>
           </div>
         </div>
       </Karte>

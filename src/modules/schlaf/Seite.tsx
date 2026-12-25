@@ -1,25 +1,22 @@
-// Bereich "Schlaf": letzte Nacht, Schlafindex, Schlafenszeit, Phasen und Schlafzeiten (aus Apple Health oder Garmin),
-// Ziel, Diagramm, Verlauf, Wochendurchschnitte, Qualität 1–5. Kommt eine Nacht aus Health, ersetzt sie die eigene Eingabe für diesen Tag.
+// Bereich "Schlaf": nur die letzte Nacht (Dauer, Schlafindex, Phasen aus Apple Health oder Garmin), Schlafenszeit und Ziel.
+// Frühere Nächte bleiben gespeichert (für Schnitt, Erholung und Regelmäßigkeit), stehen hier aber nicht.
+// Kommt eine Nacht aus Health, ersetzt sie die eigene Eingabe für diesen Tag.
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Minus, Plus, Star } from 'lucide-react'
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { db, type Schlaf } from '../../core/db'
-import { heute, kurzerWochentag, letzteTage, tagPlus, uhrzeit } from '../../core/datum'
-import { kurzDatum, mittel, stundenText, zahl } from '../../core/format'
+import { heute, tagPlus, uhrzeit } from '../../core/datum'
+import { stundenText, zahl } from '../../core/format'
 import { useEinstellung } from '../../core/einstellungen'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Knopf, Label, Leer } from '../../core/ui/Formular'
-import SchlafVerlauf from './Verlauf'
-import IndexVerlauf from './IndexVerlauf'
 import { PhasenKarte, SchlafIndexKarte } from './HealthSchlaf'
 import { useHealthNaechte } from '../../core/healthDaten'
 import Herkunft from './Herkunft'
 import Schlafenszeit from './Schlafenszeit'
-import Schlafzeiten from './Schlafzeiten'
 import { hatParameter } from '../../core/adresse'
 
 const FARBE = '#5e5ce6'
@@ -104,21 +101,9 @@ export default function SchlafSeite() {
   // Nächte aus den Health-Schlafphasen (für Schlafindex und Phasen-Balken)
   const healthNaechte = useHealthNaechte(365)
   const healthLetzte = letzteNacht ? healthNaechte.find((n) => n.datum === letzteNacht.datum) : undefined
-  const nach = new Map(schlaf.map((s) => [s.datum, s]))
   const garminTage = new Set(schlaf.filter((s) => s.quelle === 'garmin').map((s) => s.datum))
   // Einschlaf- und Aufwachzeit der letzten Nacht: aus dem Eintrag (Garmin), sonst aus Health
   const zeiten = letzteNacht?.einschlafen && letzteNacht.aufwachen ? letzteNacht : healthLetzte?.einschlafen ? healthLetzte : undefined
-
-  // Diagramm: letzte 14 Nächte
-  const daten = letzteTage(14).map((tag) => ({ tag, name: kurzerWochentag(tag).slice(0, 2), stunden: nach.get(tag)?.stunden ?? 0 }))
-
-  // Durchschnitt je Woche: Blöcke à 7 Tage, die jüngste Woche zuerst
-  const wochen = [0, 1, 2, 3].map((w) => {
-    const ende = tagPlus(heute(), -7 * w)
-    const tage = Array.from({ length: 7 }, (_, i) => tagPlus(ende, -i))
-    const werte = tage.map((t) => nach.get(t)?.stunden).filter((x): x is number => x !== undefined)
-    return { label: w === 0 ? 'Letzte 7 Tage' : `Vor ${w} ${w === 1 ? 'Woche' : 'Wochen'}`, schnitt: mittel(werte), anzahl: werte.length }
-  })
 
   return (
     <Seite titel="Schlaf" farbe={FARBE}>
@@ -152,51 +137,14 @@ export default function SchlafSeite() {
       {/* Nur mit Schlafphasen (aus Apple Health oder Garmin) */}
       {healthLetzte && <SchlafIndexKarte nacht={healthLetzte} alle={healthNaechte} ziel={ziel} garmin={garminTage.has(healthLetzte.datum)} />}
       <Schlafenszeit naechte={healthNaechte} ziel={ziel} />
-      {healthNaechte.length > 0 && <PhasenKarte naechte={healthNaechte} garminTage={garminTage} />}
-      <Schlafzeiten naechte={healthNaechte} />
-      <IndexVerlauf naechte={healthNaechte} schlaf={schlaf} ziel={ziel} />
+      {healthLetzte && <PhasenKarte nacht={healthLetzte} garmin={garminTage.has(healthLetzte.datum)} />}
 
       <button onClick={() => setFormularOffen(true)} className="tippbar flex h-14 items-center justify-center gap-2 rounded-2xl text-[17px] font-semibold" style={{ background: FARBE }}>
         <Plus size={22} /> Schlaf eintragen
       </button>
 
-      <Karte titel="Letzte 14 Nächte" akzent={FARBE} rechts={<span className="text-[12px] text-grau">Ziel {zahl(ziel)} h</span>}>
-        <div className="h-40">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-              <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
-              <Tooltip
-                cursor={false}
-                itemStyle={{ color: 'var(--color-text)' }} contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
-                formatter={(v) => [stundenText(Number(v)), 'Schlaf']}
-                labelFormatter={() => ''}
-              />
-              <ReferenceLine y={ziel} stroke="#8e8e93" strokeDasharray="4 4" />
-              <Bar dataKey="stunden" radius={[5, 5, 5, 5]} minPointSize={3}>
-                {daten.map((d) => (
-                  <Cell key={d.tag} fill={d.stunden === 0 ? 'var(--color-linie)' : d.stunden >= ziel ? FARBE : '#3a3990'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Karte>
-
-      <SchlafVerlauf schlaf={schlaf} ziel={ziel} />
-
-      <Karte titel="Durchschnitt pro Woche">
-        <ul className="space-y-2">
-          {wochen.map((w) => (
-            <li key={w.label} className="flex items-center justify-between">
-              <span className="text-[15px]">{w.label}</span>
-              <span className="text-[15px] font-semibold" style={{ color: w.schnitt !== null && w.schnitt >= ziel ? FARBE : 'var(--color-text)' }}>
-                {w.schnitt === null ? '–' : stundenText(Math.round(w.schnitt * 4) / 4)}
-                <span className="ml-1 text-[12px] font-normal text-grau">({w.anzahl} Nächte)</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4 flex items-center justify-between border-t border-linie pt-3">
+      <Karte>
+        <div className="flex items-center justify-between">
           <span className="text-[15px]">Schlafziel</span>
           <div className="flex items-center gap-3">
             <button onClick={() => setZiel(Math.max(5, ziel - 0.5))} className="tippbar flex h-10 w-10 items-center justify-center rounded-full bg-karte2" aria-label="Ziel verringern">
@@ -208,27 +156,6 @@ export default function SchlafSeite() {
             </button>
           </div>
         </div>
-      </Karte>
-
-      <Karte titel="Nächte bewerten">
-        {schlaf.length === 0 ? (
-          <Leer>Noch keine Schlafdaten. Trag sie ein, importiere sie aus Apple Health oder verbinde Garmin.</Leer>
-        ) : (
-          <ul>
-            {schlaf.slice(0, 14).map((s, i) => (
-              <li key={s.datum} className={`flex min-h-12 items-center gap-2 ${i > 0 ? 'border-t border-linie' : ''}`}>
-                <div className="flex-1">
-                  <p className="text-[15px]">{kurzDatum(s.datum)}</p>
-                  <p className="text-[12px] text-grau">
-                    {stundenText(s.stunden)}
-                    {!!s.nickerchenMin && ` + ${s.nickerchenMin} min Nickerchen`} · {s.quelle === 'health' ? 'Health' : s.quelle === 'garmin' ? 'Garmin' : 'manuell'}
-                  </p>
-                </div>
-                <Sterne wert={s.qualitaet} onWahl={(q) => db.schlaf.update(s.datum, { qualitaet: q })} groesse={18} />
-              </li>
-            ))}
-          </ul>
-        )}
       </Karte>
 
       <SchlafFormular offen={formularOffen} onZu={() => setFormularOffen(false)} vorhanden={schlaf} />

@@ -29,7 +29,6 @@ export default function Belastung({ workouts }: { workouts: Workout[] }) {
       <p className="text-[17px] font-semibold">
         Diese Woche {punkte.toLocaleString('de-DE')} Punkte · <span className="whitespace-nowrap" style={{ color: FARBEN[bewertung] }}>{urteil}</span>
       </p>
-      <p className="mt-0.5 text-[12px] text-grau">Vergleich mit dem Schnitt der 4 Wochen davor. Mit Pulszonen von Garmin am genauesten.</p>
       <div className="mt-2 h-36">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>

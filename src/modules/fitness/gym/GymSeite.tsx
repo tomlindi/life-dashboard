@@ -236,9 +236,6 @@ export default function GymSeite() {
 
         {/* Export */}
         <Karte titel="Exportieren & analysieren">
-          <p className="mb-3 text-[13px] leading-snug text-grau">
-            Exportiere alle Trainings (eine Zeile pro Satz) und schick die Datei an Claude, z. B. für Fortschritts-Analysen oder einen neuen Plan.
-          </p>
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={async () => setMeldung((await teileDatei(exportDateiname('csv'), await gymCsv(), 'text/csv')) === 'abgebrochen' ? '' : '✅ CSV exportiert')}

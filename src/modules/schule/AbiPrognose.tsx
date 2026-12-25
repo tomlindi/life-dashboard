@@ -58,9 +58,6 @@ export default function AbiPrognose({ faecher, noten, aktuellesHJ }: { faecher: 
 
       {offen && (
         <div className="mt-2 space-y-3">
-          <p className="text-[13px] leading-snug text-grau">
-            Leere Felder werden mit deinem Halbjahresschnitt im Fach geschätzt (grau). Trag Ergebnisse ein, sobald du sie kennst, oder deine eigene Erwartung.
-          </p>
           {p.pruefungsErgebnisse.map((e) => {
             const eintrag = pruefungen.find((x) => x.nr === e.nr)!
             return (
@@ -115,10 +112,6 @@ export default function AbiPrognose({ faecher, noten, aktuellesHJ }: { faecher: 
               </div>
             )
           })}
-          <p className="text-[12px] leading-snug text-grau">
-            Rechnung wie Notan (Baden-Württemberg): Block I = Summe ÷ Anzahl × 40 (2x-Fächer doppelt), Block II = 5 Prüfungen × 4, Note = 17/3 − Punkte/180. Hochgerechnete
-            Halbjahre siehst du in der Halbjahres-Übersicht kursiv.
-          </p>
         </div>
       )}
     </Karte>

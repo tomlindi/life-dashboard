@@ -56,7 +56,6 @@ export default function BodyBatteryKarte() {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-[12px] leading-snug text-grau">Letzte 14 Tage: Balken vom Tiefstwert bis zum Höchstwert.</p>
     </Karte>
   )
 }

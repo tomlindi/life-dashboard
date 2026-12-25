@@ -50,12 +50,12 @@ function Rahmen() {
   useZurueckWischen() // vom linken Rand nach rechts wischen = zurück
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       {/* Nur am PC sichtbar (ab 768 px) */}
       <Seitenleiste />
 
-      {/* Scrollbarer Inhalt. Oben Platz für Notch/Statusleiste, unten genug Abstand für die Leiste (index.css: --dock-abstand). */}
-      <main className="h-full min-w-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'var(--dock-abstand)' }}>
+      {/* Scrollbarer Inhalt. Er endet unter der Statusleiste (paddingTop am Rahmen), sonst verschwimmt der Text beim Scrollen dahinter. Unten genug Abstand für die Leiste (index.css: --dock-abstand). */}
+      <main className="h-full min-w-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: 'var(--dock-abstand)' }}>
         <Seiten />
       </main>
 

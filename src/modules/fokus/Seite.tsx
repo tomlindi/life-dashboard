@@ -350,7 +350,6 @@ export default function FokusSeite() {
         <Stepper name="Pause" wert={zeiten.pause} einheit="min" min={1} max={60} onWert={setze('pause')} />
         <Stepper name="Lange Pause" wert={zeiten.langePause} einheit="min" min={1} max={90} schritt={5} onWert={setze('langePause')} />
         <Stepper name="Runden bis lange Pause" wert={zeiten.runden} einheit="" min={2} max={8} onWert={setze('runden')} />
-        <p className="text-[12px] text-grau">Auf eine Zahl tippen, um sie frei einzugeben. Änderungen gelten ab der nächsten Phase.</p>
       </Karte>
 
       <Karte titel="iPhone-Timer">

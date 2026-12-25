@@ -69,7 +69,6 @@ export function PaceVerlauf({ laeufe, farbe }: { laeufe: Workout[]; farbe: strin
 
   return (
     <Karte titel="Pace-Verlauf" akzent={farbe}>
-      <p className="-mt-2 mb-1 text-[12px] text-grau">Ø Pace je Lauf (min/km), oben ist schneller.</p>
       <div className="h-44">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={daten} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>

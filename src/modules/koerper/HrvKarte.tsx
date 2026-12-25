@@ -75,7 +75,6 @@ export default function HrvKarte() {
       ) : (
         <p className="text-[14px] text-grau">Zu wenige Werte in diesem Zeitraum für ein Diagramm.</p>
       )}
-      {norm && <p className="mt-2 text-[12px] leading-snug text-grau">Grünes Band: dein aktueller Normalbereich laut Garmin.</p>}
     </Karte>
   )
 }

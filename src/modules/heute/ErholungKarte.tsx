@@ -40,9 +40,6 @@ export default function ErholungKarte() {
               </ul>
             </div>
           </div>
-          <p className="mt-3 text-[12px] leading-snug text-grau">
-            Eigener Richtwert aus Schlaf, Ruhepuls, HRV, Body Battery und Training. Für dein Knie zählt, was dein Physio sagt.
-          </p>
         </>
       )}
     </Karte>

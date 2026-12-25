@@ -194,7 +194,6 @@ export default function KalenderSeite() {
         </ul>
       )}
 
-      <p className="mt-2 text-center text-[12px] text-grau">⏳ = in Life geändert, beim nächsten Abgleich (↻ auf Heute) wird es in Apple Kalender übernommen.</p>
 
       <KalenderAuswahl offen={auswahlOffen} onZu={() => setAuswahlOffen(false)} />
       <TerminSheet offen={sheet.offen} termin={sheet.termin} tag={gewaehlt} onZu={() => setSheet({ offen: false })} />

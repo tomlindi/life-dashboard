@@ -47,7 +47,7 @@ function Wert({ titel, wert, einheit, health }: { titel: string; wert?: number; 
   )
 }
 
-/** Liniendiagramm für einen Wert über die Zeit (z. B. KFA), mit Zeitraum-Wahl. */
+/** Liniendiagramm für einen Wert über die Zeit (z. B. KFA), mit Zeitraum-Wahl. Ohne Werte erscheint die Karte nicht, mit nur einem Wert ohne Diagramm. */
 function VerlaufKarte({ titel, einheit, werte, farbe }: { titel: string; einheit: string; werte: { datum: string; wert: number }[]; farbe: string }) {
   const [zeitraum, setZeitraum] = useState<ZeitraumLabel>('1J')
   const imZeitraum = werte.filter((w) => w.datum >= zeitraumAb(zeitraum))
@@ -55,22 +55,21 @@ function VerlaufKarte({ titel, einheit, werte, farbe }: { titel: string; einheit
   // x = Tage seit dem ersten Wert -> echte Zeitachse (Abstände zwischen Messungen stimmen)
   const daten = imZeitraum.map((w) => ({ ...w, x: Math.round((Date.parse(w.datum + 'T12:00:00') - Date.parse(erster.datum + 'T12:00:00')) / 86400000) }))
   const letzter = werte[werte.length - 1]
+  if (!letzter) return null
 
   return (
     <Karte
       titel={titel}
       akzent={farbe}
       rechts={
-        letzter && (
-          <span className="flex items-center gap-1.5 text-[17px] font-bold">
-            <HealthSymbol />
-            {zahl(letzter.wert)} {einheit}
-          </span>
-        )
+        <span className="flex items-center gap-1.5 text-[17px] font-bold">
+          <HealthSymbol />
+          {zahl(letzter.wert)} {einheit}
+        </span>
       }
     >
-      <ZeitraumWahl wert={zeitraum} onWahl={setZeitraum} />
-      {daten.length >= 2 ? (
+      {werte.length >= 2 && <ZeitraumWahl wert={zeitraum} onWahl={setZeitraum} />}
+      {daten.length >= 2 && (
         <div className="h-40">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={daten} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
@@ -92,10 +91,6 @@ function VerlaufKarte({ titel, einheit, werte, farbe }: { titel: string; einheit
             </LineChart>
           </ResponsiveContainer>
         </div>
-      ) : (
-        <p className="text-[14px] text-grau">
-          {werte.length === 0 ? 'Noch keine Werte. Sie kommen aus Apple Health über Life Sync.' : 'Zu wenige Werte in diesem Zeitraum für ein Diagramm.'}
-        </p>
       )}
     </Karte>
   )
@@ -156,11 +151,6 @@ export default function KoerperSeite() {
             </div>
           )}
         </div>
-        <p className="mt-3 text-[12px] leading-snug text-grau">
-          {bmi
-            ? 'BMI = Gewicht ÷ (Größe in m)². Er unterscheidet nicht zwischen Muskeln und Fett, bei viel Training sagt der Körperfettanteil mehr aus.'
-            : 'Für den BMI braucht die App Gewicht und Größe (Größe kommt aus Apple Health).'}
-        </p>
       </Karte>
 
       <GewichtKarte />

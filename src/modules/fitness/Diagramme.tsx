@@ -114,7 +114,7 @@ export function GewichtKarte() {
         </>
       ) : (
         <p className="mb-3 text-[14px] text-grau">
-          {werte.length === 0 ? 'Noch keine Gewichtsdaten.' : 'Zu wenige Werte in diesem Zeitraum.'} Trag dein Gewicht unten ein oder importiere es aus Apple Health.
+          {werte.length === 0 ? 'Noch keine Gewichtsdaten.' : 'Zu wenige Werte in diesem Zeitraum.'}
         </p>
       )}
       <SchnellEingabe

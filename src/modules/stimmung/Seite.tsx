@@ -152,7 +152,6 @@ export default function StimmungSeite() {
             )
           })}
         </div>
-        <p className="mt-3 text-center text-[12px] text-grau">Tippe auf einen Tag, um ihn anzusehen oder nachzutragen.</p>
       </Karte>
     </Seite>
   )
