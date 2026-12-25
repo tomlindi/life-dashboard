@@ -23,7 +23,7 @@ import { db, holeEinstellung, setzeEinstellung, type Quelle } from './db'
 import { aufgabeId, alteAufgabeId, importierteTerminId, terminId, type AppleAktion } from './apple'
 import { vergibKalenderFarben } from '../modules/kalender/farben'
 import { tagString, tagPlus, heute } from './datum'
-import { ART_NAMEN, DAUER_ARTEN, healthArt, inStandardEinheit, leseZahl, nachtVon, naechte, schlafPhase, type HealthArt } from './health'
+import { ART_NAMEN, DAUER_ARTEN, bevorzugeGarmin, healthArt, inStandardEinheit, leseZahl, nachtVon, naechte, schlafPhase, type HealthArt } from './health'
 
 // ---------- Hilfsfunktionen zum "Aufräumen" der Eingabedaten ----------
 
@@ -69,6 +69,7 @@ const feld = (o: Record<string, unknown>, ...namen: string[]) => namen.map((n) =
 /** Übersetzt Workout-Arten (auch englische aus Health/Strava) in unsere Namen. */
 export function workoutArt(roh: unknown): string {
   const s = String(roh ?? '').toLowerCase()
+  if (/motor/.test(s)) return 'Sonstiges' // "motorcycling" ist kein Radfahren
   if (/kraft|strength|gym|functional|hiit|core|weight/.test(s)) return 'Gym'
   if (/lauf|run|jogg/.test(s)) return 'Laufen'
   if (/rad|cycl|bike|ride/.test(s)) return 'Rad'
@@ -76,7 +77,8 @@ export function workoutArt(roh: unknown): string {
   if (/yoga|pilates/.test(s)) return 'Yoga'
   if (/geh|walk|wander|hik/.test(s)) return 'Gehen'
   if (/handball/.test(s)) return 'Handball'
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Sonstiges'
+  const lesbar = s.replace(/_/g, ' ').trim() // Garmin schreibt z. B. "open_water_swimming"
+  return lesbar ? lesbar.charAt(0).toUpperCase() + lesbar.slice(1) : 'Sonstiges'
 }
 
 /**
@@ -358,7 +360,7 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
     }
     // Schritte: Tagessumme aller Health-Werte dieses Tages
     for (const t of betroffen.schritte) {
-      const werte = await db.health.where('[art+tag]').equals(['schritte', t]).toArray()
+      const werte = bevorzugeGarmin(await db.health.where('[art+tag]').equals(['schritte', t]).toArray())
       await db.schritte.put({ datum: t, anzahl: Math.round(werte.reduce((s, w) => s + (w.wert ?? 0), 0)) })
     }
     // Schlaf: alle Phasen der Nacht zusammenfassen (sie beginnen am Vortag ab 12 Uhr oder am Tag bis 12 Uhr)

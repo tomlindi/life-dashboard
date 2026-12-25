@@ -1,0 +1,28 @@
+# Garmin direkt verbinden
+
+Life holt Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte, aktive Energie, Stockwerke,
+Distanz und deine Aktivitäten direkt von Garmin. Dafür nutzt Life **denselben Cloudflare Worker wie
+Athlete Reboot** (Einrichtung: `docs/garmin.md` im Repository athlete-reboot). Der Worker erlaubt Anfragen von
+`https://tomlindi.github.io`, also auch von Life. Am Worker muss nichts geändert werden.
+
+**Weg der Daten:** Uhr → Garmin Connect am Handy → Garmin-Server → dein Worker → Life
+
+1. In Life: **Mehr → Einstellungen → Garmin direkt**.
+2. **Adresse des Workers** (`https://….workers.dev`) und **Zugangscode** eintragen, genau wie in Athlete Reboot.
+3. **Verbinden**. Beim ersten Mal holt Life die letzten 4 Wochen.
+
+Danach gleicht Life beim Öffnen ab, wenn der letzte Abgleich über 30 Minuten her ist. Sofort geht es mit
+**„Mit Garmin abgleichen“** oben bei **Körper**. Im Hintergrund läuft nichts, echtes Live (Puls während des
+Trainings) gibt es auf diesem Weg nicht.
+
+Was wohin kommt:
+- **Schlaf** (Dauer + Garmin-Schlafwert) → Schlaf. Deine Sterne bleiben.
+- **Ruhepuls, HRV, Body Battery (Höchstwert), Stress** → Körper (Werte und Verlauf), Erholung auf Heute.
+- **Schritte, aktive Energie, Stockwerke, Distanz** → Fitness. Kommt derselbe Tageswert auch über Apple Health,
+  zählt nur der Garmin-Wert (sonst wären z. B. Schritte doppelt).
+- **Aktivitäten** (alle Sportarten außer motorisierten) → Fitness → Workouts. Hast du eine Einheit schon selbst
+  eingetragen (gleiche Sportart, Start höchstens 90 Minuten auseinander), ergänzt Life sie um Dauer, Strecke und
+  Puls, statt sie doppelt anzulegen. Deine Angaben wie Anstrengung oder Notiz bleiben.
+
+Adresse und Code liegen nur auf diesem Gerät (nicht im Backup). **Wenn etwas fehlt:** erst Garmin Connect öffnen
+und die Uhr synchronisieren lassen, dann „Mit Garmin abgleichen“.

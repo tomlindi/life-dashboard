@@ -9,8 +9,8 @@ import type { SchlafPhase } from './health'
 
 // ---------- Typen: so sieht ein Eintrag in jeder Tabelle aus ----------
 
-/** Wo kommt ein Eintrag her? "strava" ist für später reserviert. */
-export type Quelle = 'health' | 'kalender' | 'erinnerungen' | 'manuell' | 'strava'
+/** Wo kommt ein Eintrag her? "garmin" = direkt von Garmin über deinen Worker. "strava" ist für später reserviert. */
+export type Quelle = 'health' | 'kalender' | 'erinnerungen' | 'manuell' | 'strava' | 'garmin'
 
 export interface Workout {
   id: string // bei Importen: stabile externe ID -> erkennt Duplikate
@@ -23,6 +23,8 @@ export interface Workout {
   anstrengung?: number // 1 (sehr leicht) bis 10 (maximal)
   tore?: number // Handball
   notiz?: string
+  garminId?: string // Garmin-Aktivität, die zu diesem Workout gehört (erkennt Duplikate beim Abgleich)
+  pulsSchnitt?: number // Ø Puls der Einheit (von Garmin)
 }
 
 export interface Schritte {
@@ -375,6 +377,7 @@ export interface HealthWert {
   einheit?: string
   phase?: SchlafPhase // nur bei Schlaf
   bekannt: boolean // false = Art kennt die App (noch) nicht
+  quelle?: 'garmin' // direkt von Garmin (ein Tageswert); fehlt = aus Apple Health
 }
 
 

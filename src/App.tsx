@@ -1,6 +1,6 @@
 // Das Grundgerüst der App: Seiten-Bereich, am Handy unten die schwebende Leiste (Dock), am PC links die Seitenleiste.
 // Wie Dock und Seitenleiste funktionieren, steht in core/ui/Dock.tsx und core/ui/Seitenleiste.tsx.
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { module } from './modules'
 import HeuteSeite from './modules/heute/Seite'
@@ -8,6 +8,7 @@ import Sicherheitsnetz from './core/ui/Sicherheitsnetz'
 import { Dock, useZurueckWischen } from './core/ui/Dock'
 import Seitenleiste from './core/ui/Seitenleiste'
 import Suche from './core/ui/Suche'
+import { garminAutoAbgleich } from './core/garmin'
 
 // "lazy": Die Mehr-Seite wird erst geladen, wenn man sie öffnet (hält den Start schnell)
 const MehrSeite = lazy(() => import('./modules/mehr/Seite'))
@@ -68,6 +69,14 @@ function Rahmen() {
 }
 
 export default function App() {
+  // Garmin: beim Öffnen und beim Zurückkehren in die App abgleichen (höchstens alle 30 Minuten)
+  useEffect(() => {
+    garminAutoAbgleich()
+    const sichtbar = () => document.visibilityState === 'visible' && garminAutoAbgleich()
+    document.addEventListener('visibilitychange', sichtbar)
+    return () => document.removeEventListener('visibilitychange', sichtbar)
+  }, [])
+
   return (
     // HashRouter: Adressen sehen aus wie "#/fitness". Das funktioniert auf GitHub Pages ohne Zusatz-Einstellungen.
     <HashRouter>

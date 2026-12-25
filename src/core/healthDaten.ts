@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type HealthWert } from './db'
 import { heute, tagPlus } from './datum'
-import { TAGESMITTEL, TAGESSUMMEN, naechte, type HealthArt, type Nacht } from './health'
+import { TAGESMITTEL, TAGESSUMMEN, bevorzugeGarmin, naechte, type HealthArt, type Nacht } from './health'
 
 /** So viele ml zählt ein Glas beim Wasser-Zähler. */
 export const GLAS_ML = 250
@@ -21,7 +21,7 @@ export function tageswerte(werte: HealthWert[], art: HealthArt): Map<string, num
   const anzahl = new Map<string, number>() // Messungen pro Tag, für den Durchschnitt
   // Gruppiert der Kurzbefehl nach Tag, steht an Tagen ohne Messung eine 0. Bei Puls, Gewicht usw. ist das kein echter Wert.
   const nullZaehlt = TAGESSUMMEN.includes(art)
-  const sortiert = werte.filter((w) => w.art === art && w.wert !== undefined && (nullZaehlt || w.wert > 0)).sort((a, b) => a.start.localeCompare(b.start))
+  const sortiert = bevorzugeGarmin(werte.filter((w) => w.art === art && w.wert !== undefined && (nullZaehlt || w.wert > 0))).sort((a, b) => a.start.localeCompare(b.start))
   for (const w of sortiert) {
     const addieren = TAGESSUMMEN.includes(art) || TAGESMITTEL.includes(art)
     ergebnis.set(w.tag, addieren ? (ergebnis.get(w.tag) ?? 0) + w.wert! : w.wert!)

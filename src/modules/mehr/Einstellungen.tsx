@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Eye, EyeOff, KeyRound, Minus, Plus } from 'lucide-react'
 import { STANDARD_MODELL, zuletztGenutztesModell, geminiModell, geminiSchluessel, setzeGeminiModell, setzeGeminiSchluessel, testeGemini, verfuegbareModelle } from '../../core/gemini'
 import { kiAnbieter, kiSchluessel, setzeKiSchluessel } from '../../core/ki'
+import { GarminEinstellung } from './Garmin'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import KalenderFarbenEinstellung from '../kalender/KalenderFarbenEinstellung'
@@ -134,6 +135,7 @@ export default function EinstellungenSeite() {
     <Seite titel="Einstellungen">
       <Darstellung />
       <AppleAbgleich />
+      <GarminEinstellung />
       <HeuteAnpassen />
       <DockSeiten />
       <KalenderFarbenEinstellung />

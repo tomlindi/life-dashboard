@@ -210,7 +210,7 @@ export default function SchlafSeite() {
                 <div className="flex-1">
                   <p className="text-[15px]">{kurzDatum(s.datum)}</p>
                   <p className="text-[12px] text-grau">
-                    {stundenText(s.stunden)} · {s.quelle === 'health' ? 'Health' : 'manuell'}
+                    {stundenText(s.stunden)} · {s.quelle === 'health' ? 'Health' : s.quelle === 'garmin' ? 'Garmin' : 'manuell'}
                   </p>
                 </div>
                 <Sterne wert={s.qualitaet} onWahl={(q) => db.schlaf.update(s.datum, { qualitaet: q })} groesse={18} />

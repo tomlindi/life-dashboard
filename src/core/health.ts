@@ -16,6 +16,8 @@ export type HealthArt =
   | 'schritte' | 'schlaf' | 'gewicht' | 'groesse' | 'kfa' | 'wasser' | 'alkohol' | 'kalorien' | 'protein' | 'kohlenhydrate' | 'fett' | 'puls' | 'ruhepuls'
   // Weitere Werte, die Uhren wie Garmin an Apple Health schicken (je nach Modell und Freigabe in Health)
   | 'aktivEnergie' | 'ruheEnergie' | 'distanz' | 'stockwerke' | 'hrv' | 'sauerstoff' | 'atemfrequenz' | 'blutdruckSys' | 'blutdruckDia' | 'achtsamkeit' | 'vo2max'
+  // Nur direkt von Garmin (über den Worker), nicht aus Apple Health
+  | 'bodyBattery' | 'stress'
 
 /** Erkennt die Art, auch mit anderer Schreibweise oder auf Englisch. Unbekannt -> null. */
 export function healthArt(roh: unknown): HealthArt | null {
@@ -50,6 +52,8 @@ export function healthArt(roh: unknown): HealthArt | null {
   if (/^(blutdruck ?dia(stolisch)?|diastolisch|blood ?pressure ?diastolic|diastolic)$/.test(s)) return 'blutdruckDia'
   if (/^(achtsamkeit|achtsamkeitsminuten|achtsame ?minuten|mindful ?minutes|mindfulness|mindful ?session)$/.test(s)) return 'achtsamkeit'
   if (/^(vo2 ?max|cardiofitness|cardio ?fitness)$/.test(s)) return 'vo2max'
+  if (/^(body ?battery|bodybattery)$/.test(s)) return 'bodyBattery'
+  if (/^(stress|stresslevel|stress ?level)$/.test(s)) return 'stress'
   return null
 }
 
@@ -88,13 +92,24 @@ export const ART_NAMEN: Record<HealthArt, string> = {
   blutdruckDia: 'Blutdruck dia.',
   achtsamkeit: 'Achtsamkeit',
   vo2max: 'VO2max',
+  bodyBattery: 'Body Battery',
+  stress: 'Stress',
 }
 
 /** Einheit, in der die App den Wert speichert und anzeigt. */
 export const ART_EINHEIT: Record<HealthArt, string> = {
   schritte: '', schlaf: 'h', gewicht: 'kg', groesse: 'cm', kfa: '%', wasser: 'ml', alkohol: '', kalorien: 'kcal', protein: 'g', kohlenhydrate: 'g', fett: 'g',
   puls: 'bpm', ruhepuls: 'bpm', aktivEnergie: 'kcal', ruheEnergie: 'kcal', distanz: 'km', stockwerke: '', hrv: 'ms', sauerstoff: '%', atemfrequenz: '/min',
-  blutdruckSys: 'mmHg', blutdruckDia: 'mmHg', achtsamkeit: 'min', vo2max: '',
+  blutdruckSys: 'mmHg', blutdruckDia: 'mmHg', achtsamkeit: 'min', vo2max: '', bodyBattery: '', stress: '',
+}
+
+/**
+ * Kommt ein Tageswert direkt von Garmin UND über Apple Health (Garmin schreibt ja auch dorthin),
+ * zählt an diesem Tag nur der Garmin-Wert. Sonst würden z. B. Schritte doppelt addiert.
+ */
+export function bevorzugeGarmin<T extends { tag: string; quelle?: string }>(werte: T[]): T[] {
+  const garminTage = new Set(werte.filter((w) => w.quelle === 'garmin').map((w) => w.tag))
+  return garminTage.size ? werte.filter((w) => !garminTage.has(w.tag) || w.quelle === 'garmin') : werte
 }
 
 // ---------- Zahlen lesen ----------

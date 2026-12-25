@@ -7,6 +7,7 @@ import { db, holeEinstellung } from '../../src/core/db'
 import { importiere, leseImportText, zusammenfassung } from '../../src/core/import'
 import { groessterVerlust, healthArt, inStandardEinheit, leseZahl, naechte, schlafIndex } from '../../src/core/health'
 import { erholung } from '../../src/core/erholung'
+import { abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
 import { heute, tagPlus } from '../../src/core/datum'
 import type { Projekt } from '../../src/core/db'
@@ -353,6 +354,45 @@ await importiere(leseImportText([
 ].join('\n')))
 const tw = async (art: Parameters<typeof tageswerte>[1]) => tageswerte(await ladeHealth(art, H, H), art).get(H)
 pruefe('Aktive Energie 612, Distanz 6,4 km, HRV Ø 52, SpO2 96 %, Achtsamkeit 12 min', [await tw('aktivEnergie'), await tw('distanz'), await tw('hrv'), await tw('sauerstoff'), await tw('achtsamkeit')], [612, 6.4, 52, 96, 12])
+
+// ---------- 16. Garmin direkt (über den Worker) ----------
+console.log('\n16. Garmin direkt')
+{
+  const G = tagPlus(H, -1)
+  const ROH = {
+    tage: [{ calendarDate: G, movement: { steps: { value: 8000 }, floorsAscended: { value: 9 }, distance: { value: 6400 } }, calories: { burnedActive: 300 }, heartRate: { restingValue: 55 }, stress: { avgLevel: 25 }, bodyBattery: { minValue: 20, maxValue: 88, latestValue: 40 } }],
+    schlaf: { liste: [{ calendarDate: G, sleepTimeSeconds: 27000, sleepScores: { overall: { value: 81 } } }] },
+    hrv: [{ calendarDate: G, lastNightAvg: 50 }, { calendarDate: tagPlus(H, -2), lastNightAvg: null }],
+    aktivitaeten: [
+      { activityId: 1, activityType: { typeKey: 'running' }, startTimeGMT: `${G} 08:00:00`, duration: 1800.4, distance: 5012.3, averageHR: 150, activityName: 'Morgenlauf' },
+      { activityId: 2, activityType: { typeKey: 'strength_training' }, startTimeGMT: `${G} 16:00:00`, duration: 3600 },
+      { activityId: 3, activityType: { typeKey: 'motorcycling' }, startTimeGMT: `${G} 18:00:00`, duration: 3600 },
+    ],
+  }
+  const tage = lieseTage(ROH)
+  pruefe('Tageswerte gelesen (Ruhepuls, Schritte, Energie, Stockwerke, Distanz, Body Battery, Stress, HRV)', tage, [{ tag: G, werte: { ruhepuls: 55, schritte: 8000, aktivEnergie: 300, stockwerke: 9, distanz: 6.4, bodyBattery: 88, stress: 25, hrv: 50 }, schlafMin: 450, schlafScore: 81 }])
+  pruefe('Leere Antwort ergibt keine Tage', lieseTage({ tage: null, schlaf: [], hrv: undefined }), [])
+  const akt = lieseAktivitaeten(ROH.aktivitaeten)
+  pruefe('Aktivitäten: Laufen 30 min 5,01 km Puls 150, Kraft = Gym, Motorrad übersprungen', akt.map((a) => [a.art, a.dauerMin, a.distanzKm ?? null, a.pulsSchnitt ?? null]), [['Laufen', 30, 5.01, 150], ['Gym', 60, null, null]])
+  pruefe('Worker-Adresse: ohne https wird ergänzt, http abgelehnt', [pruefeWorkerUrl(' garmin.x.workers.dev/ '), (() => { try { pruefeWorkerUrl('http://garmin.x.workers.dev'); return 'ok' } catch { return 'abgelehnt' } })()], ['https://garmin.x.workers.dev', 'abgelehnt'])
+  const jetzt = new Date(2026, 0, 30, 12).getTime()
+  pruefe('Zeitraum: erstes Mal 4 Wochen, danach ab 3 Tage vorher', [abgleichZeitraum(undefined, jetzt), abgleichZeitraum(jetzt - 3_600_000, jetzt).von], [{ von: '2026-01-03', bis: '2026-01-30' }, '2026-01-26'])
+
+  // Selbst eingetragener Lauf 10 Minuten später -> wird ergänzt statt doppelt
+  const eigenerStart = new Date(Date.parse(`${G}T08:00:00Z`) + 10 * 60_000).toISOString()
+  await db.workouts.put({ id: 'eigen-lauf', quelle: 'manuell', art: 'Laufen', start: eigenerStart, dauerMin: 28, anstrengung: 7 })
+  pruefe('Passendes eigenes Workout wird gefunden', passendesWorkout(akt[0], await db.workouts.toArray())?.id, 'eigen-lauf')
+  // Health-Schritte desselben Tages (Garmin schreibt auch nach Health) dürfen nicht doppelt zählen
+  await importiere(leseImportText(health('schritte', zeit(G, '00:00'), zeit(G, '23:59'), '7990')))
+  const e1 = await speichereGarmin(ROH)
+  pruefe('Abgleich: 1 Tag, 1 neues Workout, 1 ergänzt', [e1.tage, e1.neueWorkouts, e1.ergaenzteWorkouts], [1, 1, 1])
+  const lauf = await db.workouts.get('eigen-lauf')
+  pruefe('Eigener Lauf: Garmin-Dauer und Puls, eigene Anstrengung bleibt', [lauf?.garminId, lauf?.dauerMin, lauf?.pulsSchnitt, lauf?.anstrengung], ['1', 30, 150, 7])
+  pruefe('Schritte: Garmin-Wert zählt, Health-Wert nicht zusätzlich', [tageswerte(await ladeHealth('schritte', G, G), 'schritte').get(G), (await db.schritte.get(G))?.anzahl], [8000, 8000])
+  pruefe('Schlaf 7,5 h mit Garmin-Score 81', [(await db.schlaf.get(G))?.stunden, (await db.schlaf.get(G))?.garminScore, (await db.schlaf.get(G))?.quelle], [7.5, 81, 'garmin'])
+  const e2 = await speichereGarmin(ROH)
+  pruefe('Zweiter Abgleich: nichts doppelt', [e2.neueWorkouts, e2.ergaenzteWorkouts, (await db.workouts.filter((w) => !!w.garminId).count())], [0, 0, 2])
+}
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')
 process.exit(fehler ? 1 : 0)

@@ -14,6 +14,7 @@ Mein persönliches Dashboard als Web-App (PWA) fürs iPhone: Fitness, Schule, Zi
 
 - [docs/HOSTING.md](docs/HOSTING.md): online stellen (GitHub Pages) und aufs iPhone installieren
 - [docs/KURZBEFEHL.md](docs/KURZBEFEHL.md): Kurzbefehl für Apple Health, Kalender und Erinnerungen, JSON-Format, Notan-CSV
+- [docs/GARMIN.md](docs/GARMIN.md): Garmin direkt über den Worker von Athlete Reboot
 
 ## Aufbau
 
