@@ -4,6 +4,7 @@
 import { useEinstellung } from '../../core/einstellungen'
 
 export const HEUTE_KARTEN = [
+  { id: 'morgen', name: 'Morgenbericht', info: 'Schlaf, Erholung, Termine, Aufgaben und ein Tipp' },
   { id: 'timer', name: 'Laufende Timer', info: 'Hobby-Timer (und Fokus, wenn die Kacheln aus sind)' },
   { id: 'health', name: 'Schritte, Schlaf, Wasser, Fokus', info: 'vier Kacheln mit Ringen' },
   { id: 'erholung', name: 'Erholung', info: 'aus Schlaf, Ruhepuls und Training' },
@@ -31,6 +32,9 @@ const STANDARD: KartenWahl[] = HEUTE_KARTEN.map((k) => ({ id: k.id, an: true }))
 /** Die Standard-Reihenfolge bis Version 1.10. Wer sie nie verändert hat, bekommt automatisch die neue. */
 const ALTE_REIHENFOLGE = ['timer', 'widgets', 'health', 'klausur', 'knie', 'aufgaben', 'hinweise', 'aktivitaet', 'habits', 'schnell', 'rueckblick', 'bereiche']
 
+/** Die Standard-Reihenfolge vor dem Morgenbericht. Auch wer noch diese hat, bekommt ihn ganz oben. */
+const VOR_MORGENBERICHT = STANDARD.map((k) => k.id).filter((id) => id !== 'morgen')
+
 /**
  * Breite einer Karte im 12-spaltigen Raster von Heute:
  * Handy eine Spalte, Tablet (ab 768 px) zwei, PC (ab 1280 px) drei. Die kleinen Kacheln: 2 / 2 / 4 nebeneinander.
@@ -44,7 +48,8 @@ export const SPANNE = {
 
 /** Gespeicherte Wahl bereinigen: unbekannte IDs weg, fehlende Karten eingeschaltet hinten dran. */
 export function vervollstaendige(gespeichert: KartenWahl[]): KartenWahl[] {
-  const unveraendert = gespeichert.every((k) => k.an) && gespeichert.map((k) => k.id).join() === ALTE_REIHENFOLGE.join()
+  const reihenfolge = gespeichert.map((k) => k.id).join()
+  const unveraendert = gespeichert.every((k) => k.an) && [ALTE_REIHENFOLGE, VOR_MORGENBERICHT].some((r) => r.join() === reihenfolge)
   if (unveraendert) return STANDARD
   const bekannt = gespeichert.filter((k) => HEUTE_KARTEN.some((h) => h.id === k.id))
   return [...bekannt, ...STANDARD.filter((s) => !bekannt.some((k) => k.id === s.id))]

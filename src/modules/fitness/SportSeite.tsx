@@ -12,6 +12,7 @@ import { useEinstellung } from '../../core/einstellungen'
 import Karte from '../../core/ui/Karte'
 import { Balken } from '../../core/ui/Formular'
 import { kmh, pace, sportart } from './arten'
+import { LaufKacheln, PaceVerlauf } from './Bestzeiten'
 import WorkoutFormular from './WorkoutFormular'
 import WorkoutListe from './WorkoutListe'
 import { useKalenderFarben } from '../kalender/farben'
@@ -262,7 +263,7 @@ export default function SportSeite() {
           <Karte titel="Bestwerte" akzent="#ffd60a">
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-2xl bg-karte2 p-3">
-                <p className="text-[12px] text-grau">Längste Distanz</p>
+                <p className="text-[12px] text-grau">{art === 'Laufen' ? 'Längster Lauf' : 'Längste Distanz'}</p>
                 <p className="text-[20px] font-bold text-[#ffd60a]">{zahl(laengste!.distanzKm!, 2)} km</p>
                 <p className="text-[11px] text-grau">{kurzDatum(tagVon(laengste!.start))}</p>
               </div>
@@ -275,9 +276,12 @@ export default function SportSeite() {
                   {zahl(schnellste!.distanzKm!, 2)} km · {kurzDatum(tagVon(schnellste!.start))}
                 </p>
               </div>
+              {art === 'Laufen' && <LaufKacheln laeufe={mitDistanz} />}
             </div>
           </Karte>
         )}
+
+        {art === 'Laufen' && <PaceVerlauf laeufe={mitDistanz} farbe={sp.farbe} />}
 
         {art === 'Handball' && (
           <Karte titel="Statistik" akzent={sp.farbe}>

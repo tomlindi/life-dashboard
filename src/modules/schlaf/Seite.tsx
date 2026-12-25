@@ -1,5 +1,5 @@
-// Bereich "Schlaf": letzte Nacht, Schlafindex und Phasen (aus Apple Health), Ziel, Diagramm, Verlauf,
-// Wochendurchschnitte, Qualität 1–5. Kommt eine Nacht aus Health, ersetzt sie die eigene Eingabe für diesen Tag.
+// Bereich "Schlaf": letzte Nacht, Schlafindex, Schlafenszeit, Phasen und Schlafzeiten (aus Apple Health oder Garmin),
+// Ziel, Diagramm, Verlauf, Wochendurchschnitte, Qualität 1–5. Kommt eine Nacht aus Health, ersetzt sie die eigene Eingabe für diesen Tag.
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Minus, Plus, Star } from 'lucide-react'
@@ -17,7 +17,9 @@ import SchlafVerlauf from './Verlauf'
 import IndexVerlauf from './IndexVerlauf'
 import { PhasenKarte, SchlafIndexKarte } from './HealthSchlaf'
 import { useHealthNaechte } from '../../core/healthDaten'
-import HealthSymbol from '../../core/ui/HealthSymbol'
+import Herkunft from './Herkunft'
+import Schlafenszeit from './Schlafenszeit'
+import Schlafzeiten from './Schlafzeiten'
 import { hatParameter } from '../../core/adresse'
 
 const FARBE = '#5e5ce6'
@@ -57,7 +59,8 @@ function SchlafFormular({ offen, onZu, vorhanden }: { offen: boolean; onZu: () =
     const alt = vorhanden.find((s) => s.datum === datum)
     const score = garmin.trim() === '' ? NaN : Number(garmin.replace(',', '.'))
     const garminScore = Number.isFinite(score) ? Math.min(100, Math.max(0, Math.round(score))) : undefined
-    await db.schlaf.put({ datum, stunden, qualitaet, garminScore, quelle: alt?.quelle ?? 'manuell' })
+    // Garmin-Werte (Phasen, Zeiten, Nickerchen) des alten Eintrags behalten
+    await db.schlaf.put({ ...alt, demo: undefined, datum, stunden, qualitaet, garminScore, quelle: alt?.quelle ?? 'manuell' })
     onZu()
   }
 
@@ -102,6 +105,9 @@ export default function SchlafSeite() {
   const healthNaechte = useHealthNaechte(365)
   const healthLetzte = letzteNacht ? healthNaechte.find((n) => n.datum === letzteNacht.datum) : undefined
   const nach = new Map(schlaf.map((s) => [s.datum, s]))
+  const garminTage = new Set(schlaf.filter((s) => s.quelle === 'garmin').map((s) => s.datum))
+  // Einschlaf- und Aufwachzeit der letzten Nacht: aus dem Eintrag (Garmin), sonst aus Health
+  const zeiten = letzteNacht?.einschlafen && letzteNacht.aufwachen ? letzteNacht : healthLetzte?.einschlafen ? healthLetzte : undefined
 
   // Diagramm: letzte 14 Nächte
   const daten = letzteTage(14).map((tag) => ({ tag, name: kurzerWochentag(tag).slice(0, 2), stunden: nach.get(tag)?.stunden ?? 0 }))
@@ -116,7 +122,7 @@ export default function SchlafSeite() {
 
   return (
     <Seite titel="Schlaf" farbe={FARBE}>
-      <Karte titel="Letzte Nacht" akzent={FARBE} rechts={letzteNacht?.quelle === 'health' && <HealthSymbol />}>
+      <Karte titel="Letzte Nacht" akzent={FARBE} rechts={<Herkunft health={letzteNacht?.quelle === 'health'} garmin={letzteNacht?.quelle === 'garmin'} />}>
         {letzteNacht ? (
           <div className="flex items-center gap-5">
             <Ring fortschritt={letzteNacht.stunden / ziel} farbe={FARBE} groesse={112} dicke={14}>
@@ -127,11 +133,13 @@ export default function SchlafSeite() {
             </Ring>
             <div>
               <p className="text-[15px]">{stundenText(letzteNacht.stunden)}</p>
-              {healthLetzte?.einschlafen && (
+              {zeiten && (
                 <p className="text-[13px] text-grau">
-                  {uhrzeit(healthLetzte.einschlafen)}–{uhrzeit(healthLetzte.aufwachen)}
+                  {uhrzeit(zeiten.einschlafen!)}–{uhrzeit(zeiten.aufwachen!)}
                 </p>
               )}
+              {!!letzteNacht.nickerchenMin && <p className="text-[13px] text-grau">+ Nickerchen {letzteNacht.nickerchenMin} min</p>}
+              {letzteNacht.garminScore !== undefined && <p className="text-[13px] text-grau">Garmin-Schlafwert {letzteNacht.garminScore}</p>}
               <p className="mb-1 text-[13px] text-grau">Ziel: {stundenText(ziel)}</p>
               <Sterne wert={letzteNacht.qualitaet} onWahl={(q) => db.schlaf.update(letzteNacht.datum, { qualitaet: q })} />
             </div>
@@ -141,9 +149,11 @@ export default function SchlafSeite() {
         )}
       </Karte>
 
-      {/* Nur mit Daten aus Apple Health (dort gibt es Einschlafzeit und Phasen) */}
-      {healthLetzte && <SchlafIndexKarte nacht={healthLetzte} alle={healthNaechte} ziel={ziel} />}
-      {healthNaechte.length > 0 && <PhasenKarte naechte={healthNaechte} />}
+      {/* Nur mit Schlafphasen (aus Apple Health oder Garmin) */}
+      {healthLetzte && <SchlafIndexKarte nacht={healthLetzte} alle={healthNaechte} ziel={ziel} garmin={garminTage.has(healthLetzte.datum)} />}
+      <Schlafenszeit naechte={healthNaechte} ziel={ziel} />
+      {healthNaechte.length > 0 && <PhasenKarte naechte={healthNaechte} garminTage={garminTage} />}
+      <Schlafzeiten naechte={healthNaechte} />
       <IndexVerlauf naechte={healthNaechte} schlaf={schlaf} ziel={ziel} />
 
       <button onClick={() => setFormularOffen(true)} className="tippbar flex h-14 items-center justify-center gap-2 rounded-2xl text-[17px] font-semibold" style={{ background: FARBE }}>
@@ -202,7 +212,7 @@ export default function SchlafSeite() {
 
       <Karte titel="Nächte bewerten">
         {schlaf.length === 0 ? (
-          <Leer>Noch keine Schlafdaten. Trag sie ein oder importiere sie aus Apple Health.</Leer>
+          <Leer>Noch keine Schlafdaten. Trag sie ein, importiere sie aus Apple Health oder verbinde Garmin.</Leer>
         ) : (
           <ul>
             {schlaf.slice(0, 14).map((s, i) => (
@@ -210,7 +220,8 @@ export default function SchlafSeite() {
                 <div className="flex-1">
                   <p className="text-[15px]">{kurzDatum(s.datum)}</p>
                   <p className="text-[12px] text-grau">
-                    {stundenText(s.stunden)} · {s.quelle === 'health' ? 'Health' : s.quelle === 'garmin' ? 'Garmin' : 'manuell'}
+                    {stundenText(s.stunden)}
+                    {!!s.nickerchenMin && ` + ${s.nickerchenMin} min Nickerchen`} · {s.quelle === 'health' ? 'Health' : s.quelle === 'garmin' ? 'Garmin' : 'manuell'}
                   </p>
                 </div>
                 <Sterne wert={s.qualitaet} onWahl={(q) => db.schlaf.update(s.datum, { qualitaet: q })} groesse={18} />

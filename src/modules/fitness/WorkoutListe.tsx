@@ -16,6 +16,26 @@ const QUELLE: Record<string, string> = { health: 'Health', manuell: '', strava: 
 export const wochenTitel = (woche: string) =>
   woche === wochenStart() ? 'Diese Woche' : woche === tagPlus(wochenStart(), -7) ? 'Letzte Woche' : `Woche ab ${kurzDatum(woche)}`
 
+/** Farben der Pulszonen 1 bis 5 (locker bis maximal). */
+const ZONEN_FARBEN = ['#8e8e93', '#0a84ff', '#30d158', '#ff9f0a', '#ff453a']
+
+/** Puls, Trainingseffekt und Zonenbalken einer Einheit (nur mit Garmin-Daten). */
+function GarminZeile({ w }: { w: Workout }) {
+  const puls = [w.pulsSchnitt ? `${w.pulsSchnitt} Ø` : '', w.pulsMax ? `${w.pulsMax} max` : ''].filter(Boolean).join(' · ')
+  const werte = [puls ? `♥\uFE0E ${puls}` : '', w.trainingseffekt !== undefined ? `TE ${zahl(w.trainingseffekt)}` : ''].filter(Boolean)
+  const summe = w.zonenMin?.reduce((s, m) => s + m, 0) ?? 0
+  return (
+    <>
+      {werte.length > 0 && <p className="truncate text-[12px] text-grau">{werte.join('  ·  ')}</p>}
+      {summe > 0 && (
+        <span className="mb-0.5 mt-1 flex h-1.5 gap-px overflow-hidden rounded-full" role="img" aria-label={`Pulszonen 1 bis 5 in Minuten: ${w.zonenMin!.map((m) => Math.round(m)).join(', ')}`}>
+          {w.zonenMin!.map((m, i) => (m > 0 ? <span key={i} style={{ flexGrow: m, flexBasis: 0, background: ZONEN_FARBEN[i] }} /> : null))}
+        </span>
+      )}
+    </>
+  )
+}
+
 export default function WorkoutListe({ workouts, maxWochen = 8 }: { workouts: Workout[]; maxWochen?: number }) {
   const einheiten = useLiveQuery(() => db.gymEinheiten.toArray(), []) ?? []
   const uebungen = useLiveQuery(() => db.uebungen.toArray(), []) ?? []
@@ -72,6 +92,7 @@ export default function WorkoutListe({ workouts, maxWochen = 8 }: { workouts: Wo
                           {w.typ && <span className="text-[14px] font-normal" style={{ color: sp.farbe }}> · {w.typ}</span>}
                         </p>
                         <p className="truncate text-[13px] text-grau">{details.join(' · ')}</p>
+                        <GarminZeile w={w} />
                         {gym && <p className="truncate text-[12px] text-grau">{gym.uebungen.map((u) => uebungName(u.uebungId)).join(', ')}</p>}
                         {!gym && w.notiz && <p className="truncate text-[12px] text-grau">{w.notiz}</p>}
                       </div>

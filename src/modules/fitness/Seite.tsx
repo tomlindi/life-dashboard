@@ -11,6 +11,7 @@ import { hatParameter } from '../../core/adresse'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Belastung from './Belastung'
 import { SPORTARTEN, istWorkoutTermin, sportart } from './arten'
 import { GewichtKarte, SchritteDiagramm, WorkoutDiagramm } from './Diagramme'
 import Jahresansicht from './Jahresansicht'
@@ -89,6 +90,8 @@ export default function FitnessSeite() {
       </Karte>
 
       <Jahresansicht workouts={workouts} />
+
+      <Belastung workouts={workouts} />
 
       {/* Laufendes Gym-Training */}
       {laufend && (

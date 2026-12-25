@@ -23,6 +23,7 @@ import Wertkacheln from './HealthKacheln'
 import FaelligeAufgaben from './FaelligeAufgaben'
 import NaechsteKlausur from './NaechsteKlausur'
 import ErholungKarte from './ErholungKarte'
+import Morgenbericht from './Morgenbericht'
 import PulsKarte from './PulsKarte'
 import KnieKarte from '../knie/HeuteKarte'
 import FokusBanner from '../fokus/Banner'
@@ -39,6 +40,7 @@ export default function HeuteSeite() {
 
   /** Was zu jeder Karte gehört. */
   const KARTEN: Record<KartenId, () => ReactNode> = {
+    morgen: () => <Morgenbericht />,
     // Läuft der Fokus-Timer, zeigt ihn schon die Fokus-Kachel. Das Banner nur, wenn die Kacheln aus sind.
     timer: () => (
       <>

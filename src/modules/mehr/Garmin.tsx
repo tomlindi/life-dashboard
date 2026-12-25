@@ -3,7 +3,7 @@
 // Adresse und Code bleiben nur auf diesem Gerät (localStorage), nicht im Backup.
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { GarminFehler, ergebnisText, garminAbgleich, garminVerbindung, pruefeWorkerUrl, setzeGarminVerbindung, type GarminVerbindung } from '../../core/garmin'
+import { GarminFehler, ergebnisText, garminAbgleich, garminLaeuft, garminVerbindung, pruefeWorkerUrl, setzeGarminVerbindung, type GarminVerbindung } from '../../core/garmin'
 import Karte from '../../core/ui/Karte'
 
 const BLAU = '#0a84ff'
@@ -26,6 +26,26 @@ function wannText(ms: number) {
   if (min < 60) return `vor ${min} Min`
   if (min < 24 * 60) return `vor ${Math.round(min / 60)} Std`
   return `am ${new Date(ms).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}`
+}
+
+/** Kleine Statuszeile: "Garmin wird aktualisiert …" bzw. "Garmin aktualisiert vor 3 Min". Unsichtbar ohne Verbindung. */
+export function GarminStatus({ klasse = '' }: { klasse?: string }) {
+  const v = useGarminVerbindung()
+  const [, setTakt] = useState(0)
+  // Jede halbe Minute neu zeichnen, damit "vor X Min" stimmt
+  useEffect(() => {
+    const t = window.setInterval(() => setTakt((n) => n + 1), 30_000)
+    return () => window.clearInterval(t)
+  }, [])
+  if (!v) return null
+  const laeuft = garminLaeuft()
+  const fehler = !laeuft && v.letzterFehler
+  return (
+    <p className={`flex items-center gap-1.5 text-[12px] leading-snug ${fehler ? 'text-[#ff9f0a]' : 'text-grau'} ${klasse}`}>
+      {laeuft && <RefreshCw size={12} className="shrink-0 animate-spin" />}
+      {laeuft ? 'Garmin wird aktualisiert …' : fehler ? `⚠️ ${v.letzterFehler}` : v.letzterAbgleich ? `Garmin aktualisiert ${wannText(v.letzterAbgleich)}` : 'Garmin noch nicht abgeglichen'}
+    </p>
+  )
 }
 
 /** Kleiner Knopf zum sofortigen Abgleich, mit Stand. Unsichtbar, solange Garmin nicht verbunden ist. */

@@ -1,8 +1,11 @@
-// Wochenrückblick: Zahlen der letzten 7 Tage und Zusammenhänge (z. B. Schlaf vs. Stimmung).
+// Wochenrückblick: Zahlen der letzten 7 Tage, Vergleich mit den 7 Tagen davor (Schlaf, Training, Ruhepuls, HRV)
+// und Zusammenhänge (z. B. Schlaf vs. Stimmung).
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, holeEinstellung } from '../../core/db'
+import { belastung } from '../../core/belastung'
 import { letzteTage, tagVon } from '../../core/datum'
-import { mittel, zahl } from '../../core/format'
+import { kurzDatum, mittel, zahl } from '../../core/format'
+import { useHealthNaechte, useHealthTage } from '../../core/healthDaten'
 import Karte from '../../core/ui/Karte'
 import { ohneDoppelte } from '../fitness/workouts'
 import { SPANNE } from './karten'
@@ -29,7 +32,40 @@ function vergleich(stimmungVon: Map<string, number>, tage: string[], gehoertZuA:
   return { mA, mB }
 }
 
+const GRUEN = '#30d158'
+const ORANGE = '#ff9f0a'
+
+interface Zeile {
+  label: string
+  jetzt: number
+  davor: number | null
+  stellen: number
+  einheit?: string
+  besser?: 'hoch' | 'tief' // ohne Angabe: neutral (grauer Pfeil)
+}
+
+/** Eine Zeile "diese Woche / Pfeil mit Unterschied zur Woche davor". */
+function VergleichZeile({ z }: { z: Zeile }) {
+  const faktor = 10 ** z.stellen
+  const diff = z.davor === null ? null : (Math.round(z.jetzt * faktor) - Math.round(z.davor * faktor)) / faktor
+  const farbe = !diff || !z.besser ? undefined : (diff > 0) === (z.besser === 'hoch') ? GRUEN : ORANGE
+  return (
+    <div className="flex min-h-10 items-center gap-2 border-t border-linie py-1.5 first:border-t-0">
+      <span className="min-w-0 flex-1 truncate text-[14px]">{z.label}</span>
+      <span className="text-[15px] font-semibold">
+        {zahl(z.jetzt, z.stellen)}
+        {z.einheit && <span className="text-[12px] font-normal text-grau"> {z.einheit}</span>}
+      </span>
+      <span className={`w-16 shrink-0 text-right text-[13px] ${farbe ? '' : 'text-grau'}`} style={{ color: farbe }}>
+        {diff === null ? '' : diff === 0 ? 'gleich' : `${diff > 0 ? '▲' : '▼'} ${zahl(Math.abs(diff), z.stellen)}`}
+      </span>
+    </div>
+  )
+}
+
 export default function Wochenrueckblick() {
+  const naechte = useHealthNaechte(14)
+  const health = useHealthTage(['ruhepuls', 'hrv'], 14)
   const daten = useLiveQuery(async () => {
     const [stimmung, wasser, schritte, workouts, schlaf, schlafZiel] = await Promise.all([
       db.stimmung.toArray(),
@@ -47,9 +83,48 @@ export default function Wochenrueckblick() {
   const woche = new Set(letzteTage(7))
   const imZeitraum = <T extends { datum: string }>(liste: T[]) => liste.filter((x) => woche.has(x.datum))
   const stimmungW = imZeitraum(daten.stimmung)
+
+  // Schlafstunden pro Tag: Schlaf-Eintrag (von Hand oder Garmin), sonst die Nacht aus Apple Health
+  const stundenVon = new Map(naechte.map((n) => [n.datum, n.schlafMin / 60]))
+  for (const s of daten.schlaf) stundenVon.set(s.datum, s.stunden)
+  const scoreVon = new Map(daten.schlaf.flatMap((s) => (s.garminScore ? [[s.datum, s.garminScore] as const] : [])))
+
+  // ---- Diese 7 Tage gegen die 7 Tage davor ----
+  const tage14 = letzteTage(14) // älteste zuerst
+  const davorTage = tage14.slice(0, 7)
+  const jetztTage = tage14.slice(7)
+  const werteAn = (map: Map<string, number> | undefined, tage: string[]) => tage.flatMap((t) => (map?.has(t) ? [map.get(t)!] : []))
+  const training = (tage: string[]) => {
+    const set = new Set(tage)
+    const w = daten.workouts.filter((x) => set.has(tagVon(x.start)))
+    return { min: w.reduce((s, x) => s + x.dauerMin, 0), last: w.reduce((s, x) => s + belastung(x), 0) }
+  }
+  const tJetzt = training(jetztTage)
+  const tDavor = training(davorTage)
+  const hatTraining = tJetzt.min > 0 || tDavor.min > 0
+
+  const zeilen: Zeile[] = []
+  const schnittZeile = (label: string, map: Map<string, number> | undefined, stellen: number, besser: 'hoch' | 'tief', einheit?: string) => {
+    const jetzt = mittel(werteAn(map, jetztTage))
+    if (jetzt !== null) zeilen.push({ label, jetzt, davor: mittel(werteAn(map, davorTage)), stellen, besser, einheit })
+  }
+  schnittZeile('Ø Schlaf', stundenVon, 1, 'hoch', 'h')
+  schnittZeile('Ø Schlafwert', scoreVon, 0, 'hoch')
+  if (hatTraining) {
+    zeilen.push({ label: 'Training', jetzt: tJetzt.min, davor: tDavor.min, stellen: 0, besser: 'hoch', einheit: 'min' })
+    zeilen.push({ label: 'Belastung', jetzt: tJetzt.last, davor: tDavor.last, stellen: 0 }) // mehr ist nicht automatisch besser
+  }
+  schnittZeile('Ø Ruhepuls', health.ruhepuls, 0, 'tief', 'bpm')
+  schnittZeile('Ø HRV', health.hrv, 0, 'hoch', 'ms')
+
+  // Beste Nacht der Woche: nach Garmin-Schlafwert, ohne Werte nach Dauer
+  const nachWert = jetztTage.some((t) => scoreVon.has(t))
+  const rang = nachWert ? scoreVon : stundenVon
+  const beste = jetztTage.filter((t) => rang.has(t)).sort((a, b) => rang.get(b)! - rang.get(a)!)[0]
+
   const kennzahlen = [
     { label: 'Ø Stimmung', wert: fmt(mittel(stimmungW.map((s) => s.wert))), einheit: '/ 5', farbe: '#ac8e68' },
-    { label: 'Ø Schlaf', wert: fmt(mittel(imZeitraum(daten.schlaf).map((s) => s.stunden))), einheit: 'h', farbe: '#5e5ce6' },
+    { label: 'Ø Schlaf', wert: fmt(mittel(werteAn(stundenVon, letzteTage(7)))), einheit: 'h', farbe: '#5e5ce6' },
     { label: 'Workouts', wert: String(daten.workouts.filter((w) => woche.has(tagVon(w.start))).length), einheit: '', farbe: '#ff375f' },
     { label: 'Ø Schritte', wert: fmt(mittel(imZeitraum(daten.schritte).map((s) => s.anzahl)), 0), einheit: '', farbe: '#30d158' },
   ]
@@ -83,6 +158,22 @@ export default function Wochenrueckblick() {
           </div>
         ))}
       </div>
+      {zeilen.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-karte2 px-3 py-2">
+          <p className="pb-1 text-[11px] text-grau">Letzte 7 Tage, Pfeil: Vergleich mit den 7 Tagen davor</p>
+          {zeilen.map((z) => (
+            <VergleichZeile key={z.label} z={z} />
+          ))}
+          {beste && (
+            <div className="flex min-h-10 items-center justify-between gap-2 border-t border-linie py-1.5">
+              <span className="text-[14px]">Beste Nacht</span>
+              <span className="min-w-0 truncate text-[14px] font-semibold">
+                {kurzDatum(beste)} · {nachWert ? `Schlafwert ${scoreVon.get(beste)}` : `${zahl(stundenVon.get(beste)!)} h`}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-3 space-y-2">
         {erkenntnisse.length === 0 ? (
           <p className="text-[13px] text-grau">Zusammenhänge (z. B. Schlaf und Stimmung) erscheinen, sobald genug Einträge da sind.</p>

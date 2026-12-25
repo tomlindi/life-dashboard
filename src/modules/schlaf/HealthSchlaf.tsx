@@ -1,4 +1,4 @@
-// Schlaf aus Apple Health: Schlafindex der letzten Nacht und Schlafphasen als gestapelte Balken.
+// Schlaf aus Apple Health oder Garmin: Schlafindex der letzten Nacht und Schlafphasen als gestapelte Balken.
 // Die Nächte kommen aus den einzelnen Phasen (core/health.ts -> naechte()).
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { kurzerWochentag, letzteTage } from '../../core/datum'
@@ -6,18 +6,16 @@ import { stundenText } from '../../core/format'
 import { SCHLAF_PHASEN, groessterVerlust, indexFarbe, schlafIndex, type Nacht } from '../../core/health'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
-import HealthSymbol from '../../core/ui/HealthSymbol'
+import Herkunft from './Herkunft'
 
 const FARBE = '#5e5ce6'
 
-
-
-export function SchlafIndexKarte({ nacht, alle, ziel }: { nacht: Nacht; alle: Nacht[]; ziel: number }) {
+export function SchlafIndexKarte({ nacht, alle, ziel, garmin }: { nacht: Nacht; alle: Nacht[]; ziel: number; garmin: boolean }) {
   const index = schlafIndex(nacht, ziel, alle) // "alle": die Nächte davor zählen für die Regelmäßigkeit
   const farbe = indexFarbe(index.wert)
   const leck = groessterVerlust(index)
   return (
-    <Karte titel="Schlafindex" akzent={FARBE} rechts={<HealthSymbol />}>
+    <Karte titel="Schlafindex" akzent={FARBE} rechts={<Herkunft garmin={garmin} health={!garmin} />}>
       <div className="flex items-center gap-5">
         <Ring fortschritt={index.wert / 100} farbe={farbe} groesse={96} dicke={12}>
           <p className="text-[26px] font-bold leading-none">{index.wert}</p>
@@ -39,7 +37,7 @@ export function SchlafIndexKarte({ nacht, alle, ziel }: { nacht: Nacht; alle: Na
       </p>
       <p className="mt-2 text-[12px] leading-snug text-grau">
         {nacht.hatPhasen
-          ? 'Eigener Index, nicht Apples Schlafwert: Dauer im Verhältnis zu deinem Ziel (40), Anteil Tief- und REM-Schlaf (25), Wachzeit (15) und wie regelmäßig du einschläfst (20).'
+          ? `Eigener Index, nicht ${garmin ? 'Garmins' : 'Apples'} Schlafwert: Dauer im Verhältnis zu deinem Ziel (40), Anteil Tief- und REM-Schlaf (25), Wachzeit (15) und wie regelmäßig du einschläfst (20).`
           : 'Eigener Index, nicht Apples Schlafwert. Ohne Schlafphasen (z. B. ohne Apple Watch) zählen nur Dauer im Verhältnis zu deinem Ziel (60) und Regelmäßigkeit der Einschlafzeit (40).'}
       </p>
     </Karte>
@@ -47,7 +45,7 @@ export function SchlafIndexKarte({ nacht, alle, ziel }: { nacht: Nacht; alle: Na
 }
 
 /** Schlafphasen der letzten 7 Nächte als gestapelte Balken (wie in der Health-App). */
-export function PhasenKarte({ naechte }: { naechte: Nacht[] }) {
+export function PhasenKarte({ naechte, garminTage }: { naechte: Nacht[]; garminTage: Set<string> }) {
   const nachDatum = new Map(naechte.map((n) => [n.datum, n]))
   const daten = letzteTage(7).map((tag) => {
     const n = nachDatum.get(tag)
@@ -57,11 +55,13 @@ export function PhasenKarte({ naechte }: { naechte: Nacht[] }) {
   })
   // Nur Phasen in der Legende zeigen, die auch vorkommen (ohne Uhr gibt es z. B. nur "Schlafend")
   const vorhanden = SCHLAF_PHASEN.filter((p) => daten.some((d) => Number(d[p.key]) > 0))
+  // Herkunft der gezeigten Nächte
+  const gezeigt = daten.map((d) => String(d.tag)).filter((t) => nachDatum.has(t))
   // Von unten nach oben: Tief, Kern, REM, Schlafend, Wach
   const stapel = [...vorhanden].reverse()
 
   return (
-    <Karte titel="Schlafphasen (7 Nächte)" akzent={FARBE} rechts={<HealthSymbol />}>
+    <Karte titel="Schlafphasen (7 Nächte)" akzent={FARBE} rechts={<Herkunft garmin={gezeigt.some((t) => garminTage.has(t))} health={gezeigt.some((t) => !garminTage.has(t))} />}>
       <div className="h-44">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
