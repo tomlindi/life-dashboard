@@ -6,6 +6,7 @@ import { Eye, EyeOff, KeyRound, Minus, Plus } from 'lucide-react'
 import { STANDARD_MODELL, zuletztGenutztesModell, geminiModell, geminiSchluessel, setzeGeminiModell, setzeGeminiSchluessel, testeGemini, verfuegbareModelle } from '../../core/gemini'
 import { kiAnbieter, kiSchluessel, setzeKiSchluessel } from '../../core/ki'
 import { GarminEinstellung } from './Garmin'
+import OhneKurzbefehle from './OhneKurzbefehle'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import KalenderFarbenEinstellung from '../kalender/KalenderFarbenEinstellung'
@@ -16,6 +17,7 @@ import Darstellung from './Darstellung'
 import HeuteAnpassen from './HeuteAnpassen'
 import SyncKnopf from '../kalender/SyncKnopf'
 import { autoBackupAn } from '../../core/apple'
+import { useDienst } from '../../core/dienst'
 import { STANDARD_TERMINE_TAGE } from '../../core/import'
 
 const GRUEN = '#a3e635'
@@ -47,12 +49,14 @@ function TermineZeitraum() {
 /** Abgleich mit Apple Kalender & Erinnerungen (Kurzbefehl "Life Sync"). Auf Heute gibt es zusätzlich das kleine ↻. */
 function AppleAbgleich() {
   const [letzter] = useEinstellung<string | null>('letzterAbgleich', null)
+  const direkt = useDienst() !== null
   return (
     <Karte titel="Apple-Abgleich">
       <SyncKnopf />
       <p className="mt-2 text-[13px] leading-snug text-grau">
-        Letzter Abgleich: {letzter ? new Date(letzter).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch nie'}. Schneller geht es mit dem kleinen ↻ oben auf Heute.
+        Letzter Abgleich: {letzter ? new Date(letzter).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch nie'}. {!direkt && 'Schneller geht es mit dem kleinen ↻ oben auf Heute.'}
         {autoBackupAn() ? ' Dabei wird automatisch ein Backup gesichert.' : ''}
+        {direkt && ' Termine laufen direkt über iCloud. Den Kurzbefehl brauchst du nur noch für Erinnerungen, Apple Health und das automatische Backup.'}
       </p>
     </Karte>
   )
@@ -134,6 +138,7 @@ export default function EinstellungenSeite() {
   return (
     <Seite titel="Einstellungen">
       <Darstellung />
+      <OhneKurzbefehle />
       <AppleAbgleich />
       <GarminEinstellung />
       <HeuteAnpassen />

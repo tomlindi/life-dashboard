@@ -1,7 +1,7 @@
 {
   "name": "life-dashboard",
   "private": true,
-  "version": "1.18.0",
+  "version": "1.19.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -17,6 +17,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "dexie": "^4.4.6",
     "dexie-react-hooks": "^4.4.0",
+    "ical.js": "^2.2.1",
     "lucide-react": "^1.51.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

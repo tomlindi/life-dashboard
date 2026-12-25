@@ -15,7 +15,8 @@ import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
 import { Chips, Leer, LoeschKnopf, Schalter } from '../../core/ui/Formular'
-import { TIMER_KURZBEFEHL, speichereErgebnis, speichereLauf, stelleIphoneTimer, useFokusFach, useFokusUhr, useFokusZeiten, useIphoneTimer } from './lauf'
+import { useMitteilungen } from '../../core/mitteilungen'
+import { TIMER_KURZBEFEHL, speichereErgebnis, speichereLauf, stelleIphoneTimer, stelleMitteilungFuer, useFokusFach, useFokusUhr, useFokusZeiten, useIphoneTimer } from './lauf'
 import {
   PHASEN_NAME,
   anhalten,
@@ -90,20 +91,34 @@ export default function FokusSeite() {
   const einheiten = useLiveQuery(() => db.fokus.orderBy('datum').reverse().toArray(), []) ?? []
   const faecher = (useLiveQuery(() => db.faecher.toArray(), []) ?? []).sort((a, b) => (a.sortierung ?? 0) - (b.sortierung ?? 0) || a.name.localeCompare(b.name, 'de'))
   const [fachId, setFachId] = useFokusFach()
+  const mitteilungen = useMitteilungen()
+  const [pushFehler, setPushFehler] = useState('')
   const [zeitBearbeiten, setZeitBearbeiten] = useState(false) // Fokuszeit direkt in der Uhr eintippen
   const fachVon = (id?: string) => faecher.find((f) => f.id === id)
 
   // ---------- Aktionen ----------
   /** Pomodoro-Phase starten/fortsetzen: Lauf speichern, dann ggf. iPhone-Timer stellen (die App wechselt kurz). */
   async function starte(neu: Lauf) {
+    setPushFehler('')
     await speichereLauf(neu)
+    if (mitteilungen && neu.art === 'pomodoro') return stelle(neu)
     if (neu.art === 'pomodoro' && neu.ende && iphoneTimer) stelleIphoneTimer(Math.ceil(restMs(neu, Date.now()) / 60_000))
+  }
+  /** Mitteilung stellen bzw. (angehalten, beendet) abbrechen. Der Timer selbst läuft auch ohne weiter. */
+  async function stelle(l: Lauf | null) {
+    if (!mitteilungen) return
+    try {
+      await stelleMitteilungFuer(l)
+    } catch {
+      setPushFehler(l?.ende ? 'Die Mitteilung konnte nicht gestellt werden (kein Internet?). Lass die App offen, dann piept sie trotzdem.' : 'Die alte Mitteilung konnte nicht abgebrochen werden und kommt vielleicht noch.')
+    }
   }
   const start = () => starte(art === 'Pomodoro' ? startePomodoro(zeiten, Date.now()) : starteStoppuhr(Date.now()))
   async function stopp(l: Lauf) {
     const ergebnis = beenden(l, zeiten, Date.now())
     if (ergebnis) await speichereErgebnis(ergebnis, l.art)
     await speichereLauf(null)
+    if (l.art === 'pomodoro') await stelle(null)
   }
 
   // ---------- Anzeige des Timers ----------
@@ -190,6 +205,8 @@ export default function FokusSeite() {
           </button>
         )}
 
+        {pushFehler && <p className="mb-3 rounded-2xl bg-[#ff9f0a]/15 p-3 text-[14px]">{pushFehler}</p>}
+
         <div className="flex flex-col items-center py-2">
           <Ring fortschritt={fortschritt} farbe={ringFarbe} groesse={220} dicke={16}>
             <div>
@@ -257,7 +274,7 @@ export default function FokusSeite() {
             </button>
           )}
           {lauf && laeuft(lauf) && (
-            <button onClick={() => speichereLauf(anhalten(lauf, Date.now()))} className={`${grosserKnopf} bg-karte2`}>
+            <button onClick={() => void speichereLauf(anhalten(lauf, Date.now())).then(() => (pomodoro ? stelle(null) : undefined))} className={`${grosserKnopf} bg-karte2`}>
               <Pause size={20} /> Anhalten
             </button>
           )}
@@ -352,15 +369,21 @@ export default function FokusSeite() {
         <Stepper name="Runden bis lange Pause" wert={zeiten.runden} einheit="" min={2} max={8} onWert={setze('runden')} />
       </Karte>
 
+      {mitteilungen ? (
+        <Karte titel="Mitteilungen">
+          <p className="text-[14px] leading-snug text-grau">An. Beim Pomodoro meldet sich dein iPhone, wenn die Zeit um ist, auch gesperrt. Hältst du an oder beendest, kommt nichts.</p>
+        </Karte>
+      ) : (
       <Karte titel="iPhone-Timer">
         <div className="flex min-h-12 items-center gap-3">
           <span className="flex-1 text-[15px]">Beim Start iPhone-Timer stellen</span>
           <Schalter an={iphoneTimer} onClick={() => setIphoneTimer(!iphoneTimer)} label="iPhone-Timer stellen" />
         </div>
         <p className="mt-2 text-[12px] leading-snug text-grau">
-          Eine Web-App kann bei gesperrtem iPhone nicht klingeln. Deshalb startet die App beim Pomodoro kurz den Kurzbefehl „{TIMER_KURZBEFEHL}“, der einen echten Timer stellt. Hältst du früher an oder beendest, läuft der iPhone-Timer weiter, weil Kurzbefehle einen Timer nicht stoppen können. Anleitung: docs/KURZBEFEHL.md.
+          Eine Web-App kann bei gesperrtem iPhone nicht klingeln. Deshalb startet die App beim Pomodoro kurz den Kurzbefehl „{TIMER_KURZBEFEHL}“, der einen echten Timer stellt. Hältst du früher an oder beendest, läuft der iPhone-Timer weiter, weil Kurzbefehle einen Timer nicht stoppen können. Ohne Kurzbefehl geht es mit Mitteilungen: Mehr → Einstellungen → Ohne Kurzbefehle.
         </p>
       </Karte>
+      )}
     </Seite>
   )
 }

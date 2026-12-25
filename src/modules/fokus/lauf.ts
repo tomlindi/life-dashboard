@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, holeEinstellung, setzeEinstellung } from '../../core/db'
 import { neueId, tagVon } from '../../core/datum'
 import { useEinstellung } from '../../core/einstellungen'
+import { stelleMitteilung } from '../../core/mitteilungen'
 import { piep, vibriere } from '../../core/ton'
 import { STANDARD_ZEITEN, laeuft, phaseFertig, restMs, type Ergebnis, type FokusZeiten, type Lauf, type Phase } from './timer'
 
@@ -24,6 +25,15 @@ export function useFokusLauf(): Lauf | null | undefined {
 }
 
 export const speichereLauf = (l: Lauf | null) => setzeEinstellung(LAUF, l)
+
+const FERTIG: Record<Phase, { titel: string; text: string }> = {
+  fokus: { titel: 'Fokus geschafft', text: 'Zeit für eine Pause.' },
+  pause: { titel: 'Pause vorbei', text: 'Weiter geht’s mit der nächsten Runde.' },
+  langePause: { titel: 'Lange Pause vorbei', text: 'Bereit für die nächste Runde?' },
+}
+
+/** Mitteilung zum Ende der laufenden Phase stellen; läuft nichts, eine gestellte abbrechen. */
+export const stelleMitteilungFuer = (l: Lauf | null) => stelleMitteilung(l?.art === 'pomodoro' && l.ende ? { um: Date.parse(l.ende), ...FERTIG[l.phase] } : null)
 
 /** Eine fertige Fokuszeit speichern (mit dem gerade gewählten Fach). */
 export async function speichereErgebnis(e: Ergebnis, art: Lauf['art']) {

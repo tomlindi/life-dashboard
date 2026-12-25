@@ -7,6 +7,9 @@ import { RefreshCw } from 'lucide-react'
 import { useEinstellung } from '../../core/einstellungen'
 import { SYNC_GESTARTET, starteAbgleich, type AppleAktion } from '../../core/apple'
 import { lesbar } from '../../core/darstellung'
+import { useDienst } from '../../core/dienst'
+import { ICLOUD_KALENDER, icloudAbgleich, icloudLaeuft, type ICloudKalender } from '../../core/icloud'
+import { garminAbgleich, garminVerbindung } from '../../core/garmin'
 import ImportKnopf from '../mehr/ImportKnopf'
 
 const BLAU = '#0a84ff'
@@ -54,10 +57,22 @@ export function SyncRueckkehr({ className = '' }: { className?: string }) {
 
 /** Rundes ↻ aus Glas (für die Kopfzeile von Heute). */
 export function SyncSymbol() {
-  const offen = useWarteschlange().length
+  const v = useDienst()
+  const [kalender] = useEinstellung<ICloudKalender[]>(ICLOUD_KALENDER, [])
+  const [wartet] = useEinstellung<unknown[]>('icloudWarteschlange', [])
+  const kurzbefehl = useWarteschlange().length
+  // Direkt verbunden: ↻ holt iCloud (und Garmin) ohne Kurzbefehl
+  const direkt = !!v && kalender.length > 0
+  const offen = direkt ? wartet.length : kurzbefehl
+  const dreht = direkt && icloudLaeuft()
+  function los() {
+    if (!direkt) return starteAbgleich()
+    icloudAbgleich().catch((e: Error) => alert(e.message))
+    if (garminVerbindung()) garminAbgleich().catch(() => {}) // Fehler zeigt die Garmin-Zeile
+  }
   return (
-    <button onClick={starteAbgleich} className="tippbar relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-karte" aria-label="Mit Apple abgleichen">
-      <RefreshCw size={18} />
+    <button onClick={los} className="tippbar relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-karte" aria-label="Mit Apple abgleichen">
+      <RefreshCw size={18} className={dreht ? 'animate-spin' : ''} />
       {offen > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff453a] px-1 text-[11px] font-bold text-white">{offen}</span>}
     </button>
   )

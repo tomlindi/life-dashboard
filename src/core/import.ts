@@ -23,6 +23,7 @@ import { db, holeEinstellung, setzeEinstellung, type Quelle } from './db'
 import { aufgabeId, alteAufgabeId, importierteTerminId, terminId, type AppleAktion } from './apple'
 import { vergibKalenderFarben } from '../modules/kalender/farben'
 import { tagString, tagPlus, heute } from './datum'
+import { dienst } from './dienst'
 import { ART_NAMEN, DAUER_ARTEN, bevorzugeGarmin, healthArt, inStandardEinheit, leseZahl, nachtVon, naechte, schlafPhase, type HealthArt } from './health'
 
 // ---------- Hilfsfunktionen zum "Aufräumen" der Eingabedaten ----------
@@ -242,6 +243,8 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
     // Jeder Import ist der VOLLSTÄNDIGE Stand für heute 00:00 bis heute + N Tage (so fragt der
     // Kurzbefehl ab). Importierte Termine in diesem Zeitraum, die fehlen, wurden in Apple gelöscht
     // oder verschoben und werden hier ebenfalls gelöscht. Vergangene Termine bleiben.
+    // iCloud direkt verbunden? Dann kommen diese Kalender von dort (core/icloud.ts), der Kurzbefehl fasst sie nicht an.
+    const direkt = new Set(dienst() ? (await holeEinstellung<{ name: string }[]>('icloudKalender', [])).map((k) => k.name) : [])
     const termine = liste(o.termine)
     const importierteIds = new Set<string>()
     for (const e of termine) {
@@ -254,6 +257,7 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
       const startIso = start.toISOString()
       const ende = zeitpunkt(feld(e, 'ende', 'enddatum'))
       const kalender = feld(e, 'kalender', 'calendar') ? String(feld(e, 'kalender', 'calendar')).trim() : undefined
+      if (kalender && direkt.has(kalender)) continue
       // Erkennung: Titel + Start + Kalender
       const id = String(feld(e, 'id') ?? importierteTerminId(titel, startIso, kalender))
       if (importierteIds.has(id)) continue // dieselbe Zeile doppelt im Import
@@ -285,7 +289,9 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
       })
       erg.termine[alt ? 'aktualisiert' : 'neu']++
     }
-    if (importierteIds.size === 0) {
+    if (importierteIds.size === 0 && direkt.size) {
+      // Alle Termine kommen direkt aus iCloud: hier gibt es nichts zu tun
+    } else if (importierteIds.size === 0) {
       // Schutz: Ein Import ganz ohne Termine ist eher ein Fehler im Kurzbefehl als ein leerer Kalender
       erg.hinweise.push('Keine Termine im Import – zur Sicherheit wurde kein Termin gelöscht.')
     } else if (uebersprungen.length) {
@@ -298,7 +304,7 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
       const veraltet = await db.termine
         .where('start')
         .between(von, bis)
-        .filter((t) => t.quelle === 'kalender' && !importierteIds.has(t.id))
+        .filter((t) => t.quelle === 'kalender' && !t.icloud && !importierteIds.has(t.id))
         .primaryKeys()
       await db.termine.bulkDelete(veraltet)
       erg.termine.geloescht = veraltet.length

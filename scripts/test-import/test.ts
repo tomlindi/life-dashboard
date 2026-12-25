@@ -11,6 +11,8 @@ import { schlafenszeit, schnittUhrzeit, uhrAus } from '../../src/core/schlafensz
 import { istFeiertag, istSchultag, ostern } from '../../src/core/schlafenszeit'
 import { ladeBeispieldaten, loescheBeispieldaten } from '../../src/core/beispieldaten'
 import { sammleDaten, stelleBackupWiederHer } from '../../src/core/backup'
+import { aendereIcs, liesIcs, neuesIcs, ohneVorkommen } from '../../src/core/ics'
+import { uebernimm, type ICloudTermin } from '../../src/core/icloud'
 import { leseBetrag } from '../../src/modules/geld/betrag'
 import { belastung, tagesBelastung, wochenBewertung } from '../../src/core/belastung'
 import { ladeNaechte } from '../../src/core/healthDaten'
@@ -24,7 +26,7 @@ import { ganztaegigAm, liegtAm, tageDesTermins, tagNummer, zeitAm } from '../../
 import { gruppiere, listenOrt, loescheAbschnitt, neuerAbschnitt } from '../../src/core/abschnitte'
 import { HEUTE_KARTEN, vervollstaendige } from '../../src/modules/heute/karten'
 import { kommendeKlausuren, lernMinuten } from '../../src/modules/schule/lernzeit'
-import { backupDateiName } from '../../src/core/apple'
+import { backupDateiName, importierteTerminId } from '../../src/core/apple'
 import { checkStand, titelVon as notizTitel, vorschauVon, zuText, zuZeilen } from '../../src/modules/notizen/notizen'
 import { fortschritt, loescheAufgabe, neueAufgabe, passt, schalteAufgabe, sortiere, speichereReihenfolge, zielPasst } from '../../src/modules/ziele/projekte'
 
@@ -596,6 +598,60 @@ console.log('\nFitness: Training, Ausdauer, Programme, Umzug aus Athlete Reboot'
   const versuch = async (text: string) => stelleBackupWiederHer(text).then(() => 'ok', () => 'abgelehnt')
   pruefe('Leeres Backup wird abgelehnt, Daten bleiben', [await versuch('{"app":"life-dashboard","tabellen":{}}'), await echte()], ['abgelehnt', vorher])
   pruefe('Echtes Backup klappt', [await versuch(sicherung), await echte()], ['ok', vorher])
+}
+
+// ---------- 19. iCloud-Kalender (ICS) ----------
+{
+  console.log('\n19. iCloud-Kalender (ICS)')
+  const BERLIN = ['BEGIN:VTIMEZONE', 'TZID:Europe/Berlin', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19810329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19961027T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE']
+  const datei = (...z: string[]) => ['BEGIN:VCALENDAR', 'VERSION:2.0', ...BERLIN, ...z, 'END:VCALENDAR'].join('\r\n')
+  const [von, bis] = ['2027-03-01T00:00:00.000Z', '2027-04-30T00:00:00.000Z']
+  const training = datei(
+    'BEGIN:VEVENT', 'UID:t', 'SUMMARY:Training', 'DTSTART;TZID=Europe/Berlin:20260901T190000', 'DTEND;TZID=Europe/Berlin:20260901T203000', 'RRULE:FREQ=WEEKLY', 'EXDATE;TZID=Europe/Berlin:20270309T190000', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:t', 'SUMMARY:Training (Halle 2)', 'RECURRENCE-ID;TZID=Europe/Berlin:20270316T190000', 'DTSTART;TZID=Europe/Berlin:20270317T180000', 'DTEND;TZID=Europe/Berlin:20270317T193000', 'END:VEVENT',
+  )
+  const serie = liesIcs(training, von, bis)
+  pruefe('Serie: Winter- und Sommerzeit, gestrichen und verschoben', serie.map((t) => t.start).slice(0, 5), ['2027-03-02T18:00:00.000Z', '2027-03-17T17:00:00.000Z', '2027-03-23T18:00:00.000Z', '2027-03-30T17:00:00.000Z', '2027-04-06T17:00:00.000Z'])
+  pruefe('Verschobenes Vorkommen hat eigenen Titel und merkt sich das Original', [serie[1].titel, serie[1].vorkommen], ['Training (Halle 2)', '20270316T190000'])
+  const ohne = ohneVorkommen(training, serie[2].vorkommen!)!
+  pruefe('Ein Vorkommen streichen, Rest bleibt', [liesIcs(ohne, von, bis).length, liesIcs(ohne, von, bis).some((t) => t.start === serie[2].start), /EXDATE;TZID=Europe\/Berlin:20270323T190000/.test(ohne)], [serie.length - 1, false, true])
+  pruefe('Verschobenes Vorkommen streichen', liesIcs(ohneVorkommen(training, serie[1].vorkommen!)!, von, bis).some((t) => t.titel.includes('Halle')), false)
+
+  const urlaub = { titel: 'Lappland; mit Komma, Umlaut ä', start: new Date(2027, 1, 8).toISOString(), ende: new Date(2027, 1, 13).toISOString(), ganztaegig: true, ort: 'Finnland', notiz: 'Zeile 1\nZeile 2' }
+  const jahr = ['2027-01-01T00:00:00.000Z', '2028-01-01T00:00:00.000Z'] as const
+  const ics = neuesIcs('U', urlaub)
+  pruefe('Ganztägig schreiben und wieder lesen', [liesIcs(ics, ...jahr)[0], /DTSTART;VALUE=DATE:20270208/.test(ics)], [urlaub, true])
+  const geburtstag = datei('BEGIN:VEVENT', 'UID:g', 'SUMMARY:Geburtstag', 'DTSTART;VALUE=DATE:20101024', 'DTEND;VALUE=DATE:20101025', 'RRULE:FREQ=YEARLY', 'END:VEVENT')
+  const g = liesIcs(geburtstag, ...jahr)
+  pruefe('Jährlich ganztägig', g.map((t) => [t.start, t.ganztaegig]), [[new Date(2027, 9, 24).toISOString(), true]])
+  pruefe('Ganztägiges Vorkommen streichen', liesIcs(ohneVorkommen(geburtstag, g[0].vorkommen!)!, ...jahr), [])
+
+  const mitWecker = datei('BEGIN:VEVENT', 'UID:w', 'SUMMARY:Arzt', 'DTSTART;TZID=Europe/Berlin:20270310T100000', 'DURATION:PT45M', 'X-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT')
+  const arzt = liesIcs(mitWecker, von, bis)[0]
+  pruefe('Dauer statt Ende', [arzt.start, arzt.ende], ['2027-03-10T09:00:00.000Z', '2027-03-10T09:45:00.000Z'])
+  const neu = aendereIcs(mitWecker, { ...arzt, titel: 'Arzt Dr. X' })
+  pruefe('Titel ändern: Wecker und Zeitzone bleiben', [liesIcs(neu, von, bis)[0].titel, neu.includes('TRIGGER:-PT30M'), neu.includes('DTSTART;TZID=Europe/Berlin:20270310T100000'), neu.includes('DURATION:PT45M')], ['Arzt Dr. X', true, true, false])
+  const spaeter = liesIcs(aendereIcs(mitWecker, { ...arzt, start: '2027-03-10T12:00:00.000Z', ende: '2027-03-10T13:00:00.000Z' }), von, bis)[0]
+  pruefe('Zeit ändern', [spaeter.start, spaeter.ende], ['2027-03-10T12:00:00.000Z', '2027-03-10T13:00:00.000Z'])
+
+  // Übernehmen in die Datenbank
+  await db.termine.clear()
+  const S = '2027-03-10T09:00:00.000Z'
+  const k = [{ pfad: '/k/privat/', name: 'Privat', schreibbar: true }]
+  const t = (titel: string, pfad: string): ICloudTermin => ({ titel, start: S, pfad, kalender: 'Privat' })
+  await db.termine.bulkPut([
+    { id: importierteTerminId('Arzt', S, 'Privat'), quelle: 'kalender', titel: 'Arzt', start: S, kalender: 'Privat', projektId: 'p1' },
+    { id: importierteTerminId('Weg', S, 'Privat'), quelle: 'kalender', titel: 'Weg', start: S, kalender: 'Privat' },
+    { id: importierteTerminId('Stundenplan', S, 'Google'), quelle: 'kalender', titel: 'Stundenplan', start: S, kalender: 'Google' },
+    { id: importierteTerminId('Alt', '2025-01-01T09:00:00.000Z', 'Privat'), quelle: 'kalender', titel: 'Alt', start: '2025-01-01T09:00:00.000Z', kalender: 'Privat' },
+  ])
+  await uebernimm(k, [t('Arzt', '/k/privat/a.ics'), t('Neu', '/k/privat/n.ics')], von, bis)
+  const titel = async () => (await db.termine.toArray()).map((x) => x.titel).sort()
+  pruefe('Umstieg vom Kurzbefehl: gelöschte weg, andere Kalender und alte Termine bleiben', await titel(), ['Alt', 'Arzt', 'Neu', 'Stundenplan'])
+  await uebernimm(k, [t('Arzt neu', '/k/privat/a.ics')], von, bis)
+  pruefe('Umbenannt in Apple: Projekt bleibt zugeordnet', [await titel(), (await db.termine.toArray()).find((x) => x.titel === 'Arzt neu')?.projektId], [['Alt', 'Arzt neu', 'Stundenplan'], 'p1'])
+  await uebernimm(k, [], von, bis, new Set(['/k/privat/a.ics']))
+  pruefe('Unlesbare Datei löscht nichts', (await titel()).includes('Arzt neu'), true)
 }
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')

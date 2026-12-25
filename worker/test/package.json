@@ -1,0 +1,9 @@
+{
+  "name": "life-worker-test",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "http_ece": "^1.2.1",
+    "miniflare": "^4.20260730.0"
+  }
+}
