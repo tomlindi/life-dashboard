@@ -8,6 +8,10 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.11.1 – 25.12.2026
+
+**Puls ohne Messung.** Tage, für die der Kurzbefehl beim Puls eine 0 liefert, zählen nicht mehr als Wert und verfälschen weder Schnitt noch Verlauf noch Erholung.
+
 ## 1.11.0 – 25.12.2026
 
 **Neues Aussehen „Dark Glass“.** Karten aus Glas über einem farbigen Schein, am Handy eine schwebende Leiste unten, am PC eine Seitenleiste links. Heute ist ein Raster mit vier Kacheln (Schritte, Schlaf, Wasser, Fokus), Schritte-Diagramm und Wochenraster für Gewohnheiten, in dem du vergangene Tage nachträgst.
