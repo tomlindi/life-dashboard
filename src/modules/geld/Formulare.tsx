@@ -1,17 +1,19 @@
 // Eingabe-Fenster für Buchungen (Einnahme/Ausgabe) und Sparziele.
 import { useEffect, useState } from 'react'
-import { db } from '../../core/db'
+import { db, type Buchung } from '../../core/db'
 import { heute, neueId } from '../../core/datum'
 import Sheet from '../../core/ui/Sheet'
 import { Chips, Eingabe, Knopf, Label } from '../../core/ui/Formular'
+import { leseBetrag } from './betrag'
 
 export const KATEGORIEN_AUSGABE = ['Essen', 'Freizeit', 'Kleidung', 'Handy', 'Schule', 'Transport', 'Geschenke', 'Sonstiges'] as const
 export const KATEGORIEN_EINNAHME = ['Taschengeld', 'Job', 'Geschenk', 'Sonstiges'] as const
 
-/** "12,50" oder "12.5" -> 12.5 (oder NaN, wenn keine Zahl) */
-export const leseBetrag = (s: string) => parseFloat(s.replace(/\s|€/g, '').replace(',', '.'))
+export { leseBetrag }
 
-export function BuchungFormular({ art, onZu }: { art: 'einnahme' | 'ausgabe' | null; onZu: () => void }) {
+/** Neue Buchung (`neu`) oder eine vorhandene bearbeiten (`vorhanden`). */
+export function BuchungFormular({ neu, vorhanden, onZu }: { neu: Buchung['art'] | null; vorhanden?: Buchung; onZu: () => void }) {
+  const art = vorhanden?.art ?? neu
   const [betrag, setBetrag] = useState('')
   const [kategorie, setKategorie] = useState<string>('Essen')
   const [notiz, setNotiz] = useState('')
@@ -19,27 +21,32 @@ export function BuchungFormular({ art, onZu }: { art: 'einnahme' | 'ausgabe' | n
   const farbe = art === 'einnahme' ? '#30d158' : '#ff453a'
   const kategorien: readonly string[] = art === 'einnahme' ? KATEGORIEN_EINNAHME : KATEGORIEN_AUSGABE
 
-  // Beim Öffnen: passende Standard-Kategorie wählen und Felder leeren
+  // Beim Öffnen: Felder der Buchung laden bzw. leeren und die passende Standard-Kategorie wählen
   useEffect(() => {
-    if (art) {
+    if (vorhanden) {
+      setKategorie(vorhanden.kategorie)
+      setBetrag(String(vorhanden.betrag).replace('.', ','))
+      setNotiz(vorhanden.notiz ?? '')
+      setDatum(vorhanden.datum)
+    } else if (art) {
       setKategorie(art === 'einnahme' ? 'Taschengeld' : 'Essen')
       setBetrag('')
       setNotiz('')
       setDatum(heute())
     }
-  }, [art])
+  }, [art, vorhanden])
 
   const zahl = leseBetrag(betrag)
   const gueltig = Number.isFinite(zahl) && zahl > 0
 
   async function speichern() {
-    if (!art || !gueltig) return
-    await db.buchungen.add({ id: neueId(), datum, art, betrag: Math.round(zahl * 100) / 100, kategorie, notiz: notiz.trim() || undefined })
+    if (!art || !gueltig || !datum) return
+    await db.buchungen.put({ id: vorhanden?.id ?? neueId(), datum, art, betrag: Math.round(zahl * 100) / 100, kategorie, notiz: notiz.trim() || undefined })
     onZu()
   }
 
   return (
-    <Sheet titel={art === 'einnahme' ? 'Einnahme' : 'Ausgabe'} offen={art !== null} onZu={onZu}>
+    <Sheet titel={`${art === 'einnahme' ? 'Einnahme' : 'Ausgabe'}${vorhanden ? ' bearbeiten' : ''}`} offen={art !== null} onZu={onZu}>
       {/* Großes Betragsfeld; inputMode="decimal" öffnet auf dem iPhone die Zahlentastatur */}
       <label className="mb-4 block">
         <span className="mb-1.5 block text-[13px] text-grau">Betrag</span>
@@ -49,7 +56,7 @@ export function BuchungFormular({ art, onZu }: { art: 'einnahme' | 'ausgabe' | n
             onChange={(e) => setBetrag(e.target.value)}
             inputMode="decimal"
             placeholder="0,00"
-            autoFocus
+            autoFocus={!vorhanden}
             className="h-16 min-w-0 flex-1 bg-transparent text-[32px] font-bold outline-none placeholder:text-grau"
             style={{ color: farbe, fontSize: 32 }}
           />
@@ -66,7 +73,7 @@ export function BuchungFormular({ art, onZu }: { art: 'einnahme' | 'ausgabe' | n
           <Eingabe label="Datum" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} />
         </div>
       </div>
-      <Knopf farbe={farbe} onClick={speichern} deaktiviert={!gueltig}>
+      <Knopf farbe={farbe} onClick={speichern} deaktiviert={!gueltig || !datum}>
         Speichern
       </Knopf>
     </Sheet>

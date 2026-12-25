@@ -14,7 +14,7 @@ import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
 import Aufklapper from '../../core/ui/Aufklapper'
 import { Chips, Haken, Leer, LoeschKnopf, SchnellEingabe, Schalter } from '../../core/ui/Formular'
-import { aendereTag, FARBE, ladeMeilensteinVorlage, rehaStreak, SCHWELLUNG, seitOp, STANDARD_OP_DATUM, tageZwischen } from './reha'
+import { aendereTag, FARBE, ladeMeilensteinVorlage, rehaStreak, SCHWELLUNG, seitOp, KEIN_OP_DATUM, tageZwischen } from './reha'
 
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
 const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
@@ -23,7 +23,7 @@ const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', border
 const zahlOderLeer = (text: string) => (text.trim() === '' || isNaN(Number(text)) ? undefined : Number(text))
 
 function Uebersicht({ opDatum, setOpDatum, erledigt, gesamt, streak }: { opDatum: string; setOpDatum: (d: string) => void; erledigt: number; gesamt: number; streak: number }) {
-  const { tage, woche } = seitOp(opDatum)
+  const op = opDatum ? seitOp(opDatum) : null
   return (
     <Karte>
       <div className="flex items-center gap-4">
@@ -34,9 +34,9 @@ function Uebersicht({ opDatum, setOpDatum, erledigt, gesamt, streak }: { opDatum
         </Ring>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-grau">Seit der OP</p>
-          <p className="text-[30px] font-bold leading-tight">Tag {Math.max(0, tage)}</p>
+          <p className="text-[30px] font-bold leading-tight">{op ? `Tag ${Math.max(0, op.tage)}` : '–'}</p>
           <p className="text-[14px] text-grau">
-            Woche {woche}
+            {op ? `Woche ${op.woche}` : 'Trag unten dein OP-Datum ein'}
             {streak > 0 ? ` · ${streak} ${streak === 1 ? 'Tag' : 'Tage'} alle Übungen` : ''}
           </p>
         </div>
@@ -96,18 +96,22 @@ function TagKarte({ uebungen }: { uebungen: RehaUebung[] }) {
               {tag?.schmerz ?? '–'} <span className="text-[13px] font-normal text-grau">/ 10</span>
             </span>
           </div>
-          <input
-            id="knie-schmerz"
-            type="range"
-            min={0}
-            max={10}
-            step={1}
-            value={tag?.schmerz ?? 0}
-            onChange={(e) => setze('schmerz', Number(e.target.value))}
-            className="w-full"
-            style={{ accentColor: FARBE }}
-            aria-label="Schmerz von 0 bis 10"
-          />
+          {/* Knöpfe statt Regler: so lässt sich auch 0 eintragen. Nochmal antippen = Wert entfernen. */}
+          <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Schmerz von 0 bis 10">
+            {Array.from({ length: 11 }, (_, n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setze('schmerz', tag?.schmerz === n ? undefined : n)}
+                aria-pressed={tag?.schmerz === n}
+                aria-label={`Schmerz ${n} von 10`}
+                className="tippbar h-10 rounded-xl text-[15px] font-semibold"
+                style={{ background: tag?.schmerz === n ? FARBE : 'var(--color-karte2)', color: tag?.schmerz === n ? '#000' : 'var(--color-text)' }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
         </div>
         <div>
           <p className="mb-1.5 text-[13px] text-grau">Schwellung</p>
@@ -235,7 +239,7 @@ function UebungenVerwalten({ alle }: { alle: RehaUebung[] }) {
 }
 
 export default function KnieSeite() {
-  const [opDatum, setOpDatum] = useEinstellung('rehaOpDatum', STANDARD_OP_DATUM)
+  const [opDatum, setOpDatum] = useEinstellung('rehaOpDatum', KEIN_OP_DATUM)
   const alle = useLiveQuery(() => db.rehaUebungen.orderBy('sortierung').toArray(), []) ?? []
   const aktive = alle.filter((u) => u.aktiv)
   const tage = useLiveQuery(() => db.rehaTage.where('datum').aboveOrEqual(tagPlus(heute(), -120)).toArray(), []) ?? []
@@ -246,7 +250,7 @@ export default function KnieSeite() {
     <Seite titel="Knie" untertitel="Reha & Comeback" farbe={FARBE}>
       <Uebersicht opDatum={opDatum} setOpDatum={setOpDatum} erledigt={heuteErledigt} gesamt={aktive.length} streak={rehaStreak(map, aktive.map((u) => u.id))} />
       <TagKarte uebungen={aktive} />
-      <VerlaufKarte opDatum={opDatum} />
+      {opDatum && <VerlaufKarte opDatum={opDatum} />}
       <Meilensteine />
       <UebungenVerwalten alle={alle} />
     </Seite>

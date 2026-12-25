@@ -60,9 +60,11 @@ export default function BackupSeite() {
 
   async function wiederherstellen(datei: File | undefined) {
     if (!datei) return
+    const text = await datei.text()
+    if (dateiFeld.current) dateiFeld.current.value = '' // damit man dieselbe Datei nochmal wählen kann
     if (!confirm('Achtung: Alle aktuellen Daten werden durch das Backup ersetzt. Fortfahren?')) return
     try {
-      const n = await stelleBackupWiederHer(await datei.text())
+      const n = await stelleBackupWiederHer(text)
       setMeldung(`Wiederhergestellt: ${n} Einträge ✓`)
     } catch (e) {
       setMeldung('Fehler: ' + (e as Error).message)

@@ -58,6 +58,9 @@ export async function stelleBackupWiederHer(text: string): Promise<number> {
     throw new Error('Die Datei ist kein gültiges JSON.')
   }
   if (daten.app !== 'life-dashboard' || !daten.tabellen) throw new Error('Das ist keine Backup-Datei vom Life Dashboard.')
+  // Leeres oder kaputtes Backup ablehnen, bevor irgendetwas gelöscht wird (die Einstellungen allein zählen nicht als Inhalt)
+  const inhalt = db.tables.some((t) => t.name !== 'einstellungen' && Array.isArray(daten.tabellen![t.name]) && daten.tabellen![t.name].length > 0)
+  if (!inhalt) throw new Error('In dieser Backup-Datei stehen keine Daten. Es wurde nichts geändert.')
 
   let anzahl = 0
   await db.transaction('rw', db.tables, async () => {

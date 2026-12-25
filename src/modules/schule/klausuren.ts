@@ -2,7 +2,14 @@
 import type { Fach } from '../../core/db'
 
 /** Erkennt Klausuren in importierten Kalenderterminen. */
-export const istKlausurTermin = (titel: string) => /klausur|test|pr(ü|ue)fung|schulaufgabe|arbeit\b|abi/i.test(titel)
+const FAECHER = 'mathe(?:matik)?|deutsch|englisch|franz(?:ö|oe)sisch|spanisch|latein|physik|chemie|bio(?:logie)?|geschichte|wirtschaft|gemeinschaftskunde|geo(?:graphie|grafie)?|ethik|religion|informatik'
+/** "Klausur", "Prüfung", "Klassenarbeit", "Mathe-Arbeit", "Arbeit Chemie", aber nicht "Gartenarbeit" */
+const KLAUSUR = new RegExp(`klausur|pr(?:ü|ue)fung|schulaufgabe|(?:klassen|kurs|lk|gk|${FAECHER})[\\s-]*(?:lk|gk)?[\\s-]*arbeit(?![a-zäöü])|(?<![a-zäöü])arbeit[\\s:-]+(?:in )?(?:${FAECHER})`, 'i')
+/** "Test" als eigenes Wort oder am Wortende ("Vokabeltest"), aber nicht "Testspiel", "Protest" oder "Corona-Test". */
+const TEST = /(?<!pro|at|kon|corona[\s-]?|schnell)test(?![a-zäöü])/i
+/** "Abi" und "Abitur", aber nicht "Kabine" oder "Abiball" */
+const ABI = /(?<![a-zäöü])abi(tur)?(?![a-zäöü])(?![\s-]*(ball|feier|party|motto|streich|zeitung|buch|shirt|pulli|kasse|reise|fahrt|treffen|komitee))/i
+export const istKlausurTermin = (titel: string) => KLAUSUR.test(titel) || TEST.test(titel) || ABI.test(titel)
 
 /**
  * Gehört ein Kalendertermin (nach seinem Titel) zu diesem Fach?

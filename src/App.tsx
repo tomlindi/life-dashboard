@@ -1,6 +1,6 @@
 // Das Grundgerüst der App: Seiten-Bereich, am Handy unten die schwebende Leiste (Dock), am PC links die Seitenleiste.
 // Wie Dock und Seitenleiste funktionieren, steht in core/ui/Dock.tsx und core/ui/Seitenleiste.tsx.
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { module } from './modules'
 import HeuteSeite from './modules/heute/Seite'
@@ -9,6 +9,7 @@ import { Dock, useZurueckWischen } from './core/ui/Dock'
 import Seitenleiste from './core/ui/Seitenleiste'
 import Suche from './core/ui/Suche'
 import { garminAutoAbgleich } from './core/garmin'
+import { heute } from './core/datum'
 
 // "lazy": Die Mehr-Seite wird erst geladen, wenn man sie öffnet (hält den Start schnell)
 const MehrSeite = lazy(() => import('./modules/mehr/Seite'))
@@ -18,11 +19,34 @@ const KalenderSeite = lazy(() => import('./modules/kalender/KalenderSeite'))
 const ErinnerungenSeite = lazy(() => import('./modules/kalender/ErinnerungenSeite'))
 const EinstellungenSeite = lazy(() => import('./modules/mehr/Einstellungen'))
 
+/**
+ * Der heutige Tag. Wechselt er, während die App offen ist, werden die Seiten neu aufgebaut (sonst stünde noch gestern da
+ * und Einträge landeten am falschen Tag). Während du tippst oder ein Fenster offen ist, wird gewartet.
+ */
+function useTageswechsel() {
+  const [tag, setTag] = useState(heute())
+  useEffect(() => {
+    const pruefe = () => {
+      if (document.visibilityState !== 'visible') return
+      const beschaeftigt = document.activeElement?.matches('input, textarea, select') || document.querySelector('[data-fenster]')
+      if (!beschaeftigt) setTag(heute())
+    }
+    const t = setInterval(pruefe, 20_000)
+    document.addEventListener('visibilitychange', pruefe)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', pruefe)
+    }
+  }, [])
+  return tag
+}
+
 /** Alle Seiten. Das Sicherheitsnetz fängt Abstürze ab und wird beim Seitenwechsel zurückgesetzt. */
 function Seiten() {
   const ort = useLocation() // aktuelle Seite, z. B. "/schule"
+  const tag = useTageswechsel()
   return (
-    <Sicherheitsnetz key={ort.pathname}>
+    <Sicherheitsnetz key={`${ort.pathname}|${tag}`}>
       <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<HeuteSeite />} />

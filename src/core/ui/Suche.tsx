@@ -56,7 +56,7 @@ function notizTitel(text: string) {
 
 /** Sammelt alle durchsuchbaren Einträge. Die Reihenfolge innerhalb einer Art gilt bei gleichem Rang. */
 async function ladeAlles() {
-  const [faecher, projekte, klausuren, aufgaben, termine, notizen, freunde, hobbys] = await Promise.all([
+  const [faecher, projekte, klausuren, aufgaben, termine, notizen, freunde, hobbys, mahlzeiten, hausaufgaben, ziele, studium, studiumAufgaben] = await Promise.all([
     db.faecher.toArray(),
     db.projekte.toArray(),
     db.klausuren.toArray(),
@@ -65,8 +65,13 @@ async function ladeAlles() {
     db.notizen.toArray(),
     db.freunde.toArray(),
     db.hobbys.toArray(),
+    db.mahlzeiten.toArray(),
+    db.hausaufgaben.toArray(),
+    db.ziele.toArray(),
+    db.studiumOptionen.toArray(),
+    db.studiumAufgaben.toArray(),
   ])
-  return { faecher, projekte, klausuren, aufgaben, termine, notizen, freunde, hobbys }
+  return { faecher, projekte, klausuren, aufgaben, termine, notizen, freunde, hobbys, mahlzeiten, hausaufgaben, ziele, studium, studiumAufgaben }
 }
 type Daten = Awaited<ReturnType<typeof ladeAlles>>
 
@@ -95,6 +100,13 @@ function eintraege(d: Daten) {
     neu(`notiz-${n.id}`, notizTitel(n.text), 'Notiz', `/notizen?notiz=${n.id}`, undefined, n.text)
   for (const f of d.freunde) neu(`freund-${f.id}`, f.name, 'Freund', '/freunde')
   for (const h of d.hobbys) neu(`hobby-${h.id}`, h.name, 'Hobby', '/hobbys')
+  for (const z of d.ziele) neu(`ziel-${z.id}`, z.titel, 'Ziel', '/ziele')
+  for (const h of [...d.hausaufgaben].sort((a, b) => Number(a.erledigt) - Number(b.erledigt) || b.faellig.localeCompare(a.faellig)))
+    neu(`hausaufgabe-${h.id}`, h.titel, h.erledigt ? 'Hausaufgabe (erledigt)' : 'Hausaufgabe', h.fachId ? `/schule/fach/${h.fachId}` : '/schule', h.faellig, h.fachId ? (fachName.get(h.fachId) ?? '') : '')
+  for (const o of d.studium) neu(`studium-${o.id}`, o.name, o.art === 'firma' ? 'Firma' : 'Hochschule', '/studium', undefined, `${o.ort ?? ''} ${o.notiz ?? ''}`)
+  for (const a of d.studiumAufgaben) neu(`studiumaufgabe-${a.id}`, a.titel, a.erledigt ? 'Studium (erledigt)' : 'Studium', '/studium', a.datum)
+  // Mahlzeiten zuletzt (es gibt viele): antippen öffnet den Tag in Ernährung
+  for (const m of [...d.mahlzeiten].sort((a, b) => b.datum.localeCompare(a.datum))) neu(`mahlzeit-${m.id}`, m.name, 'Mahlzeit', `/ernaehrung?tag=${m.datum}`, m.datum)
   return liste
 }
 

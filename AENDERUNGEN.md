@@ -8,6 +8,20 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.18.0 – 25.12.2026
+
+**Echte Daten sind sicher.** Beispieldaten füllen nur noch leere Tage und überschreiben nichts mehr. Eine leere oder kaputte Backup-Datei wird abgelehnt, bevor etwas gelöscht wird.
+
+**Persönliches raus aus dem Code.** OP-Datum und Studiennotizen stehen nicht mehr im öffentlichen Code. Schon gespeicherte Daten bleiben. Zeigt Knie kein Datum an, trag es dort einmal ein.
+
+**Nachtragen und Finden.** Mahlzeiten lassen sich mit ‹ › auch für frühere Tage eintragen. Buchungen kannst du antippen und ändern, ältere erscheinen über „Mehr anzeigen“. Die Suche findet auch Mahlzeiten, Hausaufgaben, Ziele und Studium.
+
+**Ferien.** Die Schlafenszeit kennt Ferien und Feiertage in Baden-Württemberg. Bewegliche Ferientage trägst du unter Schlaf → „Eigene freie Tage“ ein.
+
+**Heute kürzer.** „Erholung“ und „Bereiche“ sind anfangs aus, weil es sie schon in „Dein Tag“ und unter „Mehr“ gibt (Einstellungen → Heute anpassen). Bleibt die App über Mitternacht offen, wechselt sie auf den neuen Tag.
+
+**Korrekturen.** „1.234,50“ und „1.000“ werden richtig gelesen. „Testspiel“, „Abiball“ oder „Gartenarbeit“ sind keine Klausuren mehr. Das Tagebuch speichert von selbst. Termine können nicht mehr vor ihrem Beginn enden. Schmerz 0 lässt sich eintragen. Neue Gewohnheiten rechnen die Quote erst ab dem ersten Haken. Sätze ohne Wiederholungen lassen sich nicht mehr abhaken.
+
 ## 1.17.1 – 25.12.2026
 
 **Pausenleiste bleibt fest.** Beim Start und Ende einer Pause rutschen die Sätze nicht mehr. Ohne Pause steht dort, wie viele Sätze geschafft sind.
@@ -54,7 +68,7 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 
 **Neuer Bereich Knie.** Reha nach der Kreuzband-OP: oben Tag und Woche seit der OP (Datum änderbar) mit Ring für die Übungen von heute und einer Serie, wie viele Tage in Folge alle Übungen erledigt waren. Bei „Heute“ hakst du die Physio-Übungen ab und trägst Schmerz (0–10), Schwellung, Beugung und Streckdefizit in Grad und eine Notiz ein. Mit ‹ › gehst du zu früheren Tagen. „Verlauf“ zeigt Beugung, Streckdefizit oder Schmerz über die Tage nach der OP. „Meilensteine“ sind die Schritte zurück zum Handball (Vorlage per Knopf, eigene dazu), abgehakt wird mit Datum. Übungen legst du unter „Übungen vom Physio“ an und schaltest sie ein oder aus. Die App plant selbst kein Training.
 
-**Neuer Bereich Studium.** Dein Ziel oben, darunter Zähler (in Prüfung, beworben, Zusagen) und die nächste Frist. Hochschulen und Firmen fürs Praxisstudium haben einen Status (Idee bis Zusage/Absage), Favoriten-Stern, Ort, Link und Notizen, Favoriten stehen oben. „Aufgaben & Fristen“ sortiert nach Datum und färbt knappe Fristen orange, fällige rot. „Aus meinen Notizen laden“ übernimmt einmalig HSLU, ZHAW, FHNW, OST, BFH, Karlsruhe, die PiBS-Firmen aus der HSLU-Stellenbörse und die offenen Fragen.
+**Neuer Bereich Studium.** Dein Ziel oben, darunter Zähler (in Prüfung, beworben, Zusagen) und die nächste Frist. Hochschulen und Firmen fürs Praxisstudium haben einen Status (Idee bis Zusage/Absage), Favoriten-Stern, Ort, Link und Notizen, Favoriten stehen oben. „Aufgaben & Fristen“ sortiert nach Datum und färbt knappe Fristen orange, fällige rot.
 
 **Knie-Karte auf Heute.** Tag nach der OP und Fortschritt der Übungen, Antippen öffnet den Bereich. Neue Karten stehen unten, verschieben oder ausblenden unter Einstellungen → Heute anpassen.
 

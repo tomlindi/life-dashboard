@@ -1,6 +1,6 @@
 // Bereich "Notizen" wie Apple Notizen: Ordner, Suche, angepinnte Notizen, Gruppen nach Datum.
 // Eine Notiz öffnet sich über die Adresse "#/notizen?notiz=<id>" (so kann "Heute" direkt auf eine Notiz verlinken).
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Folder, FolderPlus, ListChecks, MoreHorizontal, Pin, Search, SquarePen, X } from 'lucide-react'
@@ -16,13 +16,24 @@ type Auswahl = 'alle' | 'standard' | string
 export default function NotizenSeite() {
   const [parameter, setParameter] = useSearchParams()
   const offeneId = parameter.get('notiz')
-  const notizen = useLiveQuery(() => db.notizen.toArray(), []) ?? []
+  const geladen = useLiveQuery(() => db.notizen.toArray(), [])
+  const notizen = geladen ?? []
   const ordner = useLiveQuery(() => db.notizOrdner.orderBy('sortierung').toArray(), []) ?? []
   const [auswahl, setAuswahl] = useState<Auswahl>('alle')
   const [suche, setSuche] = useState('')
 
   const offen = offeneId ? notizen.find((n) => n.id === offeneId) : undefined
   const oeffne = (id: string | null) => setParameter(id ? { notiz: id } : {}, { replace: !id })
+
+  // Gibt es die Notiz nicht (mehr), zurück zur Liste statt einer leeren Seite.
+  // Kurz warten: Eine gerade angelegte Notiz kann noch fehlen.
+  const fehlt = !!offeneId && !!geladen && !offen
+  useEffect(() => {
+    if (!fehlt) return
+    const t = setTimeout(() => setParameter({}, { replace: true }), 1000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setParameter ist bei jedem Zeichnen neu
+  }, [fehlt])
 
   // Eine Notiz ist offen -> Editor. "key": beim Wechsel zu einer anderen Notiz neu aufbauen.
   if (offeneId) {

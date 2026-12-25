@@ -11,7 +11,7 @@ import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Aufklapper from '../../core/ui/Aufklapper'
 import { Chips, Haken, Leer, LoeschKnopf, SchnellEingabe } from '../../core/ui/Formular'
-import { FARBE, ladeVorlage, STATUS, statusFarbe } from './vorlage'
+import { FARBE, STATUS, statusFarbe } from './vorlage'
 
 const feldKlasse = 'w-full rounded-xl bg-mulde px-3 outline-none placeholder:text-grau'
 
@@ -120,7 +120,7 @@ function AufgabenKarte() {
         </ul>
       )}
       <form onSubmit={neu} className="flex flex-col gap-2">
-        <input id="studium-aufgabe" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="z. B. Bewerbung HSLU abschicken" className="h-11 rounded-xl bg-karte2 px-3 outline-none placeholder:text-grau" />
+        <input id="studium-aufgabe" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="z. B. Bewerbung abschicken" className="h-11 rounded-xl bg-karte2 px-3 outline-none placeholder:text-grau" />
         <div className="flex gap-2">
           <input id="studium-frist" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} className="h-11 min-w-0 flex-1 rounded-xl bg-karte2 px-3 outline-none" aria-label="Frist (optional)" />
           <button type="submit" disabled={!titel.trim()} className="tippbar h-11 shrink-0 rounded-xl px-4 text-[15px] font-semibold text-black disabled:opacity-40" style={{ background: FARBE }}>
@@ -148,7 +148,7 @@ function AufgabenKarte() {
 }
 
 export default function StudiumSeite() {
-  const [ziel, setZiel] = useEinstellung('studiumZiel', 'Wirtschaftsingenieurwesen, praxisintegriert (PiBS)')
+  const [ziel, setZiel] = useEinstellung('studiumZiel', '')
   const optionen = useLiveQuery(() => db.studiumOptionen.toArray(), [])
   const fristen = useLiveQuery(() => db.studiumAufgaben.where('datum').aboveOrEqual(heute()).sortBy('datum'), []) ?? []
   const naechste = fristen.find((f) => !f.erledigt)
@@ -161,7 +161,7 @@ export default function StudiumSeite() {
       <Karte>
         <label className="block">
           <span className="mb-1 block text-[13px] text-grau">Mein Ziel</span>
-          <textarea id="studium-ziel" value={ziel} onChange={(e) => setZiel(e.target.value)} rows={2} className="w-full resize-none bg-transparent text-[20px] font-bold leading-snug outline-none" />
+          <textarea id="studium-ziel" value={ziel} onChange={(e) => setZiel(e.target.value)} placeholder="Was willst du studieren?" rows={2} className="w-full resize-none bg-transparent text-[20px] font-bold leading-snug outline-none" />
         </label>
         <div className="mt-3 grid grid-cols-3 gap-2 border-t border-linie pt-3 text-center">
           {[
@@ -184,15 +184,6 @@ export default function StudiumSeite() {
           </p>
         )}
       </Karte>
-
-      {optionen && optionen.length === 0 && (
-        <Karte>
-          <Leer>Hochschulen, Firmen und offene Fragen aus deinen Notizen (HSLU, ZHAW, FHNW, OST, BFH, Karlsruhe, InfraTech, Perlen, Siemens, GONSER …) mit einem Tipp übernehmen?</Leer>
-          <button onClick={ladeVorlage} className="tippbar mt-3 min-h-11 w-full rounded-xl text-[15px] font-semibold text-black" style={{ background: FARBE }}>
-            Aus meinen Notizen laden
-          </button>
-        </Karte>
-      )}
 
       <OptionenKarte art="hochschule" titel="Hochschulen" platzhalter="Hochschule hinzufügen" liste={hochschulen} />
       <OptionenKarte art="firma" titel="Firmen fürs Praxisstudium" platzhalter="Firma hinzufügen" liste={firmen} />

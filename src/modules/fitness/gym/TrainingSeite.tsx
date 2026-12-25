@@ -1,6 +1,6 @@
 // Ein Gym-Training durchführen oder nachträglich bearbeiten.
 // Jede Änderung wird sofort gespeichert. Auch wenn iOS die App im Hintergrund schließt, ist nichts verloren.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ChevronLeft, MoreHorizontal, Play, Trophy } from 'lucide-react'
@@ -203,8 +203,11 @@ function SatzZeile({ einheit, u, s, nr, vorher }: { einheit: GymEinheit; u: Einh
     x.kg ??= vorher?.kg ?? 0
     x.wdh ??= vorher?.wdh ?? (Number(zielVon) || undefined)
   }
-  function abhaken() {
+  /** Ohne Wiederholungen zählt der Satz nirgends mit: dann erst das Feld ausfüllen lassen. */
+  const ohneWdh = s.wdh === undefined && vorher?.wdh === undefined && !Number(zielVon)
+  function abhaken(e: MouseEvent<HTMLButtonElement>) {
     erlaubeTon()
+    if (!s.erledigt && ohneWdh) return e.currentTarget.parentElement?.querySelectorAll('input')[1]?.focus()
     void satz((x, ux, e) => {
       x.erledigt = !x.erledigt
       if (!x.erledigt) {

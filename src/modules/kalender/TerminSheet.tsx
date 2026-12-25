@@ -44,8 +44,12 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
     }
   }, [offen, termin, tag])
 
+  // Ganztägig zählt nur der Tag, sonst auch die Uhrzeit
+  const endeZuFrueh = !!start && !!ende && (ganztaegig ? ende.slice(0, 10) < start.slice(0, 10) : ende < start)
+  const gueltig = titel.trim() !== '' && start.length >= 16 && !endeZuFrueh
+
   async function sichern() {
-    if (!titel.trim() || !start) return
+    if (!gueltig) return
     const startTag = start.slice(0, 10)
     const endeTag = (ende || start).slice(0, 10)
     await speichereTermin(
@@ -95,6 +99,8 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
         <Eingabe label="Ende" type={ganztaegig ? 'date' : 'datetime-local'} value={ganztaegig ? ende.slice(0, 10) : ende} onChange={(e) => setEnde(ganztaegig ? `${e.target.value}T00:00` : e.target.value)} />
       </div>
 
+      {endeZuFrueh && <p className="-mt-2 mb-4 text-[14px]" style={{ color: ROT }}>Das Ende liegt vor dem Beginn.</p>}
+
       <Label>Notizen</Label>
       <textarea value={notiz} onChange={(e) => setNotiz(e.target.value)} rows={3} className="mb-4 w-full resize-none rounded-2xl bg-karte2 p-3 outline-none" />
 
@@ -119,7 +125,7 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
             Löschen
           </button>
         )}
-        <button onClick={sichern} disabled={!titel.trim()} className="tippbar h-14 flex-1 rounded-2xl text-[17px] font-semibold disabled:opacity-40" style={{ background: ROT }}>
+        <button onClick={sichern} disabled={!gueltig} className="tippbar h-14 flex-1 rounded-2xl text-[17px] font-semibold disabled:opacity-40" style={{ background: ROT }}>
           {termin ? 'Sichern' : 'Hinzufügen'}
         </button>
       </div>
