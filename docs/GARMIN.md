@@ -26,3 +26,10 @@ Was wohin kommt:
 
 Adresse und Code liegen nur auf diesem Gerät (nicht im Backup). **Wenn etwas fehlt:** erst Garmin Connect öffnen
 und die Uhr synchronisieren lassen, dann „Mit Garmin abgleichen“.
+
+## Was Life aus den Garmin-Daten macht (ab Version 1.14)
+- **Schlaf:** Phasen (Tief, REM, Leicht, Wach), Einschlaf- und Aufwachzeit, Nickerchen, Garmin-Schlafwert. Damit funktionieren Schlafindex und Phasen auch ohne Apple Health. Neu: Karte **Schlafzeiten** (Ø Einschlafen/Aufwachen, Regelmäßigkeit) und **Schlafenszeit** („Heute spätestens 22:45 ins Bett“, Weckzeiten für Schultage und Wochenende einstellbar).
+- **Erholung:** jetzt mit HRV (gegen deinen Normalbereich von Garmin) und Body Battery. Warnhinweis, wenn der Ruhepuls 2 Tage erhöht ist oder HRV unter normal und Puls erhöht.
+- **Körper:** HRV mit Normalbereich-Band, Body Battery (geladen, jetzt, Tiefstwert, was der Tag gekostet hat), Stress-Wochenmuster (Wochentage, Schultage vs. Wochenende, Klausurtage). Garmin liefert Stress nur als Tagesschnitt.
+- **Fitness:** Ø/max Puls, Pulszonen und Trainingseffekt pro Workout, Trainingsbelastung pro Woche („zu wenig / genau richtig / zu viel“), Lauf-Bestzeiten (5 km/10 km hochgerechnet), Pace-Verlauf, VO2max.
+- **Heute:** Morgenbericht (Schlaf, Erholung, Termine, Aufgaben, Tipp, abends die Schlafenszeit, Garmin-Status) und Wochenrückblick mit Vergleich zur Vorwoche.

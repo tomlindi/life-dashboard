@@ -16,6 +16,9 @@ import HealthSymbol from '../../core/ui/HealthSymbol'
 import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeitraum'
 import { GewichtKarte } from '../fitness/Diagramme'
 import { GarminKnopf } from '../mehr/Garmin'
+import BodyBatteryKarte from './BodyBatteryKarte'
+import HrvKarte from './HrvKarte'
+import StressMusterKarte from './StressMusterKarte'
 
 const FARBE = '#40c8e0'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
@@ -164,12 +167,12 @@ export default function KoerperSeite() {
       <VerlaufKarte titel="Ruhepuls" einheit="bpm" werte={ruhepuls} farbe="#FF375F" />
       <VerlaufKarte titel="Ø Puls am Tag" einheit="bpm" werte={puls} farbe="#FF6482" />
       {/* Diese Werte schicken nur manche Uhren an Health: Karte nur zeigen, wenn es Werte gibt */}
-      {hrv.length > 0 && <VerlaufKarte titel="Herzfrequenzvariabilität (HRV)" einheit="ms" werte={hrv} farbe="#BF5AF2" />}
+      <HrvKarte />
       {sauerstoff.length > 0 && <VerlaufKarte titel="Blutsauerstoff" einheit="%" werte={sauerstoff} farbe="#64D2FF" />}
       {atem.length > 0 && <VerlaufKarte titel="Atemfrequenz" einheit="/min" werte={atem} farbe="#5AC8FA" />}
       {vo2.length > 0 && <VerlaufKarte titel="VO2max" einheit="" werte={vo2} farbe="#30D158" />}
-      {battery.length > 0 && <VerlaufKarte titel="Body Battery (Höchstwert)" einheit="" werte={battery} farbe="#0A84FF" />}
-      {stress.length > 0 && <VerlaufKarte titel="Ø Stress" einheit="" werte={stress} farbe="#FF9F0A" />}
+      <BodyBatteryKarte />
+      <StressMusterKarte />
       {sys.length > 0 && <VerlaufKarte titel="Blutdruck systolisch" einheit="mmHg" werte={sys} farbe="#FF453A" />}
       {dia.length > 0 && <VerlaufKarte titel="Blutdruck diastolisch" einheit="mmHg" werte={dia} farbe="#FF9F0A" />}
       <VerlaufKarte titel="Körperfettanteil" einheit="%" werte={kfa} farbe="#FF9F0A" />
