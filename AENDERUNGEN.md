@@ -8,6 +8,10 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.17.1 – 25.12.2026
+
+**Pausenleiste bleibt fest.** Beim Start und Ende einer Pause rutschen die Sätze nicht mehr. Ohne Pause steht dort, wie viele Sätze geschafft sind.
+
 ## 1.17.0 – 25.12.2026
 
 **Fitness wie Athlete Reboot.** Vier Reiter: Training, Pläne, Verlauf, Fortschritt. Das Training hat jetzt eine feste Kopfzeile mit Uhr und Pause, Aufwärmsätze, Wischen (rechts = Muskelversagen, links = löschen), Übungen tauschen, Countdown für Zeit-Übungen wie Plank und am Ende Bewertung und neue Bestwerte.

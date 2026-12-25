@@ -99,10 +99,11 @@ function ZahlFeld({ wert, platzhalter, label, onAendern }: { wert?: number; plat
   )
 }
 
-/** Feste Kopfleiste: Name, laufende Uhr, Beenden, darunter die Pause oder das Halten. */
+/** Feste Kopfleiste: Name, laufende Uhr, Beenden, darunter die Pause, das Halten oder der Stand. */
 function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: () => void }) {
   const jetzt = useJetzt()
   const { id, halten, pauseEnde } = einheit
+  const saetze = einheit.uebungen.flatMap((u) => u.saetze)
   const gepiept = useRef('')
   const haltRest = halten ? (halten.start + halten.sek * 1000 - jetzt) / 1000 : 0
   const pauseRest = pauseEnde ? (Date.parse(pauseEnde) - jetzt) / 1000 : 0
@@ -144,8 +145,9 @@ function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: ()
           Beenden
         </button>
       </div>
-      {balken && (
-        <div className="relative flex min-h-14 items-center gap-2 px-4 py-1.5" style={{ background: `color-mix(in srgb, ${balken.farbe} 22%, transparent)` }}>
+      {/* Immer gleich hoch, damit die Sätze darunter nicht verrutschen, wenn eine Pause anfängt oder endet */}
+      {balken ? (
+        <div className="relative flex h-14 items-center gap-2 px-4 py-1.5" style={{ background: `color-mix(in srgb, ${balken.farbe} 22%, transparent)` }}>
           <div className="absolute inset-0 origin-left" style={{ background: `color-mix(in srgb, ${balken.farbe} 30%, transparent)`, transform: `scaleX(${Math.min(1, Math.max(0, 1 - balken.rest / balken.gesamt))})` }} />
           <span className="relative text-[14px]">{balken.titel}</span>
           <span role="timer" className="relative flex-1 text-[22px] font-bold tabular-nums">
@@ -181,6 +183,10 @@ function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: ()
               </button>
             </>
           )}
+        </div>
+      ) : (
+        <div className="flex h-14 items-center border-t border-linie px-4 text-[14px] tabular-nums text-grau">
+          {saetze.filter((x) => x.erledigt).length} von {saetze.length} Sätzen
         </div>
       )}
     </header>
