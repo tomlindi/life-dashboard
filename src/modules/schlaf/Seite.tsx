@@ -1,11 +1,11 @@
-// Bereich "Schlaf": nur die letzte Nacht (Dauer, Schlafindex, Phasen aus Apple Health oder Garmin), Schlafenszeit und Ziel.
-// Frühere Nächte bleiben gespeichert (für Schnitt, Erholung und Regelmäßigkeit), stehen hier aber nicht.
-// Kommt eine Nacht aus Health, ersetzt sie die eigene Eingabe für diesen Tag.
+// Bereich "Schlaf": letzte Nacht, Schlafindex, Schlafenszeit, Phasen und Schlafzeiten (aus Apple Health oder Garmin),
+// Ziel, Diagramm, Verlauf, Qualität 1–5 für die letzte Nacht. Kommt eine Nacht aus Health, ersetzt sie die eigene Eingabe für diesen Tag.
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Minus, Plus, Star } from 'lucide-react'
+import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { db, type Schlaf } from '../../core/db'
-import { heute, tagPlus, uhrzeit } from '../../core/datum'
+import { heute, kurzerWochentag, letzteTage, tagPlus, uhrzeit } from '../../core/datum'
 import { stundenText, zahl } from '../../core/format'
 import { useEinstellung } from '../../core/einstellungen'
 import Seite from '../../core/ui/Seite'
@@ -13,10 +13,13 @@ import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Knopf, Label, Leer } from '../../core/ui/Formular'
+import SchlafVerlauf from './Verlauf'
+import IndexVerlauf from './IndexVerlauf'
 import { PhasenKarte, SchlafIndexKarte } from './HealthSchlaf'
 import { useHealthNaechte } from '../../core/healthDaten'
 import Herkunft from './Herkunft'
 import Schlafenszeit from './Schlafenszeit'
+import Schlafzeiten from './Schlafzeiten'
 import { hatParameter } from '../../core/adresse'
 
 const FARBE = '#5e5ce6'
@@ -101,9 +104,13 @@ export default function SchlafSeite() {
   // Nächte aus den Health-Schlafphasen (für Schlafindex und Phasen-Balken)
   const healthNaechte = useHealthNaechte(365)
   const healthLetzte = letzteNacht ? healthNaechte.find((n) => n.datum === letzteNacht.datum) : undefined
+  const nach = new Map(schlaf.map((s) => [s.datum, s]))
   const garminTage = new Set(schlaf.filter((s) => s.quelle === 'garmin').map((s) => s.datum))
   // Einschlaf- und Aufwachzeit der letzten Nacht: aus dem Eintrag (Garmin), sonst aus Health
   const zeiten = letzteNacht?.einschlafen && letzteNacht.aufwachen ? letzteNacht : healthLetzte?.einschlafen ? healthLetzte : undefined
+
+  // Diagramm: letzte 14 Nächte
+  const daten = letzteTage(14).map((tag) => ({ tag, name: kurzerWochentag(tag).slice(0, 2), stunden: nach.get(tag)?.stunden ?? 0 }))
 
   return (
     <Seite titel="Schlaf" farbe={FARBE}>
@@ -137,11 +144,37 @@ export default function SchlafSeite() {
       {/* Nur mit Schlafphasen (aus Apple Health oder Garmin) */}
       {healthLetzte && <SchlafIndexKarte nacht={healthLetzte} alle={healthNaechte} ziel={ziel} garmin={garminTage.has(healthLetzte.datum)} />}
       <Schlafenszeit naechte={healthNaechte} ziel={ziel} />
-      {healthLetzte && <PhasenKarte nacht={healthLetzte} garmin={garminTage.has(healthLetzte.datum)} />}
+      {healthNaechte.length > 0 && <PhasenKarte naechte={healthNaechte} garminTage={garminTage} />}
+      <Schlafzeiten naechte={healthNaechte} />
+      <IndexVerlauf naechte={healthNaechte} schlaf={schlaf} ziel={ziel} />
 
       <button onClick={() => setFormularOffen(true)} className="tippbar flex h-14 items-center justify-center gap-2 rounded-2xl text-[17px] font-semibold" style={{ background: FARBE }}>
         <Plus size={22} /> Schlaf eintragen
       </button>
+
+      <Karte titel="Letzte 14 Nächte" akzent={FARBE} rechts={<span className="text-[12px] text-grau">Ziel {zahl(ziel)} h</span>}>
+        <div className="h-40">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+              <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
+              <Tooltip
+                cursor={false}
+                itemStyle={{ color: 'var(--color-text)' }} contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+                formatter={(v) => [stundenText(Number(v)), 'Schlaf']}
+                labelFormatter={() => ''}
+              />
+              <ReferenceLine y={ziel} stroke="#8e8e93" strokeDasharray="4 4" />
+              <Bar dataKey="stunden" radius={[5, 5, 5, 5]} minPointSize={3}>
+                {daten.map((d) => (
+                  <Cell key={d.tag} fill={d.stunden === 0 ? 'var(--color-linie)' : d.stunden >= ziel ? FARBE : '#3a3990'} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Karte>
+
+      <SchlafVerlauf schlaf={schlaf} ziel={ziel} />
 
       <Karte>
         <div className="flex items-center justify-between">

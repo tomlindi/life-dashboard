@@ -1,6 +1,8 @@
-// Schlaf aus Apple Health oder Garmin: Schlafindex und Schlafphasen der letzten Nacht.
+// Schlaf aus Apple Health oder Garmin: Schlafindex der letzten Nacht und Schlafphasen als gestapelte Balken.
 // Die Nächte kommen aus den einzelnen Phasen (core/health.ts -> naechte()).
-import { minutenText } from '../../core/format'
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
+import { kurzerWochentag, letzteTage } from '../../core/datum'
+import { stundenText } from '../../core/format'
 import { SCHLAF_PHASEN, indexFarbe, schlafIndex, type Nacht } from '../../core/health'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
@@ -33,26 +35,48 @@ export function SchlafIndexKarte({ nacht, alle, ziel, garmin }: { nacht: Nacht; 
   )
 }
 
-/** Schlafphasen der letzten Nacht als ein Balken, darunter die Dauer je Phase. */
-export function PhasenKarte({ nacht, garmin }: { nacht: Nacht; garmin: boolean }) {
-  // Nur Phasen zeigen, die auch vorkommen (ohne Uhr gibt es z. B. nur "Schlafend")
-  const phasen = SCHLAF_PHASEN.filter((p) => nacht.minuten[p.key] > 0)
+/** Schlafphasen der letzten 7 Nächte als gestapelte Balken (wie in der Health-App). */
+export function PhasenKarte({ naechte, garminTage }: { naechte: Nacht[]; garminTage: Set<string> }) {
+  const nachDatum = new Map(naechte.map((n) => [n.datum, n]))
+  const daten = letzteTage(7).map((tag) => {
+    const n = nachDatum.get(tag)
+    const zeile: Record<string, number | string> = { tag, name: kurzerWochentag(tag).slice(0, 2) }
+    for (const p of SCHLAF_PHASEN) zeile[p.key] = n ? n.minuten[p.key] / 60 : 0
+    return zeile
+  })
+  // Nur Phasen in der Legende zeigen, die auch vorkommen (ohne Uhr gibt es z. B. nur "Schlafend")
+  const vorhanden = SCHLAF_PHASEN.filter((p) => daten.some((d) => Number(d[p.key]) > 0))
+  // Herkunft der gezeigten Nächte
+  const gezeigt = daten.map((d) => String(d.tag)).filter((t) => nachDatum.has(t))
+  // Von unten nach oben: Tief, Kern, REM, Schlafend, Wach
+  const stapel = [...vorhanden].reverse()
+
   return (
-    <Karte titel="Schlafphasen" akzent={FARBE} rechts={<Herkunft garmin={garmin} health={!garmin} />}>
-      <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {phasen.map((p) => (
-          <span key={p.key} style={{ flexGrow: nacht.minuten[p.key], background: p.farbe }} />
+    <Karte titel="Schlafphasen (7 Nächte)" akzent={FARBE} rechts={<Herkunft garmin={gezeigt.some((t) => garminTage.has(t))} health={gezeigt.some((t) => !garminTage.has(t))} />}>
+      <div className="h-44">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+            <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
+            <Tooltip
+              cursor={false}
+              contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+              formatter={(v, name) => [stundenText(Math.round(Number(v) * 60) / 60), SCHLAF_PHASEN.find((p) => p.key === name)?.name ?? String(name)]}
+              labelFormatter={() => ''}
+            />
+            {stapel.map((p, i) => (
+              <Bar key={p.key} dataKey={p.key} stackId="nacht" fill={p.farbe} radius={i === stapel.length - 1 ? [4, 4, 0, 0] : 0} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        {vorhanden.map((p) => (
+          <span key={p.key} className="flex items-center gap-1.5 text-[12px] text-grau">
+            <span className="h-2 w-2 rounded-full" style={{ background: p.farbe }} />
+            {p.name}
+          </span>
         ))}
       </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-        {phasen.map((p) => (
-          <li key={p.key} className="flex items-center gap-1.5 text-[14px]">
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.farbe }} />
-            <span className="flex-1 text-grau">{p.name}</span>
-            {minutenText(Math.round(nacht.minuten[p.key]))}
-          </li>
-        ))}
-      </ul>
     </Karte>
   )
 }

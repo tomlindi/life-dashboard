@@ -12,7 +12,7 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 
 **Aufgeräumt.** Beim Scrollen läuft der Text nicht mehr hinter die Statusleiste. Erklärtexte unter den Karten sind weg (in Einstellungen, Import und Backup bleiben die Anleitungen). Unter Körper erscheinen nur noch Karten mit Werten.
 
-**Schlaf zeigt nur noch die letzte Nacht.** Verläufe, Wochenschnitt und die Liste früherer Nächte sind weg. Die Daten bleiben gespeichert und zählen weiter für Erholung und Schnitt.
+**Schlaf ohne alte Nächte.** Die Liste früherer Nächte und der Wochenschnitt sind weg, die Diagramme bleiben. Die Daten bleiben gespeichert.
 
 ## 1.15.0 – 25.12.2026
 
