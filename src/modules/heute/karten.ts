@@ -8,6 +8,7 @@ export const HEUTE_KARTEN = [
   { id: 'timer', name: 'Laufende Timer', info: 'Hobby-Timer (und Fokus, wenn die Kacheln aus sind)' },
   { id: 'health', name: 'Schritte, Schlaf, Wasser, Fokus', info: 'vier Kacheln mit Ringen' },
   { id: 'erholung', name: 'Erholung', info: 'aus Schlaf, Ruhepuls und Training' },
+  { id: 'garminwerte', name: 'Garmin-Werte', info: 'jeder Wert von der Uhr einzeln' },
   { id: 'aktivitaet', name: 'Aktivität', info: 'Schritte pro Tag als Balken (Woche, 1M, 3M, 1J)' },
   { id: 'widgets', name: 'Heute im Kalender' },
   { id: 'aufgaben', name: 'Aufgaben heute' },
@@ -32,8 +33,9 @@ const STANDARD: KartenWahl[] = HEUTE_KARTEN.map((k) => ({ id: k.id, an: true }))
 /** Die Standard-Reihenfolge bis Version 1.10. Wer sie nie verändert hat, bekommt automatisch die neue. */
 const ALTE_REIHENFOLGE = ['timer', 'widgets', 'health', 'klausur', 'knie', 'aufgaben', 'hinweise', 'aktivitaet', 'habits', 'schnell', 'rueckblick', 'bereiche']
 
-/** Die Standard-Reihenfolge vor dem Morgenbericht. Auch wer noch diese hat, bekommt ihn ganz oben. */
-const VOR_MORGENBERICHT = STANDARD.map((k) => k.id).filter((id) => id !== 'morgen')
+/** Die Standard-Reihenfolge vor den Garmin-Werten (bis 1.14) und davor vor dem Morgenbericht. Wer noch diese hat, bekommt die neue. */
+const VOR_GARMINWERTEN = STANDARD.map((k) => k.id).filter((id) => id !== 'garminwerte')
+const VOR_MORGENBERICHT = VOR_GARMINWERTEN.filter((id) => id !== 'morgen')
 
 /**
  * Breite einer Karte im 12-spaltigen Raster von Heute:
@@ -49,7 +51,7 @@ export const SPANNE = {
 /** Gespeicherte Wahl bereinigen: unbekannte IDs weg, fehlende Karten eingeschaltet hinten dran. */
 export function vervollstaendige(gespeichert: KartenWahl[]): KartenWahl[] {
   const reihenfolge = gespeichert.map((k) => k.id).join()
-  const unveraendert = gespeichert.every((k) => k.an) && [ALTE_REIHENFOLGE, VOR_MORGENBERICHT].some((r) => r.join() === reihenfolge)
+  const unveraendert = gespeichert.every((k) => k.an) && [ALTE_REIHENFOLGE, VOR_MORGENBERICHT, VOR_GARMINWERTEN].some((r) => r.join() === reihenfolge)
   if (unveraendert) return STANDARD
   const bekannt = gespeichert.filter((k) => HEUTE_KARTEN.some((h) => h.id === k.id))
   return [...bekannt, ...STANDARD.filter((s) => !bekannt.some((k) => k.id === s.id))]

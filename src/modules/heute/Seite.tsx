@@ -23,6 +23,7 @@ import Wertkacheln from './HealthKacheln'
 import FaelligeAufgaben from './FaelligeAufgaben'
 import NaechsteKlausur from './NaechsteKlausur'
 import ErholungKarte from './ErholungKarte'
+import GarminWerteKarte from './GarminWerteKarte'
 import Morgenbericht from './Morgenbericht'
 import PulsKarte from './PulsKarte'
 import KnieKarte from '../knie/HeuteKarte'
@@ -50,6 +51,7 @@ export default function HeuteSeite() {
     ),
     health: () => <Wertkacheln />,
     erholung: () => <ErholungKarte />,
+    garminwerte: () => <GarminWerteKarte />,
     aktivitaet: () => <Aktivitaet />,
     widgets: () => <HeuteImKalender />,
     aufgaben: () => <FaelligeAufgaben />,
