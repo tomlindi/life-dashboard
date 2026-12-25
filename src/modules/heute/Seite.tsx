@@ -25,6 +25,7 @@ import NaechsteKlausur from './NaechsteKlausur'
 import ErholungKarte from './ErholungKarte'
 import GarminWerteKarte from './GarminWerteKarte'
 import Morgenbericht from './Morgenbericht'
+import RingeKarte from './RingeKarte'
 import PulsKarte from './PulsKarte'
 import KnieKarte from '../knie/HeuteKarte'
 import FokusBanner from '../fokus/Banner'
@@ -41,6 +42,7 @@ export default function HeuteSeite() {
 
   /** Was zu jeder Karte gehört. */
   const KARTEN: Record<KartenId, () => ReactNode> = {
+    ringe: () => <RingeKarte />,
     morgen: () => <Morgenbericht />,
     // Läuft der Fokus-Timer, zeigt ihn schon die Fokus-Kachel. Das Banner nur, wenn die Kacheln aus sind.
     timer: () => (

@@ -10,7 +10,9 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 
 ## 1.15.0 – 25.12.2026
 
-**Garmin-Werte einzeln.** Neue Karte auf Heute mit jedem Wert von der Uhr für sich: Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte und mehr. Antippen öffnet den passenden Bereich, ausblenden unter Einstellungen → Heute anpassen.
+**Drei Ringe auf Heute.** Die Karte „Dein Tag“ zeigt Erholung und Schlaf (0 bis 100) und Belastung (0 bis 21, aus den Trainings von heute). Bei der Erholung zählt die HRV jetzt am meisten, dadurch kann der Wert anders ausfallen als vorher.
+
+**Garmin-Werte einzeln.** Neue Karte auf Heute mit jedem Wert von der Uhr für sich: Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte und mehr, mit deinem Schnitt der letzten 4 Wochen (HRV: Normalbereich). Antippen öffnet den passenden Bereich, ausblenden unter Einstellungen → Heute anpassen.
 
 ## 1.11.1 – 25.12.2026
 

@@ -8,7 +8,7 @@ import { importiere, leseImportText, zusammenfassung } from '../../src/core/impo
 import { groessterVerlust, healthArt, inStandardEinheit, leseZahl, nachtAusGarmin, naechte, schlafIndex } from '../../src/core/health'
 import { erholung, warnung } from '../../src/core/erholung'
 import { schlafenszeit, schnittUhrzeit, uhrAus } from '../../src/core/schlafenszeit'
-import { belastung, wochenBewertung } from '../../src/core/belastung'
+import { belastung, tagesBelastung, wochenBewertung } from '../../src/core/belastung'
 import { ladeNaechte } from '../../src/core/healthDaten'
 import { abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
@@ -294,7 +294,7 @@ pruefe('Notiz: Titel, Vorschau, Checkliste 1 von 2', [notizTitel(notiz), vorscha
 // ---------- 13. Heute anpassen, Lernzeit, Backup-Name ----------
 console.log('\n13. Heute anpassen, Lernzeit, Backup-Name')
 const wahl = vervollstaendige([{ id: 'schnell', an: false }, { id: 'gibt-es-nicht' as never, an: true }, { id: 'widgets', an: true }])
-pruefe('Heute: gespeicherte Reihenfolge zuerst, Unbekanntes weg, Neues eingeschaltet hinten', [wahl.slice(0, 2), wahl.length, wahl.every((k, i) => i < 2 || k.an)], [[{ id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
+pruefe('Heute: Ringe und Garmin-Werte oben, dann die gespeicherte Reihenfolge, Unbekanntes weg, Rest eingeschaltet hinten', [wahl.slice(0, 4), wahl.length, wahl.every((k) => k.id === 'schnell' || k.an)], [[{ id: 'ringe', an: true }, { id: 'garminwerte', an: true }, { id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
 const mathe2 = { id: 'm2', name: 'Mathematik', farbe: '#0A84FF' }
 const wiwi = { id: 'w', name: 'Wirtschaft', farbe: '#30D158' }
 const kommend = kommendeKlausuren(
@@ -426,8 +426,8 @@ console.log('\n17. Garmin-Schlaf, Erholung, Warnung, Schlafenszeit, Belastung')
   const puls28 = new Map(Array.from({ length: 29 }, (_, i) => [tagPlus(H, -i), 52] as [string, number]))
   pruefe('Erholung ohne Extras unverändert (Schlaf 100, Puls normal) = 100', erholung(H, 100, puls28, new Map()).wert, 100)
   const norm = new Map([[H, [45, 62] as [number, number]]])
-  pruefe('Erholung: HRV im Normalbereich + Battery 90 = 128 von 130 Punkten = 98', erholung(H, 100, puls28, new Map(), { hrv: new Map([[H, 50]]), hrvNorm: norm, bodyBattery: new Map([[H, 90]]) }).wert, 98)
-  pruefe('Erholung: HRV 25 % unter Normalbereich = 0 HRV-Punkte (80 von 110 = 73)', erholung(H, 100, puls28, new Map(), { hrv: new Map([[H, 33]]), hrvNorm: norm }).wert, 73)
+  pruefe('Erholung: HRV im Normalbereich + Battery 90 = 158 von 160 Punkten = 99', erholung(H, 100, puls28, new Map(), { hrv: new Map([[H, 50]]), hrvNorm: norm, bodyBattery: new Map([[H, 90]]) }).wert, 99)
+  pruefe('Erholung: HRV 25 % unter Normalbereich = 0 HRV-Punkte (80 von 140 = 57)', erholung(H, 100, puls28, new Map(), { hrv: new Map([[H, 33]]), hrvNorm: norm }).wert, 57)
 
   // Warnung
   const erhoeht = new Map(puls28)
@@ -450,6 +450,7 @@ console.log('\n17. Garmin-Schlaf, Erholung, Warnung, Schlafenszeit, Belastung')
   pruefe('Belastung: Zonen 5/15/20/10/0 = 5+30+60+40 = 135', belastung({ dauerMin: 50, zonenMin: [5, 15, 20, 10, 0] }), 135)
   pruefe('Belastung: Ø Puls 150 (Zone 3) × 40 min = 120', belastung({ dauerMin: 40, pulsSchnitt: 150 }), 120)
   pruefe('Belastung: Anstrengung 6 × 60 min = 180, ohne Angabe 150', [belastung({ dauerMin: 60, anstrengung: 6 }), belastung({ dauerMin: 60 })], [180, 150])
+  pruefe('Tagesbelastung: 0, 120, 300 Punkte, nie über 21', [0, 120, 300, 9999].map(tagesBelastung), [0, 9.5, 16.3, 21])
   pruefe('Wochenbewertung: 1,5-fach = zu viel, 1,0 = genau richtig, ohne Vergleich = zu wenig Daten', [wochenBewertung(600, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [0, 0, 0, 300]).bewertung], ['zu viel', 'genau richtig', 'zu wenig Daten'])
 }
 

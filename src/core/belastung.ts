@@ -15,6 +15,15 @@ export function belastung(w: Pick<Workout, 'dauerMin' | 'zonenMin' | 'pulsSchnit
   return Math.round(w.dauerMin * (w.anstrengung ? w.anstrengung / 2 : 2.5))
 }
 
+/** Höchstwert der Tagesbelastung */
+export const BELASTUNG_MAX = 21
+
+/**
+ * Punkte eines Tages auf einer Skala von 0 bis 21. Je höher, desto schwerer steigt sie weiter:
+ * 60 min locker in Zone 2 (120 Punkte) = 9,5 · 300 Punkte = 16,3 · 600 Punkte = 20.
+ */
+export const tagesBelastung = (punkte: number) => Math.round(BELASTUNG_MAX * (1 - Math.exp(-punkte / 200)) * 10) / 10
+
 export type Bewertung = 'zu wenig' | 'genau richtig' | 'zu viel' | 'zu wenig Daten'
 
 /**

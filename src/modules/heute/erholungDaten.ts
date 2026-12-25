@@ -14,6 +14,8 @@ import { ohneDoppelte } from '../fitness/workouts'
 export interface ErholungHeute {
   erholung: Erholung | null // null = noch kein Schlaf von heute
   warnung: string | null
+  schlaf: number | null // Schlafindex der Nacht, 0 bis 100
+  trainingHeute: number // Belastungspunkte der Trainings von heute
   hrv?: number
   hrvNorm?: [number, number]
   bodyBattery?: number
@@ -42,6 +44,8 @@ export function useErholungHeute(): ErholungHeute {
   return {
     erholung: schlaf === null ? null : erholung(h, schlaf, puls, training, extra),
     warnung: warnung(h, puls, werte.hrv, hrvNorm),
+    schlaf,
+    trainingHeute: training.get(h) ?? 0,
     hrv: werte.hrv?.get(h),
     hrvNorm: hrvNorm.get(h) ?? [...hrvNorm.entries()].sort().at(-1)?.[1],
     bodyBattery: werte.bodyBattery?.get(h),

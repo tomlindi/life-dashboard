@@ -22,7 +22,7 @@ export const erholungText = (wert: number) => (wert >= 80 ? 'Gut erholt' : wert 
  *  voll bis Verhältnis 1, 0 Punkte ab dem Dreifachen (nur wenn dein erstes Training
  *  in diesem Zeitraum mindestens 14 Tage her ist, sonst wäre das übliche Pensum zu niedrig geschätzt).
  * Mit Garmin dazu (optional, `extra`):
- *  HRV 30 Punkte: voll ab der Untergrenze deines Normalbereichs (von Garmin), 0 Punkte bei 25 % darunter.
+ *  HRV 60 Punkte, der wichtigste Teil: voll ab der Untergrenze deines Normalbereichs (von Garmin), 0 Punkte bei 25 % darunter.
  *    Ohne Normalbereich: gegen den eigenen Schnitt der 28 Tage davor (voll ab 95 %, 0 ab 70 %, mind. 7 Vergleichstage).
  *  Body Battery 20 Punkte: Höchstwert des Tages (morgens geladen) / 100.
  * Fehlende Teile fallen weg, der Rest wird auf 100 hochgerechnet.
@@ -73,7 +73,7 @@ export function erholung(tag: string, schlaf: number, ruhepuls: Map<string, numb
   if (hrvHeute !== undefined) {
     const norm = extra.hrvNorm?.get(tag) ?? [...(extra.hrvNorm ?? new Map()).entries()].filter(([t]) => t <= tag).sort().at(-1)?.[1]
     if (norm) {
-      punkte.push({ punkte: 30 * begrenzt((hrvHeute - norm[0] * 0.75) / (norm[0] * 0.25)), max: 30 })
+      punkte.push({ punkte: 60 * begrenzt((hrvHeute - norm[0] * 0.75) / (norm[0] * 0.25)), max: 60 })
       teile.push({ name: 'HRV', info: `${Math.round(hrvHeute)} ms${hrvHeute < norm[0] ? ', unter normal' : hrvHeute > norm[1] ? ', über normal' : ', normal'}` })
     } else {
       const vergleich: number[] = []
@@ -83,7 +83,7 @@ export function erholung(tag: string, schlaf: number, ruhepuls: Map<string, numb
       }
       if (vergleich.length >= 7) {
         const schnitt = vergleich.reduce((s, w) => s + w, 0) / vergleich.length
-        punkte.push({ punkte: 30 * begrenzt((hrvHeute / schnitt - 0.7) / 0.25), max: 30 })
+        punkte.push({ punkte: 60 * begrenzt((hrvHeute / schnitt - 0.7) / 0.25), max: 60 })
         teile.push({ name: 'HRV', info: `${Math.round(hrvHeute)} ms, Schnitt ${Math.round(schnitt)}` })
       }
     }
