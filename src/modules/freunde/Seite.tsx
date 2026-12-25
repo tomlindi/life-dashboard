@@ -90,7 +90,7 @@ export default function FreundeSeite() {
                       <p className="truncate text-[17px] font-semibold">{f.name}</p>
                       <p className="text-[13px] text-grau">
                         {f.zuletzt ? `zuletzt getroffen ${relativ(f.zuletzt)}` : 'noch nicht getroffen'}
-                        {f.plaene.length > 0 ? ` · ${f.plaene.length} Pläne` : ''}
+                        {f.plaene.length > 0 ? ` · ${f.plaene.length} ${f.plaene.length === 1 ? 'Plan' : 'Pläne'}` : ''}
                       </p>
                     </button>
                     <ChevronDown size={18} className={`text-grau transition-transform ${istOffen ? 'rotate-180' : ''}`} />

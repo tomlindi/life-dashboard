@@ -3,7 +3,8 @@ import { db } from '../../core/db'
 import { heute, neueId, tagPlus } from '../../core/datum'
 
 export const FARBE = '#66d4cf'
-export const STANDARD_OP_DATUM = '2026-10-08'
+/** Ohne eingetragenes Datum leer. Persönliche Daten gehören in die App, nicht in den (öffentlichen) Code. */
+export const KEIN_OP_DATUM = ''
 
 /** Tage zwischen zwei Tagen ("JJJJ-MM-TT"). */
 export const tageZwischen = (von: string, bis: string) =>

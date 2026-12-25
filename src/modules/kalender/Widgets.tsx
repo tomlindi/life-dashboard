@@ -55,7 +55,7 @@ export function HeuteImKalender() {
       }
     >
       {liste.length === 0 ? (
-        <p className="text-[14px] text-grau">Keine Termine heute und morgen.</p>
+        <p className="text-[14px] text-grau">{termine.some((t) => sichtbar(t.kalender) && liegtAm(t, h)) ? 'Heute keine Termine mehr, morgen auch nicht.' : 'Keine Termine heute und morgen.'}</p>
       ) : (
         <div className="flex flex-col gap-2.5">
           {liste.slice(0, MAX).map((t) => {

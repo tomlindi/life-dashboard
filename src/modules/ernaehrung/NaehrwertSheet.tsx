@@ -13,6 +13,7 @@ import { BEWERTUNG, FARBE, NAEHRWERTE, alsText, alsZahl, type Naehrwert } from '
 /** Alles, womit das Fenster startet. */
 export interface Entwurf {
   id?: string // gesetzt = vorhandene Mahlzeit bearbeiten
+  datum?: string // Tag der Mahlzeit (ohne Angabe: heute)
   nr?: string // nur fürs Fenster: jeder neu geöffnete Entwurf bekommt eine eigene Nummer (siehe unten)
   name: string
   bewertung: Bewertung
@@ -95,7 +96,7 @@ function Formular({ entwurf, onZu }: { entwurf: Entwurf; onZu: () => void }) {
     }
     // Beim Bearbeiten löscht Dexie Felder, die auf undefined stehen (z. B. ein geleertes Feld).
     if (entwurf.id) await db.mahlzeiten.update(entwurf.id, daten)
-    else await db.mahlzeiten.add({ id: neueId(), datum: heute(), ...daten })
+    else await db.mahlzeiten.add({ id: neueId(), datum: entwurf.datum ?? heute(), ...daten })
     onZu()
   }
 

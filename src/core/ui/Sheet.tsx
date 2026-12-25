@@ -22,7 +22,7 @@ export default function Sheet({ titel, offen, onZu, children }: Props) {
   if (!offen) return null
   return (
     // Der dunkle Schleier: Antippen schließt das Fenster
-    <div className="fixed inset-0 z-50 flex items-end bg-black/60 md:items-center md:justify-center md:p-6" onClick={onZu}>
+    <div data-fenster className="fixed inset-0 z-50 flex items-end bg-black/60 md:items-center md:justify-center md:p-6" onClick={onZu}>
       <div
         // stopPropagation: Tippen im Fenster selbst soll es nicht schließen
         onClick={(e) => e.stopPropagation()}

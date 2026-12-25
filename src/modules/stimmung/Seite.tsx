@@ -1,9 +1,9 @@
 // Bereich "Stimmung & Tagebuch": Eintrag für einen Tag, Verlauf als Diagramm und Kalender zum Zurückblättern.
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { db } from '../../core/db'
+import { db, type Stimmung } from '../../core/db'
 import { heute, langesDatum, letzteTage } from '../../core/datum'
 import { mittel, zahl } from '../../core/format'
 import Seite from '../../core/ui/Seite'
@@ -14,23 +14,43 @@ export const EMOJIS = ['😞', '😕', '😐', '🙂', '😄']
 export const STIMMUNGS_FARBEN = ['#ff453a', '#ff9f0a', '#ffd60a', '#a3e635', '#30d158'] // 1 bis 5
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
-/** Editor für einen Tag: Emoji wählen + kurzer Text. */
+/** Editor für einen Tag: Emoji wählen + kurzer Text. Lädt erst den Eintrag, damit nichts Getipptes überschrieben wird. */
 function TagEditor({ tag }: { tag: string }) {
-  const eintrag = useLiveQuery(() => db.stimmung.get(tag), [tag])
-  const [text, setText] = useState('')
-  const [gespeichert, setGespeichert] = useState(false)
+  const eintrag = useLiveQuery(async () => (await db.stimmung.get(tag)) ?? null, [tag])
+  if (eintrag === undefined || (eintrag && eintrag.datum !== tag)) return null
+  return <Editor key={tag} tag={tag} eintrag={eintrag} />
+}
 
-  // Wenn ein anderer Tag gewählt wird: dessen Text ins Feld laden
+function Editor({ tag, eintrag }: { tag: string; eintrag: Stimmung | null }) {
+  const [text, setText] = useState(eintrag?.text ?? '')
+  const gespeichert = (eintrag?.text ?? '') === text.trim()
+  const aktuell = useRef({ text, gesichert: text })
+  aktuell.current.text = text
+
+  // Der Text speichert sich selbst: kurz nach dem Tippen, beim Verlassen der Seite und wenn die App in den Hintergrund geht
+  const sichere = useCallback(async () => {
+    const t = aktuell.current.text.trim()
+    if (t === aktuell.current.gesichert.trim()) return
+    aktuell.current.gesichert = t
+    await db.transaction('rw', db.stimmung, async () => {
+      const alt = await db.stimmung.get(tag)
+      if (!alt && !t) return
+      // Ohne gewählte Stimmung speichern wir 3 (neutral) als Startwert
+      await db.stimmung.put({ datum: tag, wert: alt?.wert ?? 3, text: t || undefined })
+    })
+  }, [tag])
   useEffect(() => {
-    setText(eintrag?.text ?? '')
-  }, [tag, eintrag?.text])
-  useEffect(() => setGespeichert(false), [tag])
-
-  async function speichereText() {
-    // Ohne Stimmung speichern wir 3 (neutral) als Startwert
-    await db.stimmung.put({ datum: tag, wert: eintrag?.wert ?? 3, text: text.trim() || undefined })
-    setGespeichert(true)
-  }
+    const t = setTimeout(sichere, 600)
+    return () => clearTimeout(t)
+  }, [text, sichere])
+  useEffect(() => {
+    const versteckt = () => document.visibilityState === 'hidden' && void sichere()
+    document.addEventListener('visibilitychange', versteckt)
+    return () => {
+      document.removeEventListener('visibilitychange', versteckt)
+      void sichere()
+    }
+  }, [sichere])
 
   return (
     <Karte titel={tag === heute() ? 'Heute' : langesDatum(new Date(tag + 'T12:00:00'))} akzent={FARBE}>
@@ -38,7 +58,10 @@ function TagEditor({ tag }: { tag: string }) {
         {EMOJIS.map((e, i) => (
           <button
             key={e}
-            onClick={() => db.stimmung.put({ datum: tag, wert: i + 1, text: eintrag?.text })}
+            onClick={() => {
+              aktuell.current.gesichert = text
+              void db.stimmung.put({ datum: tag, wert: i + 1, text: text.trim() || undefined })
+            }}
             className={`tippbar flex h-14 w-14 items-center justify-center rounded-2xl text-[28px] ${
               eintrag?.wert === i + 1 ? 'ring-2 ring-text/70' : ''
             }`}
@@ -51,22 +74,12 @@ function TagEditor({ tag }: { tag: string }) {
       </div>
       <textarea
         value={text}
-        onChange={(e) => {
-          setText(e.target.value)
-          setGespeichert(false)
-        }}
+        onChange={(e) => setText(e.target.value)}
         placeholder="Wie war dein Tag? Was war schön, was nicht?"
         rows={4}
         className="w-full resize-none rounded-2xl bg-karte2 p-4 leading-snug outline-none placeholder:text-grau"
       />
-      <button
-        onClick={speichereText}
-        disabled={text === (eintrag?.text ?? '')}
-        className="tippbar mt-2 min-h-12 w-full rounded-2xl text-[16px] font-semibold text-black disabled:opacity-40"
-        style={{ background: FARBE }}
-      >
-        {gespeichert ? 'Gespeichert ✓' : 'Eintrag speichern'}
-      </button>
+      {text.trim() !== '' && <p className="mt-1.5 text-right text-[13px] text-grau">{gespeichert ? 'Gespeichert ✓' : 'Speichert …'}</p>}
     </Karte>
   )
 }

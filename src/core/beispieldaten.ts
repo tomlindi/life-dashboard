@@ -1,6 +1,7 @@
 // Beispieldaten, damit du sofort siehst, wie die App aussieht.
 // Alles, was hier erzeugt wird, ist markiert (IDs beginnen mit "demo:" oder demo: true),
 // damit "Beispieldaten löschen" nur diese Einträge entfernt und nichts von deinen echten Daten.
+import type { Table } from 'dexie'
 import { db } from './db'
 import { heute, letzteTage, tagPlus, tagString } from './datum'
 import { standardUebungenAnlegen, uebungNachName } from '../modules/fitness/gym/daten'
@@ -20,12 +21,19 @@ const pseudo = (n: number) => {
   return x - Math.floor(x)
 }
 
+/** Tageswerte nur für Tage ohne Eintrag anlegen: Echte Werte werden nie überschrieben. */
+async function nurLeereTage<T extends { datum: string }>(tabelle: Table<T, string>, zeilen: T[]) {
+  const belegt = new Set(await tabelle.toCollection().primaryKeys())
+  await tabelle.bulkAdd(zeilen.filter((z) => !belegt.has(z.datum)))
+}
+
 export async function ladeBeispieldaten() {
   const tage = letzteTage(14) // die letzten 14 Tage inkl. heute
   const h = heute()
 
   // Schritte: jeden Tag einen Wert zwischen ca. 4.000 und 12.000
-  await db.schritte.bulkPut(
+  await nurLeereTage(
+    db.schritte,
     tage.map((datum, i) => ({ datum, anzahl: Math.round(4000 + pseudo(i + 1) * 8000), demo: true })),
   )
 
@@ -87,12 +95,13 @@ export async function ladeBeispieldaten() {
   await db.habitEintraege.bulkPut(haken)
 
   // Stimmung (heute bewusst leer, damit du den Schnell-Eintrag ausprobieren kannst) und Wasser
-  await db.stimmung.bulkPut(
+  await nurLeereTage(
+    db.stimmung,
     tage
       .filter((tag) => tag !== h)
       .map((datum, i) => ({ datum, wert: 1 + Math.floor(pseudo(i + 40) * 5), demo: true })),
   )
-  await db.wasser.bulkPut(tage.map((datum, i) => ({ datum, glaeser: 3 + Math.floor(pseudo(i + 7) * 6), demo: true })))
+  await nurLeereTage(db.wasser, tage.map((datum, i) => ({ datum, glaeser: 3 + Math.floor(pseudo(i + 7) * 6), demo: true })))
 
   await db.notizen.put({ id: `${DEMO}n1`, datum: h, text: 'Beispiel-Notiz: Mathe-Klausur nächste Woche wiederholen.', erstellt: new Date().toISOString() })
 
@@ -101,7 +110,7 @@ export async function ladeBeispieldaten() {
   for (const [i, t] of texte.entries()) {
     const datum = tagPlus(h, -(i + 1))
     const alt = await db.stimmung.get(datum)
-    if (alt) await db.stimmung.update(datum, { text: t })
+    if (alt?.demo) await db.stimmung.update(datum, { text: t })
   }
 
   // ---------- Schule ----------
@@ -180,7 +189,8 @@ export async function ladeBeispieldaten() {
   ])
 
   // ---------- Schlaf, Gewicht ----------
-  await db.schlaf.bulkPut(
+  await nurLeereTage(
+    db.schlaf,
     tage.map((datum, i) => ({
       datum,
       stunden: Math.round((6 + pseudo(i + 21) * 3) * 4) / 4,
@@ -189,7 +199,7 @@ export async function ladeBeispieldaten() {
       demo: true,
     })),
   )
-  await db.gewicht.bulkPut(tage.filter((_, i) => i % 3 === 0).map((datum, i) => ({ datum, kg: 68 + i * 0.2 - pseudo(i) * 0.5, demo: true })))
+  await nurLeereTage(db.gewicht, tage.filter((_, i) => i % 3 === 0).map((datum, i) => ({ datum, kg: 68 + i * 0.2 - pseudo(i) * 0.5, demo: true })))
 
   // ---------- Ernährung ----------
   const bewertungen = ['gesund', 'okay', 'ungesund'] as const

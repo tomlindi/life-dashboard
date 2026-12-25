@@ -1,6 +1,6 @@
 // Welche Karten auf "Heute" stehen und in welcher Reihenfolge (Einstellungen → Heute anpassen).
 // Gespeichert als Einstellung "heuteKarten": Liste von { id, an } in der gewählten Reihenfolge.
-// Neue Karten (z. B. nach einem Update) kommen automatisch eingeschaltet ans Ende (die aus OBEN an den Anfang).
+// Neue Karten (z. B. nach einem Update) kommen automatisch eingeschaltet (außer ANFANGS_AUS) ans Ende (die aus OBEN an den Anfang).
 import { useEinstellung } from '../../core/einstellungen'
 
 export const HEUTE_KARTEN = [
@@ -29,7 +29,10 @@ export interface KartenWahl {
   an: boolean
 }
 
-const STANDARD: KartenWahl[] = HEUTE_KARTEN.map((k) => ({ id: k.id, an: true }))
+/** Anfangs aus, weil es sie schon woanders gibt: Erholung (Ring in „Dein Tag“ und Morgenbericht), Bereiche (unter „Mehr“). */
+const ANFANGS_AUS: KartenId[] = ['erholung', 'bereiche']
+
+const STANDARD: KartenWahl[] = HEUTE_KARTEN.map((k) => ({ id: k.id, an: !ANFANGS_AUS.includes(k.id) }))
 
 /** Die Standard-Reihenfolge bis Version 1.10. Wer sie nie verändert hat, bekommt automatisch die neue. */
 const ALTE_REIHENFOLGE = ['timer', 'widgets', 'health', 'klausur', 'knie', 'aufgaben', 'hinweise', 'aktivitaet', 'habits', 'schnell', 'rueckblick', 'bereiche']
@@ -52,7 +55,7 @@ export const SPANNE = {
   kachel: 'col-span-6 xl:col-span-3',
 } as const
 
-/** Gespeicherte Wahl bereinigen: unbekannte IDs weg, fehlende Karten eingeschaltet dazu (OBEN vorne, der Rest hinten). */
+/** Gespeicherte Wahl bereinigen: unbekannte IDs weg, fehlende Karten dazu (OBEN vorne, der Rest hinten). */
 export function vervollstaendige(gespeichert: KartenWahl[]): KartenWahl[] {
   const reihenfolge = gespeichert.map((k) => k.id).join()
   const unveraendert = gespeichert.every((k) => k.an) && [ALTE_REIHENFOLGE, VOR_MORGENBERICHT, VOR_RINGEN].some((r) => r.join() === reihenfolge)

@@ -10,7 +10,7 @@ import { useEinstellung } from '../../core/einstellungen'
 import { erholungText } from '../../core/erholung'
 import { groessterVerlust, indexFarbe, schlafIndex } from '../../core/health'
 import { useHealthNaechte } from '../../core/healthDaten'
-import { schlafenszeit } from '../../core/schlafenszeit'
+import { schlafenszeit, type FreieZeit } from '../../core/schlafenszeit'
 import Karte from '../../core/ui/Karte'
 import { useKalenderFarben } from '../kalender/farben'
 import { ganztaegigAm, liegtAm } from '../kalender/mehrtaegig'
@@ -50,6 +50,7 @@ export default function Morgenbericht() {
 
   const [ziel] = useEinstellung<number>('schlafZiel', 8)
   const [weckzeiten] = useEinstellung('weckzeiten', { schule: '06:30', frei: '09:00' })
+  const [freieZeiten] = useEinstellung<FreieZeit[]>('freieZeiten', [])
   const { sichtbar } = useKalenderFarben()
   const naechte = useHealthNaechte(60)
   const schlaf = useLiveQuery(() => db.schlaf.get(h), [h])
@@ -83,7 +84,7 @@ export default function Morgenbericht() {
 
   // ---- Tipp: Warnung geht vor, sonst der größte Punktverlust der letzten Nacht ----
   const verlust = nacht ? groessterVerlust(schlafIndex(nacht, ziel, naechte)) : null
-  const tipp = warnung ?? (verlust?.tipp ? `Beim Schlaf (${verlust.name}): ${verlust.tipp}` : 'Sieht gut aus. Mach heute einfach so weiter.')
+  const tipp = warnung ?? (verlust?.tipp ? `Beim Schlaf (${verlust.name}): ${verlust.tipp}` : nacht ? 'Letzte Nacht war rundum gut. Weiter so.' : null) // ohne Daten kein Tipp
 
   return (
     <Karte className={SPANNE.breit} titel={titel} akzent={BLAU}>
@@ -105,9 +106,10 @@ export default function Morgenbericht() {
             zu="/erinnerungen"
           />
         )}
-        {stunde >= 18 && <Zeile symbol={Moon} farbe="#bf5af2" titel="Schlafenszeit heute" wert={`${schlafenszeit(h, weckzeiten, ziel).uhr} Uhr`} zu="/schlaf" />}
+        {stunde >= 18 && <Zeile symbol={Moon} farbe="#bf5af2" titel="Schlafenszeit heute" wert={`${schlafenszeit(h, weckzeiten, ziel, freieZeiten).uhr} Uhr`} zu="/schlaf" />}
       </div>
 
+      {tipp && (
       <div className="mt-2 flex gap-3 rounded-2xl bg-karte2 p-3">
         <Lightbulb size={20} color={warnung ? '#ff9f0a' : '#ffd60a'} className="shrink-0" />
         <p className="min-w-0 text-[14px] leading-snug">
@@ -115,6 +117,7 @@ export default function Morgenbericht() {
           {tipp}
         </p>
       </div>
+      )}
       <GarminStatus klasse="mt-2 px-1" />
     </Karte>
   )

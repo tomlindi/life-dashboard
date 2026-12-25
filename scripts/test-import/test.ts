@@ -8,6 +8,10 @@ import { importiere, leseImportText, zusammenfassung } from '../../src/core/impo
 import { groessterVerlust, healthArt, inStandardEinheit, leseZahl, nachtAusGarmin, naechte, schlafIndex } from '../../src/core/health'
 import { erholung, warnung } from '../../src/core/erholung'
 import { schlafenszeit, schnittUhrzeit, uhrAus } from '../../src/core/schlafenszeit'
+import { istFeiertag, istSchultag, ostern } from '../../src/core/schlafenszeit'
+import { ladeBeispieldaten, loescheBeispieldaten } from '../../src/core/beispieldaten'
+import { sammleDaten, stelleBackupWiederHer } from '../../src/core/backup'
+import { leseBetrag } from '../../src/modules/geld/betrag'
 import { belastung, tagesBelastung, wochenBewertung } from '../../src/core/belastung'
 import { ladeNaechte } from '../../src/core/healthDaten'
 import { abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
@@ -277,6 +281,10 @@ const fachBio = { id: 'b', name: 'Biologie', farbe: '#30D158' }
 pruefe('"Mathe-Klausur" gehört zu Mathematik', [istKlausurTermin('Mathe-Klausur'), passtZuFach(fachMathe, 'Mathe-Klausur')], [true, true])
 pruefe('"Bio Test" gehört zu Biologie, nicht zu Mathe', [passtZuFach(fachBio, 'Bio Test'), passtZuFach(fachMathe, 'Bio Test')], [true, false])
 pruefe('"Training" ist keine Klausur', istKlausurTermin('Training'), false)
+const JA = ['Chemie LK Klausur', 'Vokabeltest', 'Bio Test', 'Mathe-Arbeit', 'Arbeit Chemie', 'Klassenarbeit', 'LK-Arbeit', 'Abi Mathe', 'Abitur', 'Mündliche Prüfung']
+const NEIN = ['Testspiel gegen Lörrach', 'Abiball', 'Abi-Party', 'Gartenarbeit', 'Kabine putzen', 'Arbeit', 'Attest abgeben', 'Corona-Test', 'Protest']
+pruefe('Klausuren erkannt', JA.filter((t) => !istKlausurTermin(t)), [])
+pruefe('Keine Klausuren', NEIN.filter(istKlausurTermin), [])
 
 // ---------- 12. Abschnitte und Notizen ----------
 console.log('\n12. Abschnitte und Notizen')
@@ -299,7 +307,7 @@ pruefe('Notiz: Titel, Vorschau, Checkliste 1 von 2', [notizTitel(notiz), vorscha
 // ---------- 13. Heute anpassen, Lernzeit, Backup-Name ----------
 console.log('\n13. Heute anpassen, Lernzeit, Backup-Name')
 const wahl = vervollstaendige([{ id: 'schnell', an: false }, { id: 'gibt-es-nicht' as never, an: true }, { id: 'widgets', an: true }])
-pruefe('Heute: Ringe und Garmin-Werte oben, dann die gespeicherte Reihenfolge, Unbekanntes weg, Rest eingeschaltet hinten', [wahl.slice(0, 4), wahl.length, wahl.every((k) => k.id === 'schnell' || k.an)], [[{ id: 'ringe', an: true }, { id: 'garminwerte', an: true }, { id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
+pruefe('Heute: Ringe und Garmin-Werte oben, dann die gespeicherte Reihenfolge, Unbekanntes weg, Rest hinten (Erholung und Bereiche anfangs aus)', [wahl.slice(0, 4), wahl.length, wahl.every((k) => ['schnell', 'erholung', 'bereiche'].includes(k.id) !== k.an)], [[{ id: 'ringe', an: true }, { id: 'garminwerte', an: true }, { id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
 const mathe2 = { id: 'm2', name: 'Mathematik', farbe: '#0A84FF' }
 const wiwi = { id: 'w', name: 'Wirtschaft', farbe: '#30D158' }
 const kommend = kommendeKlausuren(
@@ -445,7 +453,7 @@ console.log('\n17. Garmin-Schlaf, Erholung, Warnung, Schlafenszeit, Belastung')
   pruefe('Warnung: Puls +3 und HRV unter normal', warnung(H, leicht, new Map([[H, 40]]), norm)?.startsWith('Ruhepuls erhöht'), true)
 
   // Schlafenszeit: Sonntag -> Montag ist Schultag
-  const sonntag = '2026-12-27'
+  const sonntag = '2027-01-10' // letzter Ferientag, Montag ist wieder Schule
   pruefe('Schlafenszeit So: Weckzeit Mo 06:30, Ziel 8 h -> 22:15', schlafenszeit(sonntag, { schule: '06:30', frei: '09:00' }, 8), { uhr: '22:15', weckzeit: '06:30', morgenSchule: true })
   pruefe('Schlafenszeit Fr: Weckzeit Sa 09:00 -> 00:45', schlafenszeit('2026-12-25', { schule: '06:30', frei: '09:00' }, 8).uhr, '00:45')
   pruefe('Ø Uhrzeit über Mitternacht (23:40 und 00:20 -> 00:00)', schnittUhrzeit([new Date(2026, 0, 1, 23, 40).toISOString(), new Date(2026, 0, 2, 0, 20).toISOString()]), '00:00')
@@ -559,6 +567,35 @@ console.log('\nFitness: Training, Ausdauer, Programme, Umzug aus Athlete Reboot'
   pruefe('Lauf sekundengenau, Pausentag da, ungenutzte Übung nicht angelegt', [(await db.workouts.get('athlete:w3'))?.dauerSek, await db.pausentage.count(), await db.uebungen.filter((u) => u.name === 'Nie benutzt').count()], [1710, 1, 0])
   await db.gymPlaene.update('p', { name: 'Push neu' })
   pruefe('Zweiter Umzug: nichts doppelt, eigene Änderungen bleiben', [await importiereAthlete(backup), await db.gymPlaene.count(), (await db.gymPlaene.get('p'))?.name], [{ trainings: 0, einheiten: 0, plaene: 0, uebersprungen: 4 }, 1, 'Push neu'])
+}
+
+// ---------- 18. Ferien, Geldbeträge, Beispieldaten, Backup ----------
+{
+  console.log('\n18. Ferien, Geldbeträge, Beispieldaten, Backup')
+  pruefe('Ostern 2026, 2027, 2028', [2026, 2027, 2028].map(ostern), ['2026-04-05', '2027-03-28', '2028-04-16'])
+  pruefe('Feiertage BW: Hl. Drei Könige, Himmelfahrt, Fronleichnam; Reformationstag nicht', ['2027-01-06', '2027-05-06', '2027-05-27', '2026-10-31'].map(istFeiertag), [true, true, true, false])
+  pruefe('Ferien sind keine Schultage, danach schon', ['2026-12-28', '2027-01-11', '2027-02-08'].map((t) => istSchultag(t)), [false, true, true])
+  pruefe('Eigene freie Tage (Fasnacht)', istSchultag('2027-02-08', [{ von: '2027-02-08', bis: '2027-02-12' }]), false)
+  pruefe('Beträge', ['12,50', '12.5', '1.234,50', '1.000', '12,5 €', '1.234.567', '0,99'].map(leseBetrag), [12.5, 12.5, 1234.5, 1000, 12.5, 1234567, 0.99])
+  pruefe('Kein Betrag', ['', 'abc', '12,5,0', '5 Euro'].map((x) => Number.isNaN(leseBetrag(x))), [true, true, true, true])
+
+  for (const t of db.tables) await t.clear()
+  await db.schlaf.put({ datum: GESTERN, stunden: 9.99, quelle: 'garmin' })
+  await db.stimmung.put({ datum: GESTERN, wert: 5, text: 'echt' })
+  await db.gewicht.put({ datum: GESTERN, kg: 80 })
+  await db.schritte.put({ datum: GESTERN, anzahl: 11111 })
+  await db.wasser.put({ datum: GESTERN, glaeser: 1 })
+  const echte = async () => [await db.schlaf.toArray(), await db.stimmung.toArray(), await db.gewicht.toArray(), await db.schritte.toArray(), await db.wasser.toArray()]
+  const vorher = await echte()
+  await ladeBeispieldaten()
+  pruefe('Beispieldaten füllen nur leere Tage', [await db.schlaf.count(), (await db.schlaf.get(GESTERN))?.stunden], [14, 9.99])
+  await loescheBeispieldaten()
+  pruefe('Beispieldaten laden und löschen lässt echte Werte stehen', await echte(), vorher)
+
+  const sicherung = JSON.stringify(await sammleDaten())
+  const versuch = async (text: string) => stelleBackupWiederHer(text).then(() => 'ok', () => 'abgelehnt')
+  pruefe('Leeres Backup wird abgelehnt, Daten bleiben', [await versuch('{"app":"life-dashboard","tabellen":{}}'), await echte()], ['abgelehnt', vorher])
+  pruefe('Echtes Backup klappt', [await versuch(sicherung), await echte()], ['ok', vorher])
 }
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')

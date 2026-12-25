@@ -49,7 +49,10 @@ export default function GewohnheitenSeite() {
             {habits.map((h) => {
               const tage = tageVon(h.id)
               const s = streak(tage)
-              const quote = Math.round((tage30.filter((t) => tage.has(t)).length / 30) * 100)
+              // Neue Habits: nur ab dem ersten Haken rechnen, höchstens 30 Tage. Heute zählt erst, wenn abgehakt.
+              const erster = [...tage].sort()[0] ?? heute()
+              const zaehlen = tage30.filter((t) => t >= erster && (t !== heute() || tage.has(t)))
+              const quote = zaehlen.length ? Math.round((zaehlen.filter((t) => tage.has(t)).length / zaehlen.length) * 100) : 0
               const heuteErledigt = tage.has(heute())
               return (
                 <li key={h.id} className="rounded-2xl bg-karte2 p-3">
@@ -67,7 +70,7 @@ export default function GewohnheitenSeite() {
                       <p className="truncate text-[17px] font-semibold">{h.name}</p>
                       <p className="flex items-center gap-1 text-[13px] text-grau">
                         <Flame size={14} color={s > 0 ? '#ff9f0a' : '#8e8e93'} />
-                        {s} {s === 1 ? 'Tag' : 'Tage'} in Folge · {quote} % in 30 Tagen
+                        {s} {s === 1 ? 'Tag' : 'Tage'} in Folge · {quote} % in {zaehlen.length || 0} {zaehlen.length === 1 ? 'Tag' : 'Tagen'}
                       </p>
                     </div>
                     <LoeschKnopf

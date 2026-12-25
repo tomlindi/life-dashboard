@@ -15,6 +15,7 @@ import { BuchungFormular, SparzielFormular } from './Formulare'
 const FARBE = '#64d2ff'
 const GRUEN = '#30d158'
 const ROT = '#ff453a'
+const SEITE = 40
 
 /** Die letzten n Monate als "JJJJ-MM", ältester zuerst. */
 function letzteMonate(n: number): string[] {
@@ -31,6 +32,8 @@ export default function GeldSeite() {
   const buchungen = useLiveQuery(() => db.buchungen.orderBy('datum').reverse().toArray(), []) ?? []
   const sparziele = useLiveQuery(() => db.sparziele.toArray(), []) ?? []
   const [formular, setFormular] = useState<'einnahme' | 'ausgabe' | null>(() => (hatParameter('neu') ? 'ausgabe' : null)) // "+ Eintrag" auf Heute
+  const [bearbeiten, setBearbeiten] = useState<Buchung | undefined>()
+  const [anzahl, setAnzahl] = useState(SEITE) // so viele Buchungen sind sichtbar
   const [sparzielOffen, setSparzielOffen] = useState(false)
 
   const einnahmen = buchungen.filter((b) => b.art === 'einnahme')
@@ -146,27 +149,41 @@ export default function GeldSeite() {
           <Leer>Noch keine Einnahmen oder Ausgaben.</Leer>
         ) : (
           <ul>
-            {buchungen.slice(0, 40).map((b, i) => (
+            {buchungen.slice(0, anzahl).map((b, i) => (
               <li key={b.id} className={`flex min-h-14 items-center gap-3 ${i > 0 ? 'border-t border-linie' : ''}`}>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[16px]">{b.notiz ?? b.kategorie}</p>
-                  <p className="text-[13px] text-grau">
+                <button onClick={() => setBearbeiten(b)} className="tippbar flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px]">{b.notiz ?? b.kategorie}</span>
+                  <span className="block text-[13px] text-grau">
                     {b.notiz ? `${b.kategorie} · ` : ''}
                     {kurzDatum(b.datum)}
-                  </p>
-                </div>
+                  </span>
+                </span>
                 <span className="text-[16px] font-semibold" style={{ color: b.art === 'einnahme' ? GRUEN : 'var(--color-text)' }}>
                   {b.art === 'einnahme' ? '+' : '−'}
                   {euro(b.betrag)}
                 </span>
+                </button>
                 <LoeschKnopf frage="Buchung löschen?" onLoeschen={() => db.buchungen.delete(b.id)} />
               </li>
             ))}
           </ul>
         )}
+        {buchungen.length > anzahl && (
+          <button onClick={() => setAnzahl(anzahl + SEITE)} className="tippbar mt-2 min-h-11 w-full rounded-xl bg-karte2 text-[15px] font-semibold" style={{ color: FARBE }}>
+            Mehr anzeigen ({buchungen.length - anzahl})
+          </button>
+        )}
       </Karte>
 
-      <BuchungFormular art={formular} onZu={() => setFormular(null)} />
+      <BuchungFormular
+        neu={formular}
+        vorhanden={bearbeiten}
+        onZu={() => {
+          setFormular(null)
+          setBearbeiten(undefined)
+        }}
+      />
       <SparzielFormular offen={sparzielOffen} onZu={() => setSparzielOffen(false)} />
     </Seite>
   )
