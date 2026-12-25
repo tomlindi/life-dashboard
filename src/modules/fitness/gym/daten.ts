@@ -1,10 +1,14 @@
 // Gym-Logik ohne Anzeige: Übungsliste, Statistiken, Training starten/beenden, Export, Plan-Import.
-import { db, type EinheitUebung, type GymEinheit, type GymPlan, type Satz, type Uebung } from '../../../core/db'
+import { db, type GymBewertung, type EinheitUebung, type GymEinheit, type GymPlan, type Messung, type ProgrammBezug, type Satz, type Uebung } from '../../../core/db'
 import { heute, neueId } from '../../../core/datum'
+import { ALIAS, KATALOG } from './katalog'
 
 // ---------- Übungsliste ----------
 
-export const GRUPPEN = ['Brust', 'Rücken', 'Schultern', 'Beine', 'Po', 'Bizeps', 'Trizeps', 'Bauch', 'Ganzkörper', 'Sonstiges']
+export const GRUPPEN = ['Brust', 'Rücken', 'Schultern', 'Beine', 'Po', 'Bizeps', 'Trizeps', 'Bauch', 'Ganzkörper', 'Waden', 'Rumpf', 'Plyometrie', 'Explosiv & Hybrid', 'Isometrie', 'Reha · Knie', 'Reha · Sprunggelenk & Achilles', 'Reha · Schulter', 'Reha · Hüfte & Rumpf', 'Reha · Ellbogen & Handgelenk', 'Sonstiges']
+
+export const MESSUNG_KURZ = { wdh: 'Wdh', zeit: 'Sek', strecke: 'm' } as const
+export const messungKurz = (m?: Messung) => MESSUNG_KURZ[m ?? 'wdh']
 
 /** Häufige Übungen, damit du nicht alles selbst anlegen musst. */
 const STANDARD_UEBUNGEN: [string, string][] = [
@@ -18,18 +22,51 @@ const STANDARD_UEBUNGEN: [string, string][] = [
   ['Plank', 'Bauch'], ['Beinheben hängend', 'Bauch'],
 ]
 
-/** Legt die Standard-Übungen an, falls die Liste noch leer ist. */
+const KATALOG_STAND = 1
+
+/**
+ * Ergänzt fehlende Standard-Übungen (einmal pro Katalog-Stand, gelöschte kommen nicht wieder).
+ * Zeit-Übungen wie Plank bekommen dabei ihre Messung, auch in schon gespeicherten Trainings.
+ */
 export async function standardUebungenAnlegen() {
-  if ((await db.uebungen.count()) > 0) return
-  await db.uebungen.bulkAdd(STANDARD_UEBUNGEN.map(([name, gruppe]) => ({ id: neueId(), name, gruppe })))
+  await db.transaction('rw', db.uebungen, db.gymEinheiten, db.einstellungen, async () => {
+    const stand = (await db.einstellungen.get('uebungskatalog'))?.value as number | undefined
+    if (stand === KATALOG_STAND) return
+    const vorhanden = new Map((await db.uebungen.toArray()).map((u) => [u.name.toLowerCase(), u]))
+    const unterAlias = new Set(Object.entries(ALIAS).flatMap(([anders, hier]) => (vorhanden.has(anders) ? [hier] : [])))
+    const standard = STANDARD_UEBUNGEN.filter(([name]) => !unterAlias.has(name)) // "Kniebeuge" selbst angelegt? Dann kein zweites Mal
+    const einheiten = await db.gymEinheiten.toArray()
+    const zeitIds = new Set<string>()
+    for (const [name, gruppe, messung] of [...KATALOG, ...standard] as [string, string, Messung?][]) {
+      const alt = vorhanden.get(name.toLowerCase())
+      if (!alt) {
+        const neu = { id: neueId(), name, gruppe, messung }
+        await db.uebungen.add(neu)
+        vorhanden.set(name.toLowerCase(), neu)
+      } else if (messung && !alt.messung) {
+        const benutzt = einheiten.some((e) => e.uebungen.some((u) => u.uebungId === alt.id))
+        if (messung === 'strecke' && benutzt) continue // alte Sätze könnten Wiederholungen sein
+        await db.uebungen.update(alt.id, { messung })
+        zeitIds.add(alt.id)
+      }
+    }
+    for (const e of einheiten) {
+      if (!e.uebungen.some((u) => zeitIds.has(u.uebungId))) continue
+      await db.gymEinheiten.update(e.id, { uebungen: e.uebungen.map((u) => (zeitIds.has(u.uebungId) ? { ...u, messung: 'zeit' as const } : u)) })
+    }
+    await db.einstellungen.put({ key: 'uebungskatalog', value: KATALOG_STAND })
+  })
 }
 
 /** Findet eine Übung nach Namen (Groß-/Kleinschreibung egal) oder legt sie an. */
-export async function uebungNachName(name: string, gruppe = 'Sonstiges'): Promise<string> {
-  const vorhanden = await db.uebungen.filter((u) => u.name.toLowerCase() === name.trim().toLowerCase()).first()
+export async function uebungNachName(name: string, gruppe = 'Sonstiges', messung?: Messung): Promise<string> {
+  const gesucht = name.trim().toLowerCase()
+  const alle = await db.uebungen.toArray()
+  const finde = (n: string) => alle.find((u) => u.name.toLowerCase() === n)
+  const vorhanden = finde(gesucht) ?? (ALIAS[gesucht] ? finde(ALIAS[gesucht].toLowerCase()) : undefined)
   if (vorhanden) return vorhanden.id
   const id = neueId()
-  await db.uebungen.add({ id, name: name.trim(), gruppe })
+  await db.uebungen.add({ id, name: name.trim(), gruppe, messung })
   return id
 }
 
@@ -89,56 +126,125 @@ export function letzterSatz(einheiten: GymEinheit[], uebungId: string, vor?: str
 
 /** Volumen (kg × Wdh, ohne Aufwärmsätze) eines Trainings. */
 export const volumen = (e: GymEinheit) =>
-  e.uebungen.reduce((s, u) => s + u.saetze.filter(zaehlt).reduce((t, x) => t + x.kg! * x.wdh!, 0), 0)
+  e.uebungen.filter((u) => !u.messung).reduce((s, u) => s + u.saetze.filter(zaehlt).reduce((t, x) => t + x.kg! * x.wdh!, 0), 0)
 
-/** "60 kg × 8" (bei 0 kg: "KG × 8" für Körpergewicht) */
-export const satzText = (s: Pick<Satz, 'kg' | 'wdh'> | null) =>
-  s && s.kg !== undefined && s.wdh !== undefined ? `${s.kg === 0 ? 'KG' : `${String(s.kg).replace('.', ',')} kg`} × ${s.wdh}` : '–'
+/** Zahl für Eingabefelder und Sätze: 62.5 -> "62,5" */
+export const zahlText = (n?: number) => (n === undefined ? '' : String(n).replace('.', ','))
+
+/** "60 kg × 8", Körpergewicht "KG × 8", Zeit "45 s", Strecke mit Gewicht "24 kg × 40 m" */
+export function satzText(s: Pick<Satz, 'kg' | 'wdh'> | null | undefined, messung?: Messung): string {
+  if (!s || s.wdh === undefined) return '–'
+  if (messung) return `${s.kg ? `${zahlText(s.kg)} kg × ` : ''}${s.wdh} ${messung === 'zeit' ? 's' : 'm'}`
+  return s.kg === undefined ? '–' : `${s.kg === 0 ? 'KG' : `${zahlText(s.kg)} kg`} × ${s.wdh}`
+}
+
+/** Liest "6-8", "6–8" oder "10+" als Bereich. */
+export function leseBereich(text?: string): { von: number; bis: number } | null {
+  const n = text?.match(/\d+/g)?.map(Number) ?? []
+  if (!n.length) return null
+  const bis = n[1] ?? n[0]
+  return { von: Math.min(n[0], bis), bis: Math.max(n[0], bis) }
+}
+
+/** Stand des Plan-Ziels: "geschafft" = alle Arbeitssätze oben im Bereich (Zeit fürs nächste Gewicht), "erreicht" = im Bereich. */
+export function zielStand(u: EinheitUebung): 'geschafft' | 'erreicht' | 'offen' | null {
+  const bereich = leseBereich(u.ziel)
+  if (!bereich) return null
+  const saetze = u.saetze.filter((s) => s.typ !== 'aufwaermen')
+  if (!saetze.length || !saetze.every((s) => s.erledigt && (s.wdh ?? 0) >= bereich.von)) return 'offen'
+  return saetze.every((s) => s.wdh! >= bereich.bis) ? 'geschafft' : 'erreicht'
+}
+
+/** Vorschlag für die Bewertung: gut, wenn mindestens die Hälfte der Planziele erreicht ist. Ohne Ziele kein Vorschlag. */
+export function schlageBewertungVor(e: GymEinheit): GymBewertung | undefined {
+  const stand = e.uebungen.map(zielStand).filter((x) => x !== null)
+  if (!stand.length) return undefined
+  return stand.filter((x) => x !== 'offen').length * 2 >= stand.length ? 'gut' : 'mittel'
+}
 
 // ---------- Training starten / beenden ----------
 
-const neuerSatz = (kg?: number): Satz => ({ id: neueId(), kg, typ: 'normal', erledigt: false })
+const neuerSatz = (vorher?: Pick<Satz, 'kg' | 'wdh'>, typ: Satz['typ'] = 'normal'): Satz => ({ id: neueId(), kg: vorher?.kg, wdh: vorher?.wdh, typ, erledigt: false })
 
-/** Startet ein Training: leer oder aus einem Plan. Gewichte werden vom letzten Mal übernommen. */
-export async function starteTraining(plan?: GymPlan): Promise<string> {
-  const einheiten = await db.gymEinheiten.toArray()
-  const uebungen: EinheitUebung[] = (plan?.uebungen ?? []).map((pu) => {
-    const vorher = letzteEinheitMit(einheiten, pu.uebungId)?.uebung.saetze.filter(zaehlt) ?? []
-    return {
-      id: neueId(),
-      uebungId: pu.uebungId,
-      pauseSek: pu.pauseSek,
-      ziel: pu.wdh,
-      notiz: pu.notiz,
-      // Gewicht: letztes Mal (gleicher Satz) > Plan-Gewicht > leer
-      saetze: Array.from({ length: pu.saetze }, (_, i) => neuerSatz(vorher[i]?.kg ?? vorher[vorher.length - 1]?.kg ?? pu.kg)),
-    }
-  })
+/** Erledigte Aufwärmsätze vom letzten Mal, zum Vorbefüllen. */
+const aufwaermVon = (u?: EinheitUebung) => u?.saetze.filter((s) => s.typ === 'aufwaermen' && s.erledigt) ?? []
+
+/** Baut eine Übung fürs Training, vorbefüllt mit den Sätzen vom letzten Mal. */
+export function baueUebung(
+  einheiten: GymEinheit[],
+  uebung: Pick<Uebung, 'id' | 'messung'>,
+  v: { saetze?: number; aufwaermSaetze?: number; pauseSek?: number; ziel?: string; notiz?: string; kg?: number; vor?: string } = {},
+): EinheitUebung {
+  const letzte = letzteEinheitMit(einheiten, uebung.id, v.vor)?.uebung
+  const vorher = letzte?.saetze.filter(zaehlt) ?? []
+  const warm = aufwaermVon(letzte)
+  return {
+    id: neueId(),
+    uebungId: uebung.id,
+    messung: uebung.messung,
+    pauseSek: v.pauseSek ?? 120,
+    ziel: v.ziel,
+    notiz: v.notiz,
+    saetze: [
+      ...Array.from({ length: v.aufwaermSaetze ?? 0 }, (_, i) => neuerSatz(warm[i], 'aufwaermen')),
+      // letztes Mal (gleicher Satz) > Plan-Gewicht > leer
+      ...Array.from({ length: v.saetze ?? 3 }, (_, i) => neuerSatz(vorher[i] ?? vorher[vorher.length - 1] ?? { kg: v.kg })),
+    ],
+  }
+}
+
+/** Startet ein Training: leer oder aus einem Plan. */
+export async function starteTraining(plan?: GymPlan, programm?: ProgrammBezug): Promise<string> {
+  const [einheiten, uebungen] = await Promise.all([db.gymEinheiten.toArray(), db.uebungen.toArray()])
   const id = neueId()
-  await db.gymEinheiten.add({ id, name: plan?.name ?? 'Freies Training', planId: plan?.id, start: new Date().toISOString(), uebungen })
+  await db.gymEinheiten.add({
+    id,
+    name: plan?.name ?? 'Freies Training',
+    planId: plan?.id,
+    programm,
+    start: new Date().toISOString(),
+    uebungen: (plan?.uebungen ?? []).map((p) =>
+      baueUebung(einheiten, uebungen.find((u) => u.id === p.uebungId) ?? { id: p.uebungId }, { ...p, ziel: p.wdh }),
+    ),
+  })
   return id
 }
 
-/** Übung zu einem laufenden Training hinzufügen (3 Sätze, Gewicht vom letzten Mal). */
+/** Übung zu einem laufenden Training hinzufügen (3 Sätze, Werte vom letzten Mal). */
 export async function uebungHinzufuegen(einheitId: string, uebungId: string) {
-  const [einheit, alle] = await Promise.all([db.gymEinheiten.get(einheitId), db.gymEinheiten.toArray()])
-  if (!einheit) return
-  const kg = letzterSatz(alle, uebungId, einheit.start)?.kg
-  await db.gymEinheiten.update(einheitId, {
-    uebungen: [...einheit.uebungen, { id: neueId(), uebungId, pauseSek: 120, saetze: [neuerSatz(kg), neuerSatz(kg), neuerSatz(kg)] }],
+  const [einheit, alle, uebung] = await Promise.all([db.gymEinheiten.get(einheitId), db.gymEinheiten.toArray(), db.uebungen.get(uebungId)])
+  if (!einheit || !uebung) return
+  await db.gymEinheiten.update(einheitId, { uebungen: [...einheit.uebungen, baueUebung(alle, uebung, { vor: einheit.start })] })
+}
+
+/** Übung tauschen: gleiche Satzzahl, Werte vom letzten Mal der neuen Übung. Der Plan selbst bleibt, wie er ist. */
+export async function uebungTauschen(einheitId: string, altId: string, uebungId: string) {
+  const [einheit, alle, uebung] = await Promise.all([db.gymEinheiten.get(einheitId), db.gymEinheiten.toArray(), db.uebungen.get(uebungId)])
+  if (!einheit || !uebung) return
+  const uebungen = einheit.uebungen.map((u) => {
+    if (u.id !== altId) return u
+    const warm = u.saetze.filter((s) => s.typ === 'aufwaermen').length
+    return baueUebung(alle, uebung, {
+      saetze: Math.max(1, u.saetze.length - warm),
+      aufwaermSaetze: warm,
+      pauseSek: u.pauseSek,
+      ziel: u.messung === uebung.messung ? u.ziel : undefined, // "8-12" passt nicht zu Sekunden
+      vor: einheit.start,
+    })
   })
+  await db.gymEinheiten.update(einheitId, { uebungen, halten: undefined })
 }
 
 /**
  * Training beenden: Nicht abgehakte Sätze werden entfernt, und ein Eintrag in der
  * Workout-Liste angelegt (damit es im Fitness-Ring und in der Übersicht zählt).
  */
-export async function beendeTraining(id: string) {
+export async function beendeTraining(id: string, bewertung?: GymBewertung) {
   const e = await db.gymEinheiten.get(id)
-  if (!e) return
+  if (!e || e.ende) return
   const ende = new Date().toISOString()
   const uebungen = e.uebungen.map((u) => ({ ...u, saetze: u.saetze.filter((s) => s.erledigt) })).filter((u) => u.saetze.length > 0)
-  await db.gymEinheiten.update(id, { ende, uebungen, pauseEnde: undefined })
+  await db.gymEinheiten.update(id, { ende, uebungen, bewertung, pauseEnde: undefined, pauseGesamt: undefined, halten: undefined })
   await db.workouts.put({
     id: `gym:${id}`,
     quelle: 'manuell',
@@ -158,18 +264,18 @@ export async function loescheTraining(id: string) {
 
 /**
  * CSV mit einer Zeile pro Satz. Ideal zum Analysieren (z. B. von Claude oder in Excel/Numbers).
- * Spalten: Datum;Training;Übung;Muskelgruppe;Satz;Typ;kg;Wdh;Volumen;e1RM;Pause_s;Notiz
+ * Spalten: Datum;Training;Übung;Muskelgruppe;Satz;Typ;kg;Wdh;Volumen;e1RM;Pause_s;Notiz;Messung (bei Sek und m steht der Wert unter Wdh)
  */
 export async function gymCsv(): Promise<string> {
   const [einheiten, uebungen] = await Promise.all([db.gymEinheiten.orderBy('start').toArray(), db.uebungen.toArray()])
   const name = new Map(uebungen.map((u) => [u.id, u]))
   const zahl = (n?: number) => (n === undefined ? '' : String(Math.round(n * 10) / 10).replace('.', ','))
-  const zeilen = ['Datum;Uhrzeit;Training;Übung;Muskelgruppe;Satz;Typ;kg;Wdh;Volumen;e1RM;Pause_s;Notiz']
+  const zeilen = ['Datum;Uhrzeit;Training;Übung;Muskelgruppe;Satz;Typ;kg;Wdh;Volumen;e1RM;Pause_s;Notiz;Messung']
   for (const e of einheiten.filter((x) => x.ende)) {
     const d = new Date(e.start)
     for (const u of e.uebungen) {
       u.saetze.forEach((s, i) => {
-        const vol = s.kg && s.wdh ? s.kg * s.wdh : undefined
+        const vol = !u.messung && s.kg && s.wdh ? s.kg * s.wdh : undefined
         zeilen.push(
           [
             d.toLocaleDateString('sv-SE'), // JJJJ-MM-TT
@@ -182,9 +288,10 @@ export async function gymCsv(): Promise<string> {
             zahl(s.kg),
             s.wdh ?? '',
             zahl(vol),
-            s.kg && s.wdh ? zahl(e1rm(s.kg, s.wdh)) : '',
+            !u.messung && s.kg && s.wdh ? zahl(e1rm(s.kg, s.wdh)) : '',
             u.pauseSek,
             (u.notiz ?? '').replace(/[;\n]/g, ' '),
+            messungKurz(u.messung),
           ].join(';'),
         )
       })
@@ -205,7 +312,7 @@ export async function gymJson(): Promise<string> {
       plaene: plaene.map((p) => ({ name: p.name, notiz: p.notiz, uebungen: p.uebungen.map((u) => ({ ...u, uebung: name(u.uebungId) })) })),
       trainings: einheiten
         .filter((e) => e.ende)
-        .map((e) => ({ name: e.name, start: e.start, ende: e.ende, notiz: e.notiz, uebungen: e.uebungen.map((u) => ({ uebung: name(u.uebungId), pauseSek: u.pauseSek, notiz: u.notiz, saetze: u.saetze.map(({ kg, wdh, typ }) => ({ kg, wdh, typ })) })) })),
+        .map((e) => ({ name: e.name, start: e.start, ende: e.ende, notiz: e.notiz, uebungen: e.uebungen.map((u) => ({ uebung: name(u.uebungId), messung: u.messung, pauseSek: u.pauseSek, notiz: u.notiz, saetze: u.saetze.map(({ kg, wdh, typ }) => ({ kg, wdh, typ })) })) })),
     },
     null,
     1,
@@ -358,7 +465,7 @@ export async function importierePlaene(eingabe: string): Promise<{ plaene: strin
     }
     const alt = vorhandene.find((x) => x.name.toLowerCase() === p.name.toLowerCase())
     const planId = alt?.id ?? neueId()
-    await db.gymPlaene.put({ id: planId, name: p.name, notiz: p.notiz, uebungen, sortierung: alt?.sortierung ?? vorhandene.length + i + 1 })
+    await db.gymPlaene.put({ id: planId, name: p.name, notiz: p.notiz, uebungen, sortierung: alt?.sortierung ?? vorhandene.length + i + 1, ausgeblendet: alt?.ausgeblendet })
 
     // Vergangene Trainings anlegen (feste ID -> erneuter Import erzeugt keine Duplikate)
     for (const h of p.historie) {

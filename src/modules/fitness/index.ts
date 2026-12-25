@@ -9,11 +9,13 @@ const modul: Modul = {
   icon: Dumbbell,
   farbe: '#ff375f',
   Seite: lazy(() => import('./Seite')),
-  // Unterseiten für das Gym-Training
+  // Unterseiten für laufende Trainings und Pläne
   unterseiten: [
-    { pfad: 'gym', Seite: lazy(() => import('./gym/GymSeite')) },
+    { pfad: 'gym', Seite: lazy(() => import('./gym/Umleitung')) },
     { pfad: 'gym/training/:id', Seite: lazy(() => import('./gym/TrainingSeite')) },
     { pfad: 'gym/plan/:id', Seite: lazy(() => import('./gym/PlanSeite')) },
+    { pfad: 'ausdauer', Seite: lazy(() => import('./AusdauerSeite')) },
+    { pfad: 'ausdauer/plan/:id', Seite: lazy(() => import('./AusdauerPlanSeite')) },
     // Eigene Seite pro Sportart, z. B. /fitness/sport/Laufen
     { pfad: 'sport/:art', Seite: lazy(() => import('./SportSeite')) },
   ],

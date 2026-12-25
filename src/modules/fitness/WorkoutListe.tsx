@@ -7,7 +7,7 @@ import { db, type Workout } from '../../core/db'
 import { tagPlus, tagVon, wochenStart, wocheVon } from '../../core/datum'
 import { kurzDatum, zahl } from '../../core/format'
 import { pace, sportart } from './arten'
-import { gymTrainingZu } from './workouts'
+import { dauerGenau, gymTrainingZu } from './workouts'
 import { volumen } from './gym/daten'
 import WorkoutFormular from './WorkoutFormular'
 
@@ -36,20 +36,19 @@ function GarminZeile({ w }: { w: Workout }) {
   )
 }
 
-export default function WorkoutListe({ workouts, maxWochen = 8 }: { workouts: Workout[]; maxWochen?: number }) {
+export default function WorkoutListe({ workouts, maxWochen = 8, ohneKopf, onMehr }: { workouts: Workout[]; maxWochen?: number; ohneKopf?: boolean; onMehr?: () => void }) {
   const einheiten = useLiveQuery(() => db.gymEinheiten.toArray(), []) ?? []
   const uebungen = useLiveQuery(() => db.uebungen.toArray(), []) ?? []
   const [bearbeiten, setBearbeiten] = useState<Workout | undefined>()
 
   const uebungName = (id: string) => uebungen.find((u) => u.id === id)?.name ?? 'Übung'
-  const wochen = Object.entries(
+  const alleWochen = Object.entries(
     workouts.reduce<Record<string, Workout[]>>((acc, w) => {
       ;(acc[wocheVon(tagVon(w.start))] ??= []).push(w)
       return acc
     }, {}),
-  )
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .slice(0, maxWochen)
+  ).sort((a, b) => b[0].localeCompare(a[0]))
+  const wochen = alleWochen.slice(0, maxWochen)
 
   if (workouts.length === 0) return <p className="text-[14px] text-grau">Noch keine Workouts.</p>
 
@@ -59,19 +58,19 @@ export default function WorkoutListe({ workouts, maxWochen = 8 }: { workouts: Wo
         const km = liste.reduce((s, w) => s + (w.distanzKm ?? 0), 0)
         return (
           <div key={woche} className="mb-3 last:mb-0">
-            <p className="mb-1 flex justify-between text-[12px] font-semibold uppercase tracking-wide text-grau">
+            {!ohneKopf && <p className="mb-1 flex justify-between text-[12px] font-semibold uppercase tracking-wide text-grau">
               <span>{wochenTitel(woche)}</span>
               <span>
                 {liste.length}× · {liste.reduce((s, w) => s + w.dauerMin, 0)} Min{km > 0 ? ` · ${zahl(km)} km` : ''}
               </span>
-            </p>
+            </p>}
             <ul>
               {liste
                 .sort((a, b) => b.start.localeCompare(a.start))
                 .map((w, i) => {
                   const sp = sportart(w.art)
                   const gym = gymTrainingZu(w, einheiten)
-                  const p = sp.distanz ? pace(w.dauerMin, w.distanzKm) : null
+                  const p = sp.distanz ? pace(dauerGenau(w), w.distanzKm) : null
                   const details = [
                     new Date(w.start).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }),
                     `${w.dauerMin} Min`,
@@ -88,7 +87,8 @@ export default function WorkoutListe({ workouts, maxWochen = 8 }: { workouts: Wo
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[16px] font-medium">
-                          {gym ? gym.name : w.art}
+                          {gym ? gym.name : (w.name ?? w.art)}
+                          {gym?.bewertung && <span role="img" aria-label={gym.bewertung === 'gut' ? 'Gut' : 'Nicht so gut'} className="ml-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: gym.bewertung === 'gut' ? '#30d158' : '#ff9f0a' }} />}
                           {w.typ && <span className="text-[14px] font-normal" style={{ color: sp.farbe }}> · {w.typ}</span>}
                         </p>
                         <p className="truncate text-[13px] text-grau">{details.join(' · ')}</p>
@@ -118,6 +118,11 @@ export default function WorkoutListe({ workouts, maxWochen = 8 }: { workouts: Wo
           </div>
         )
       })}
+      {onMehr && alleWochen.length > maxWochen && (
+        <button onClick={onMehr} className="tippbar min-h-11 w-full rounded-xl bg-karte2 text-[14px] font-semibold">
+          Ältere anzeigen
+        </button>
+      )}
       <WorkoutFormular offen={!!bearbeiten} onZu={() => setBearbeiten(undefined)} vorhanden={bearbeiten} />
     </>
   )

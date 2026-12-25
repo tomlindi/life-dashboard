@@ -1,9 +1,22 @@
 // Kurze Töne und Vibration, z. B. wenn ein Timer abgelaufen ist (Gym-Pause, Fokus-Timer).
 
+let kontext: AudioContext | undefined
+
+/** iOS erlaubt Töne erst nach einem Tipp: beim Abhaken aufrufen, damit der Piep am Pausenende kommt. */
+export function erlaubeTon() {
+  try {
+    kontext ??= new AudioContext()
+    void kontext.resume()
+  } catch {
+    // kein Ton möglich
+  }
+}
+
 /** Kurzer Piepton über die Web-Audio-Schnittstelle (ohne Sound-Datei). */
 export function piep() {
   try {
-    const ctx = new AudioContext()
+    const ctx = (kontext ??= new AudioContext())
+    void ctx.resume()
     for (const [verzoegerung, frequenz] of [[0, 880], [0.25, 880], [0.5, 1320]]) {
       const ton = ctx.createOscillator()
       const lautstaerke = ctx.createGain()

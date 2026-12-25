@@ -7,7 +7,9 @@ import { db, type GymPlan } from '../../../core/db'
 import { neueId } from '../../../core/datum'
 import Karte from '../../../core/ui/Karte'
 import UebungWahl from './UebungWahl'
-import { starteTraining } from './daten'
+import { useStart } from '../daten'
+import { messungKurz } from './daten'
+import { PlusMinus } from '../Bausteine'
 
 const FARBE = '#ff375f'
 const PAUSEN = [60, 90, 120, 150, 180, 240]
@@ -20,22 +22,25 @@ export default function PlanSeite() {
   const plan = useLiveQuery(async () => (await db.gymPlaene.get(id)) ?? null, [id])
   const uebungen = useLiveQuery(() => db.uebungen.toArray(), []) ?? []
   const [wahlOffen, setWahlOffen] = useState(false)
+  const start = useStart()
+  const laufend = useLiveQuery(() => db.gymEinheiten.filter((e) => !e.ende).count(), [])
 
   if (plan === undefined) return null
   if (plan === null) {
     return (
       <div className="p-6 text-center text-grau">
-        Plan nicht gefunden. <Link to="/fitness/gym" className="text-[#ff375f]">Zurück</Link>
+        Plan nicht gefunden. <Link to="/fitness" className="text-[#ff375f]">Zurück</Link>
       </div>
     )
   }
 
-  const name = (uebungId: string) => uebungen.find((u) => u.id === uebungId)?.name ?? 'Übung'
+  const uebung = (uebungId: string) => uebungen.find((u) => u.id === uebungId)
+  const name = (uebungId: string) => uebung(uebungId)?.name ?? 'Übung'
 
   return (
     <div className="px-4 pb-10 pt-3">
-      <Link to="/fitness/gym" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: FARBE }}>
-        <ChevronLeft size={22} /> Gym
+      <Link to="/fitness" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: FARBE }}>
+        <ChevronLeft size={22} /> Pläne
       </Link>
       <input
         defaultValue={plan.name}
@@ -52,12 +57,12 @@ export default function PlanSeite() {
       />
 
       <button
-        onClick={async () => navigate(`/fitness/gym/training/${await starteTraining(plan)}`)}
-        disabled={plan.uebungen.length === 0}
+        onClick={() => start.gym(plan)}
+        disabled={plan.uebungen.length === 0 || !!laufend}
         className="tippbar mb-3 min-h-14 w-full rounded-2xl text-[17px] font-semibold text-black disabled:opacity-40"
         style={{ background: FARBE }}
       >
-        ▶︎ Training starten
+        Starten
       </button>
 
       <div className="flex flex-col gap-3">
@@ -91,7 +96,7 @@ export default function PlanSeite() {
               </div>
               {/* Wiederholungen (Text, z. B. "8-10") */}
               <label>
-                <span className="block text-[11px] text-grau">Wdh</span>
+                <span className="block text-[11px] text-grau">{messungKurz(uebung(u.uebungId)?.messung)}</span>
                 <input
                   defaultValue={u.wdh}
                   onBlur={(e) => aendere(id, (p) => void (p.uebungen[i].wdh = e.target.value.trim() || '8-12'))}
@@ -123,6 +128,14 @@ export default function PlanSeite() {
                 </button>
               </div>
             </div>
+            <PlusMinus
+              label="Aufwärmsätze"
+              text={String(u.aufwaermSaetze ?? 0)}
+              minusAus={!u.aufwaermSaetze}
+              plusAus={(u.aufwaermSaetze ?? 0) >= 5}
+              onMinus={() => aendere(id, (p) => void (p.uebungen[i].aufwaermSaetze = (u.aufwaermSaetze ?? 0) - 1 || undefined))}
+              onPlus={() => aendere(id, (p) => void (p.uebungen[i].aufwaermSaetze = (u.aufwaermSaetze ?? 0) + 1))}
+            />
             <input
               defaultValue={u.notiz ?? ''}
               onBlur={(e) => aendere(id, (p) => void (p.uebungen[i].notiz = e.target.value.trim() || undefined))}
@@ -137,9 +150,18 @@ export default function PlanSeite() {
         </button>
         <button
           onClick={async () => {
+            await aendere(id, (p) => void (p.ausgeblendet = !p.ausgeblendet))
+            navigate('/fitness')
+          }}
+          className="tippbar min-h-12 rounded-2xl bg-karte text-[15px]"
+        >
+          {plan.ausgeblendet ? 'Plan einblenden' : 'Plan ausblenden'}
+        </button>
+        <button
+          onClick={async () => {
             if (!confirm(`Plan „${plan.name}“ löschen? (Bisherige Trainings bleiben erhalten.)`)) return
             await db.gymPlaene.delete(id)
-            navigate('/fitness/gym')
+            navigate('/fitness')
           }}
           className="tippbar min-h-12 rounded-2xl bg-karte text-[15px] text-[#ff453a]"
         >
@@ -150,7 +172,7 @@ export default function PlanSeite() {
       <UebungWahl
         offen={wahlOffen}
         onZu={() => setWahlOffen(false)}
-        onWahl={(uebungId) => aendere(id, (p) => void p.uebungen.push({ id: neueId(), uebungId, saetze: 3, wdh: '8-12', pauseSek: 120 }))}
+        onWahl={(uebungId) => aendere(id, (p) => void p.uebungen.push({ id: neueId(), uebungId, saetze: 3, wdh: { zeit: '30-45', strecke: '20-40', wdh: '8-12' }[uebung(uebungId)?.messung ?? 'wdh'], pauseSek: 120 }))}
       />
     </div>
   )

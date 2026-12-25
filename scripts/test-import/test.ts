@@ -24,6 +24,11 @@ import { backupDateiName } from '../../src/core/apple'
 import { checkStand, titelVon as notizTitel, vorschauVon, zuText, zuZeilen } from '../../src/modules/notizen/notizen'
 import { fortschritt, loescheAufgabe, neueAufgabe, passt, schalteAufgabe, sortiere, speichereReihenfolge, zielPasst } from '../../src/modules/ziele/projekte'
 
+import { importiereAthlete, istAthleteBackup } from '../../src/modules/fitness/athleteImport'
+import { geschaffteMeter, laufMs, neuerAusdauerPlan, pausiere, phasenAus, planText, schalteWeiter, speichereLauf, starteLauf, weiter as laufWeiter } from '../../src/modules/fitness/ausdauer'
+import { gymWoche, kraftIndex, neueBestwerte, sitzungen, verlaufPunkte } from '../../src/modules/fitness/fortschritt'
+import { ausdauerPlanFuerWoche, gymPlanFuerWoche, neuesProgramm, programmWoche, wochenTage } from '../../src/modules/fitness/programme'
+import { beendeTraining, satzText, schlageBewertungVor, standardUebungenAnlegen, starteTraining, uebungNachName, uebungTauschen, volumen, zielStand } from '../../src/modules/fitness/gym/daten'
 // ---------- Mini-Testwerkzeug ----------
 let fehler = 0
 function pruefe(name: string, ist: unknown, soll: unknown) {
@@ -452,6 +457,108 @@ console.log('\n17. Garmin-Schlaf, Erholung, Warnung, Schlafenszeit, Belastung')
   pruefe('Belastung: Anstrengung 6 × 60 min = 180, ohne Angabe 150', [belastung({ dauerMin: 60, anstrengung: 6 }), belastung({ dauerMin: 60 })], [180, 150])
   pruefe('Tagesbelastung: 0, 120, 300 Punkte, nie über 21', [0, 120, 300, 9999].map(tagesBelastung), [0, 9.5, 16.3, 21])
   pruefe('Wochenbewertung: 1,5-fach = zu viel, 1,0 = genau richtig, ohne Vergleich = zu wenig Daten', [wochenBewertung(600, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [0, 0, 0, 300]).bewertung], ['zu viel', 'genau richtig', 'zu wenig Daten'])
+}
+
+// ---------- Fitness wie Athlete Reboot ----------
+console.log('\nFitness: Training, Ausdauer, Programme, Umzug aus Athlete Reboot')
+{
+  for (const t of [db.uebungen, db.gymPlaene, db.gymEinheiten, db.workouts, db.ausdauerPlaene, db.programme, db.pausentage]) await t.clear()
+  // Alter Bestand: Plank wurde früher als Wiederholungen gespeichert
+  await db.uebungen.add({ id: 'plank', name: 'Plank', gruppe: 'Bauch' })
+  await db.uebungen.add({ id: 'bank', name: 'Bankdrücken', gruppe: 'Brust' })
+  const satz = (kg: number, wdh: number, typ: 'normal' | 'aufwaermen' = 'normal') => ({ id: crypto.randomUUID(), kg, wdh, typ, erledigt: true })
+  const alt = Date.now() - 20 * 86_400_000
+  const iso = (ms: number) => new Date(ms).toISOString()
+  await db.gymEinheiten.add({
+    id: 'alt', name: 'Push', start: iso(alt), ende: iso(alt + 3_600_000),
+    uebungen: [
+      { id: 'a', uebungId: 'bank', pauseSek: 120, saetze: [satz(40, 10, 'aufwaermen'), satz(60, 8), satz(60, 7)] },
+      { id: 'b', uebungId: 'plank', pauseSek: 60, saetze: [satz(0, 45)] },
+    ],
+  })
+  await Promise.all([standardUebungenAnlegen(), standardUebungenAnlegen()]) // doppelt gleichzeitig wie in React
+  const namen = (await db.uebungen.toArray()).map((u) => u.name.toLowerCase())
+  pruefe('Katalog: keine doppelten Namen', namen.length, new Set(namen).size)
+  pruefe('Plank wird zur Zeit-Übung, auch im alten Training', [(await db.uebungen.get('plank'))?.messung, (await db.gymEinheiten.get('alt'))?.uebungen[1].messung], ['zeit', 'zeit'])
+  pruefe('Alias: Kniebeuge = Kniebeugen', await uebungNachName('Kniebeuge', 'Beine'), await uebungNachName('Kniebeugen'))
+
+  await db.gymPlaene.add({ id: 'p', name: 'Push', sortierung: 1, uebungen: [{ id: 'x', uebungId: 'bank', saetze: 2, wdh: '6-8', pauseSek: 150, aufwaermSaetze: 1 }] })
+  const id = await starteTraining((await db.gymPlaene.get('p'))!)
+  let e = (await db.gymEinheiten.get(id))!
+  pruefe('Start: Aufwärmsatz und Sätze vom letzten Mal vorbefüllt', e.uebungen[0].saetze.map((s) => [s.typ, s.kg, s.wdh]), [['aufwaermen', 40, 10], ['normal', 60, 8], ['normal', 60, 7]])
+  pruefe('Ziel offen, Vorschlag "nicht so gut"', [zielStand(e.uebungen[0]), schlageBewertungVor(e)], ['offen', 'mittel'])
+  e.uebungen[0].saetze.forEach((s) => Object.assign(s, { erledigt: true, kg: 62.5, wdh: 8 }))
+  await db.gymEinheiten.put(e)
+  pruefe('Ziel geschafft, Vorschlag "gut"', [zielStand(e.uebungen[0]), schlageBewertungVor(e)], ['geschafft', 'gut'])
+  pruefe('Neuer Bestwert Bankdrücken', neueBestwerte(e, await db.gymEinheiten.toArray()).map((b) => satzText(b.satz)), ['62,5 kg × 8'])
+  await beendeTraining(id, 'gut')
+  e = (await db.gymEinheiten.get(id))!
+  pruefe('Beendet: Bewertung, Volumen ohne Aufwärmsatz, Workout-Eintrag', [e.bewertung, volumen(e), !!(await db.workouts.get(`gym:${id}`))], ['gut', 1000, true])
+  pruefe('Woche: 2 Arbeitssätze', gymWoche([e], tagPlus(H, -((new Date().getDay() + 6) % 7))).saetze, 2)
+  pruefe('Gesamtkraft: 60×8 auf 62,5×8 = +4,2 %', kraftIndex(await db.gymEinheiten.toArray()).map((p) => p.wert), [0, 4.2])
+  pruefe('Zeit-Übung zählt nicht ins Volumen', [volumen((await db.gymEinheiten.get('alt'))!), satzText({ kg: 0, wdh: 45 }, 'zeit')], [900, '45 s'])
+  const klimm = (kg: number, wdh: number, i: number) => ({ id: `k${i}`, name: 'Pull', start: iso(alt + i), ende: iso(alt + i + 1), uebungen: [{ id: 'k', uebungId: 'klimm', pauseSek: 60, saetze: [satz(kg, wdh)] }] })
+  const kl = [klimm(0, 12, 1), klimm(5, 6, 2)]
+  pruefe('Klimmzug mit +5 kg schlägt 12 ohne Gewicht, Kurve nur mit Gewicht', [neueBestwerte(kl[1], kl).length, sitzungen(kl, 'klimm').length, verlaufPunkte(sitzungen(kl, 'klimm')).length], [1, 2, 1])
+  const frei = await starteTraining((await db.gymPlaene.get('p'))!)
+  await uebungTauschen(frei, (await db.gymEinheiten.get(frei))!.uebungen[0].id, 'plank')
+  const getauscht = (await db.gymEinheiten.get(frei))!.uebungen[0]
+  pruefe('Tauschen gegen Zeit-Übung: gleiche Sätze, Messung neu, Ziel weg', [getauscht.saetze.length, getauscht.messung, getauscht.ziel ?? null], [3, 'zeit', null])
+  await db.gymEinheiten.delete(frei)
+
+  // Ausdauer
+  const plan = neuerAusdauerPlan(1)
+  const phasen = phasenAus(plan.abschnitte)
+  pruefe('6 × 400 m = 13 Abschnitte, keine Pause nach dem letzten', [phasen.length, phasen[11].pause, phasen[12].name], [13, false, 'Auslaufen'])
+  pruefe('Plan-Text', planText(plan), 'Laufen · 23 min + 2,4 km')
+  let l = starteLauf('Laufen', plan, undefined, 0)
+  l = schalteWeiter(l, 601_000)
+  pruefe('Aufwärmen vorbei, 400 m warten auf Weiter', [l.phase, schalteWeiter(l, 9_000_000).phase], [1, 1])
+  l = laufWeiter(pausiere(l, 610_000), 700_000)
+  pruefe('Pause zählt nicht zur Laufzeit', laufMs(l, 710_000), 620_000)
+  pruefe('Geschaffte Strecke nach 2 Intervallen', geschaffteMeter({ ...l, phase: 4 }), 800)
+  await db.workouts.put({ id: 'garmin:7', quelle: 'garmin', art: 'Laufen', start: iso(Date.now() - 1_800_000), dauerMin: 30, distanzKm: 5.1, garminId: '7' })
+  await speichereLauf(starteLauf('Laufen', plan, undefined, Date.now() - 1_800_000), { km: 5, anstrengung: 7 })
+  pruefe('Garmin war schneller: ergänzt statt doppelt', (await db.workouts.where('art').equals('Laufen').toArray()).map((w) => [w.id, w.name, w.distanzKm, w.anstrengung]), [['garmin:7', 'Neuer Ausdauer-Plan', 5.1, 7]])
+
+  // Programme
+  const prog = { ...neuesProgramm(), id: 'prog', startDatum: '2026-10-05', tage: [{ tag: 2, planId: plan.id }, { tag: 0, planId: 'p' }], gymExtraSatz: true, leichter: [4] }
+  pruefe('Programmwoche über die Zeitumstellung', programmWoche(prog, '2026-10-26'), 4)
+  pruefe('Woche 3: +1 Satz, +2 Intervalle, Auslaufen +20 %', [gymPlanFuerWoche((await db.gymPlaene.get('p'))!, prog, 3).uebungen[0].saetze, ausdauerPlanFuerWoche(plan, prog, 3).abschnitte.map((a) => a.wdh ?? a.menge.wert)], [3, [725, 8, 365]])
+  pruefe('Leichtere Woche 4: halb so viele Intervalle', ausdauerPlanFuerWoche(plan, prog, 4).abschnitte[1].wdh, 5)
+  pruefe('Wochentage: erledigt und verpasst', wochenTage(prog, 1, [{ ...e, programm: { id: 'prog', woche: 1, tag: 0 } }], [], '2026-10-09').map((t) => [t.tag, t.stand]), [[0, 'erledigt'], [2, 'verpasst']])
+
+  // Umzug aus Athlete Reboot
+  const s = (kg: number | null, reps: number, extra = {}) => ({ id: 'x', kg, reps, done: true, failure: false, ...extra })
+  const lauf = Date.now() - 5 * 86_400_000
+  const backup = JSON.stringify({
+    app: 'athlete-reboot', version: 1, exercises: [{ id: 'bankdruecken', name: 'Bankdrücken', group: 'Brust' }, { id: 'plank', name: 'Plank', group: 'Bauch', measure: 'time' }, { id: 'eigen', name: 'Zercher', group: 'Beine' }, { id: 'nie', name: 'Nie benutzt', group: 'Beine' }],
+    plans: [
+      { id: 'ar1', name: 'push', order: 0, exercises: [{ id: '1', exerciseId: 'bankdruecken', sets: 4, repMin: 5, repMax: 7, restSec: 180 }] },
+      { id: 'ar2', name: 'Intervalle', order: 1, kind: 'cardio', sport: 'laufen', exercises: [], blocks: [{ id: 'b', label: 'Schnell', amount: { unit: 'distance', value: 400 }, repeat: 6, rest: { unit: 'time', value: 90 }, restLabel: 'Locker' }] },
+    ],
+    programs: [{ id: 'arp', name: 'Aufbau', startDate: '2026-12-21', weeks: 8, days: [{ weekday: 0, planId: 'ar1' }, { weekday: 1, planId: 'weg' }], rules: { gymExtraSet: false, cardioProgress: true } }],
+    workouts: [
+      { id: 'w1', type: 'gym', title: 'Push', startedAt: alt, endedAt: alt + 3_600_000, exercises: [{ id: '1', exerciseId: 'bankdruecken', sets: [s(60, 8)] }] }, // kam ursprünglich aus dem Life Dashboard
+      { id: 'w2', type: 'gym', title: 'Push', startedAt: lauf, endedAt: lauf + 3_000_000, rating: 'good', planId: 'ar1', program: { programId: 'arp', week: 1, weekday: 0 }, exercises: [
+        { id: '1', exerciseId: 'bankdruecken', target: { sets: 2, repMin: 5, repMax: 7, restSec: 180 }, sets: [s(40, 8, { warmup: true }), s(65, 7), s(65, 6, { failure: true }), s(65, 5, { done: false })] },
+        { id: '2', exerciseId: 'plank', timed: true, sets: [s(null, 60)] }, { id: '3', exerciseId: 'eigen', sets: [s(50, 5)] } ] },
+      { id: 'w3', type: 'cardio', title: 'Intervalle', startedAt: lauf + 8_000_000, endedAt: lauf + 9_710_000, exercises: [], cardio: { sport: 'laufen', distanceM: 5200, rpe: 8 } },
+      { id: 'w4', type: 'cardio', title: 'Laufen', startedAt: Date.now() - 1_700_000, endedAt: Date.now(), exercises: [], garminId: '7', cardio: { sport: 'laufen' } },
+      { id: 'w5', type: 'gym', title: 'läuft noch', startedAt: Date.now(), exercises: [] },
+    ],
+    restDays: [{ date: GESTERN }], settings: {},
+  })
+  pruefe('Backup erkannt', [istAthleteBackup(backup), istAthleteBackup('{"plaene":[]}'), istAthleteBackup('kein json')], [true, false, false])
+  pruefe('Umzug: 1 neues Training, 1 Lauf, 2 Pläne, 2 schon da', await importiereAthlete(backup), { trainings: 1, einheiten: 1, plaene: 2, uebersprungen: 2 })
+  const neu = (await db.gymEinheiten.get('athlete:w2'))!
+  pruefe('Sätze übernommen (ohne offene), Bestwert-tauglich', neu.uebungen.map((u) => u.saetze.map((x) => [x.typ, satzText(x, u.messung)])), [[['aufwaermen', '40 kg × 8'], ['normal', '65 kg × 7'], ['versagen', '65 kg × 6']], [['normal', '60 s']], [['normal', '50 kg × 5']]])
+  pruefe('Bewertung, Plan-Zuordnung, gleiche Übung wie hier', [neu.bewertung, neu.planId, neu.uebungen[0].uebungId], ['gut', 'p', 'bank'])
+  pruefe('Plan gleichen Namens aktualisiert statt verdoppelt', (await db.gymPlaene.toArray()).map((p) => [p.id, p.uebungen[0].saetze, p.uebungen[0].wdh]), [['p', 4, '5-7']])
+  pruefe('Programm: gelöschter Plan fällt weg', (await db.programme.get('arp'))?.tage, [{ tag: 0, planId: 'p' }])
+  pruefe('Lauf sekundengenau, Pausentag da, ungenutzte Übung nicht angelegt', [(await db.workouts.get('athlete:w3'))?.dauerSek, await db.pausentage.count(), await db.uebungen.filter((u) => u.name === 'Nie benutzt').count()], [1710, 1, 0])
+  await db.gymPlaene.update('p', { name: 'Push neu' })
+  pruefe('Zweiter Umzug: nichts doppelt, eigene Änderungen bleiben', [await importiereAthlete(backup), await db.gymPlaene.count(), (await db.gymPlaene.get('p'))?.name], [{ trainings: 0, einheiten: 0, plaene: 0, uebersprungen: 4 }, 1, 'Push neu'])
 }
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')

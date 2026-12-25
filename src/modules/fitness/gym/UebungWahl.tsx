@@ -4,21 +4,24 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../core/db'
 import Sheet from '../../../core/ui/Sheet'
 import { Chips } from '../../../core/ui/Formular'
-import { GRUPPEN, standardUebungenAnlegen, uebungNachName } from './daten'
+import type { Messung } from '../../../core/db'
+import { GRUPPEN, messungKurz, standardUebungenAnlegen, uebungNachName } from './daten'
 
 const FARBE = '#ff375f'
+const MESSUNGEN: Record<string, Messung | undefined> = { Wiederholungen: undefined, Sekunden: 'zeit', Meter: 'strecke' }
 
 export default function UebungWahl({ offen, onZu, onWahl }: { offen: boolean; onZu: () => void; onWahl: (uebungId: string) => void }) {
   const uebungen = useLiveQuery(() => db.uebungen.orderBy('name').toArray(), []) ?? []
   const [suche, setSuche] = useState('')
   const [gruppe, setGruppe] = useState('Sonstiges')
+  const [messung, setMessung] = useState<string>('Wiederholungen')
 
   // Beim ersten Öffnen die Standard-Übungen anlegen
   useEffect(() => {
     if (offen) standardUebungenAnlegen()
   }, [offen])
 
-  const treffer = uebungen.filter((u) => u.name.toLowerCase().includes(suche.trim().toLowerCase()))
+  const treffer = uebungen.filter((u) => `${u.name} ${u.gruppe}`.toLowerCase().includes(suche.trim().toLowerCase()))
   const exakt = uebungen.some((u) => u.name.toLowerCase() === suche.trim().toLowerCase())
 
   function waehle(id: string) {
@@ -43,8 +46,12 @@ export default function UebungWahl({ offen, onZu, onWahl }: { offen: boolean; on
           <div className="mb-3">
             <Chips optionen={GRUPPEN} wert={gruppe} onWahl={setGruppe} farbe={FARBE} />
           </div>
+          <p className="mb-2 text-[13px] text-grau">Gemessen in</p>
+          <div className="mb-3">
+            <Chips optionen={Object.keys(MESSUNGEN)} wert={messung} onWahl={setMessung} farbe={FARBE} />
+          </div>
           <button
-            onClick={async () => waehle(await uebungNachName(suche, gruppe))}
+            onClick={async () => waehle(await uebungNachName(suche, gruppe, MESSUNGEN[messung]))}
             className="tippbar min-h-11 w-full rounded-xl text-[15px] font-semibold text-black"
             style={{ background: FARBE }}
           >
@@ -63,7 +70,8 @@ export default function UebungWahl({ offen, onZu, onWahl }: { offen: boolean; on
             <div className="overflow-hidden rounded-2xl bg-karte2">
               {liste.map((u, i) => (
                 <button key={u.id} onClick={() => waehle(u.id)} className={`tippbar flex min-h-12 w-full items-center px-4 text-left text-[16px] ${i > 0 ? 'border-t border-linie' : ''}`}>
-                  {u.name}
+                  <span className="flex-1">{u.name}</span>
+                  {u.messung && <span className="text-[13px] text-grau">{messungKurz(u.messung)}</span>}
                 </button>
               ))}
             </div>

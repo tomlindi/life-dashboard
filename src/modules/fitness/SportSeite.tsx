@@ -15,6 +15,7 @@ import { kmh, pace, sportart } from './arten'
 import { LaufKacheln, PaceVerlauf } from './Bestzeiten'
 import WorkoutFormular from './WorkoutFormular'
 import WorkoutListe from './WorkoutListe'
+import { dauerGenau } from './workouts'
 import { useKalenderFarben } from '../kalender/farben'
 
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
@@ -65,7 +66,7 @@ export default function SportSeite() {
   })
 
   // Bestwerte
-  const mitDistanz = alle.filter((w) => (w.distanzKm ?? 0) >= 1 && w.dauerMin > 0)
+  const mitDistanz = alle.filter((w) => (w.distanzKm ?? 0) >= 1 && w.dauerMin > 0).map((w) => ({ ...w, dauerMin: dauerGenau(w) })) // sekundengenau für die Pace
   const laengste = mitDistanz.reduce<Workout | null>((b, w) => (!b || w.distanzKm! > b.distanzKm! ? w : b), null)
   const schnellste = mitDistanz.reduce<Workout | null>((b, w) => (!b || w.dauerMin / w.distanzKm! < b.dauerMin / b.distanzKm! ? w : b), null)
   const letzte5 = mitDistanz.slice(0, 5)

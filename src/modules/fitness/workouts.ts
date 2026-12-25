@@ -2,6 +2,9 @@
 import type { GymEinheit, Workout } from '../../core/db'
 
 const NEUNZIG_MIN = 90 * 60 * 1000
+/** Dauer in Minuten, aus der Stoppuhr sekundengenau (für die Pace). */
+export const dauerGenau = (w: Workout) => (w.dauerSek ? w.dauerSek / 60 : w.dauerMin)
+
 const naheBei = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) < NEUNZIG_MIN
 
 /**

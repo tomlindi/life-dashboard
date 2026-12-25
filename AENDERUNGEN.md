@@ -8,6 +8,16 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.17.0 – 25.12.2026
+
+**Fitness wie Athlete Reboot.** Vier Reiter: Training, Pläne, Verlauf, Fortschritt. Das Training hat jetzt eine feste Kopfzeile mit Uhr und Pause, Aufwärmsätze, Wischen (rechts = Muskelversagen, links = löschen), Übungen tauschen, Countdown für Zeit-Übungen wie Plank und am Ende Bewertung und neue Bestwerte.
+
+**Ausdauer und Programme.** Stoppuhr, Intervall-Pläne, die dich durch die Abschnitte führen, und Programme über mehrere Wochen mit automatischer Steigerung.
+
+**Fortschritt.** Wochenvergleich, Gesamtkraft in Prozent, Bestwerte mit Verlauf. Belastung, Trainingskalender, Gewicht und Schritte sind jetzt auch hier.
+
+**Umzug aus Athlete Reboot.** Backup dort exportieren und unter Pläne → „Datei laden“ auswählen. Doppelte Trainings werden übersprungen, hier wird nichts gelöscht. Über 100 neue Übungen in der Auswahl.
+
 ## 1.16.0 – 25.12.2026
 
 **Aufgeräumt.** Beim Scrollen läuft der Text nicht mehr hinter die Statusleiste. Erklärtexte unter den Karten sind weg (in Einstellungen, Import und Backup bleiben die Anleitungen). Unter Körper erscheinen nur noch Karten mit Werten.

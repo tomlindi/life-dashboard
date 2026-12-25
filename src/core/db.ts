@@ -29,6 +29,9 @@ export interface Workout {
   zonenMin?: number[] // Minuten in Pulszone 1 bis 5 (von Garmin)
   trainingseffekt?: number // aerober Trainingseffekt 0 bis 5 (von Garmin)
   garminLast?: number // Trainingslast laut Garmin (EPOC)
+  name?: string // Name des Ausdauer-Plans
+  dauerSek?: number // genaue Dauer aus der Stoppuhr (für die Pace)
+  programm?: ProgrammBezug
 }
 
 export interface Schritte {
@@ -311,11 +314,15 @@ export interface HobbyZeit {
 
 // ---------- Gym (Krafttraining) ----------
 
+/** Zeit- und Strecken-Übungen: Im Feld "wdh" eines Satzes stehen dann Sekunden bzw. Meter. */
+export type Messung = 'zeit' | 'strecke'
+
 /** Eine Übung aus deiner Übungsliste, z. B. "Bankdrücken". */
 export interface Uebung {
   id: string
   name: string
   gruppe: string // Muskelgruppe, z. B. "Brust"
+  messung?: Messung // fehlt = Wiederholungen
   notiz?: string
 }
 
@@ -338,6 +345,7 @@ export interface EinheitUebung {
   ziel?: string // Zielwiederholungen aus dem Plan, z. B. "8–10"
   notiz?: string
   saetze: Satz[]
+  messung?: Messung // beim Hinzufügen festgehalten, damit der Verlauf eindeutig bleibt
 }
 
 /** Ein Gym-Training (eine "Einheit"). */
@@ -350,6 +358,10 @@ export interface GymEinheit {
   notiz?: string
   uebungen: EinheitUebung[]
   pauseEnde?: string // Ende der laufenden Pause (für den Countdown)
+  pauseGesamt?: number // Länge der laufenden Pause in Sekunden (für den Balken)
+  halten?: { satzId: string; start: number; sek: number } // laufender Countdown einer Zeit-Übung
+  bewertung?: GymBewertung
+  programm?: ProgrammBezug
 }
 
 /** Eine Übung in einem Trainingsplan (Vorlage). */
@@ -361,6 +373,7 @@ export interface PlanUebung {
   kg?: number
   pauseSek: number
   notiz?: string
+  aufwaermSaetze?: number // Aufwärmsätze vor den Arbeitssätzen
 }
 
 export interface GymPlan {
@@ -369,6 +382,7 @@ export interface GymPlan {
   notiz?: string
   uebungen: PlanUebung[]
   sortierung: number
+  ausgeblendet?: boolean
 }
 
 
@@ -463,6 +477,58 @@ export interface StudiumAufgabe {
 
 // ---------- Die Datenbank selbst ----------
 
+// ---------- Ausdauer-Pläne, Programme, Pausentage ----------
+
+export type GymBewertung = 'gut' | 'mittel'
+
+/** Einheit aus einem Programm: welches, welche Woche (1 = erste), welcher Wochentag (0 = Montag). */
+export interface ProgrammBezug {
+  id: string
+  woche: number
+  tag: number
+}
+
+/** Zeit in Sekunden oder Strecke in Metern */
+export interface Menge {
+  einheit: 'zeit' | 'strecke'
+  wert: number
+}
+
+/** Abschnitt eines Ausdauer-Plans, z. B. "Aufwärmen 10:00" oder "6 × 400 m, 1:30 Gehpause". */
+export interface AusdauerAbschnitt {
+  id: string
+  name: string
+  menge: Menge
+  wdh?: number // mehr als 1 = Belastung und Pause im Wechsel
+  pause?: Menge
+  pauseName?: string
+}
+
+export interface AusdauerPlan {
+  id: string
+  name: string
+  art: string // Sportart, z. B. "Laufen"
+  abschnitte: AusdauerAbschnitt[]
+  sortierung: number
+  ausgeblendet?: boolean
+}
+
+/** Mehrwochen-Programm: Pläne auf feste Wochentage verteilt, mit automatischer Steigerung. */
+export interface Programm {
+  id: string
+  name: string
+  startDatum: string // Montag der ersten Woche
+  wochen: number
+  tage: { tag: number; planId: string }[] // tag 0 = Montag; Gym- oder Ausdauer-Plan
+  gymExtraSatz: boolean // alle 2 Wochen +1 Satz pro Übung, höchstens +2
+  ausdauerSteigern: boolean // pro Woche +1 Intervall bzw. +10 % Umfang
+  leichter: number[] // Wochen, die auf Wunsch leichter sind
+}
+
+export interface Pausentag {
+  datum: string
+}
+
 class LifeDB extends Dexie {
   faecher!: Table<Fach, string>
   noten!: Table<Note, string>
@@ -502,6 +568,9 @@ class LifeDB extends Dexie {
   rehaMeilensteine!: Table<RehaMeilenstein, string>
   studiumOptionen!: Table<StudiumOption, string>
   studiumAufgaben!: Table<StudiumAufgabe, string>
+  ausdauerPlaene!: Table<AusdauerPlan, string>
+  programme!: Table<Programm, string>
+  pausentage!: Table<Pausentag, string>
 
   constructor() {
     super('life-dashboard')
@@ -569,6 +638,12 @@ class LifeDB extends Dexie {
       rehaMeilensteine: 'id, sortierung',
       studiumOptionen: 'id, art',
       studiumAufgaben: 'id, datum',
+    })
+    // Version 9: Ausdauer-Pläne, Trainingsprogramme und Pausentage
+    this.version(9).stores({
+      ausdauerPlaene: 'id, sortierung',
+      programme: 'id',
+      pausentage: 'datum',
     })
   }
 }

@@ -1,13 +1,12 @@
 // Formular zum Eintragen ODER Bearbeiten eines Workouts (alle Sportarten außer dem Gym-Log).
 // Je nach Sportart erscheinen passende Felder: Distanz + Pace, Art der Einheit, Tore (Handball).
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { db, type Workout } from '../../core/db'
 import { heute, neueId, tagVon } from '../../core/datum'
 import Sheet from '../../core/ui/Sheet'
 import { Chips, Eingabe, Label } from '../../core/ui/Formular'
 import { SPORTARTEN, pace, sportart } from './arten'
-import { starteTraining } from './gym/daten'
+import { useStart } from './daten'
 
 interface Props {
   offen: boolean
@@ -20,7 +19,7 @@ const zweistellig = (n: number) => String(n).padStart(2, '0')
 const uhrzeitJetzt = () => `${zweistellig(new Date().getHours())}:${zweistellig(new Date().getMinutes())}`
 
 export default function WorkoutFormular({ offen, onZu, vorhanden, startArt }: Props) {
-  const navigate = useNavigate()
+  const starte = useStart()
   const [art, setArt] = useState('Laufen')
   const [typ, setTyp] = useState<string | undefined>()
   const [stunden, setStunden] = useState('0')
@@ -57,6 +56,8 @@ export default function WorkoutFormular({ offen, onZu, vorhanden, startArt }: Pr
   async function speichern() {
     if (dauerMin <= 0) return
     await db.workouts.put({
+      ...vorhanden, // Puls, Garmin-ID, Plan-Name usw. behalten
+      dauerSek: vorhanden?.dauerMin === dauerMin ? vorhanden.dauerSek : undefined,
       id: vorhanden?.id ?? `manuell:${neueId()}`,
       quelle: vorhanden?.quelle ?? 'manuell',
       art,
@@ -95,9 +96,9 @@ export default function WorkoutFormular({ offen, onZu, vorhanden, startArt }: Pr
       {/* Gym hat sein eigenes, ausführliches Log mit Sätzen */}
       {art === 'Gym' && !vorhanden && (
         <button
-          onClick={async () => {
+          onClick={() => {
             onZu()
-            navigate(`/fitness/gym/training/${await starteTraining()}`)
+            void starte.gym()
           }}
           className="tippbar mb-4 min-h-12 w-full rounded-2xl text-[15px] font-semibold text-black"
           style={{ background: s.farbe }}

@@ -3,45 +3,76 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, ChevronLeft, Trophy, X } from 'lucide-react'
-import { db, type GymEinheit, type Satz, type SatzTyp } from '../../../core/db'
+import { Check, ChevronLeft, MoreHorizontal, Play, Trophy } from 'lucide-react'
+import { db, type EinheitUebung, type GymBewertung, type GymEinheit, type Messung, type Satz, type SatzTyp } from '../../../core/db'
 import { neueId } from '../../../core/datum'
 import { zahl } from '../../../core/format'
+import { useAkzent } from '../../../core/darstellung'
+import { erlaubeTon, piep, vibriere } from '../../../core/ton'
 import Karte from '../../../core/ui/Karte'
+import Sheet from '../../../core/ui/Sheet'
+import { uhrText } from '../ausdauer'
+import { AUSDAUER, FARBE, GUT, Kennzahlen, MITTEL, WischZeile, useJetzt } from '../Bausteine'
+import { arbeitssaetze, neueBestwerte } from '../fortschritt'
+import { merkeTab } from '../tabStand'
 import UebungWahl from './UebungWahl'
-import PausenTimer from './PausenTimer'
-import {
-  beendeTraining,
-  letzteEinheitMit,
-  loescheTraining,
-  saetzeVon,
-  satzText,
-  schwersterSatz,
-  uebungHinzufuegen,
-  volumen,
-  zaehlt,
-} from './daten'
+import { beendeTraining, letzteEinheitMit, loescheTraining, messungKurz, satzText, schlageBewertungVor, uebungHinzufuegen, uebungTauschen, volumen, zaehlt, zahlText, zielStand } from './daten'
 
-const FARBE = '#ff375f'
 const PAUSEN = [60, 90, 120, 150, 180, 240]
-const TYPEN: SatzTyp[] = ['normal', 'aufwaermen', 'drop', 'versagen']
+/** Antippen der Satznummer: normal → W (Aufwärmen) → D (Dropsatz). F (Versagen) kommt durch Wischen. */
+const NAECHSTER_TYP: Record<SatzTyp, SatzTyp> = { normal: 'aufwaermen', aufwaermen: 'drop', drop: 'normal', versagen: 'normal' }
 const TYP_KUERZEL: Record<SatzTyp, string> = { normal: '', aufwaermen: 'W', drop: 'D', versagen: 'F' }
-const TYP_FARBE: Record<SatzTyp, string> = { normal: 'var(--color-text)', aufwaermen: '#ffd60a', drop: '#64d2ff', versagen: '#ff453a' }
+const TYP_NAME: Record<SatzTyp, string> = { normal: 'normaler Satz', aufwaermen: 'Aufwärmsatz', drop: 'Dropsatz', versagen: 'bis zum Versagen' }
+const TYP_FARBE: Record<SatzTyp, string> = { normal: 'var(--color-text)', aufwaermen: 'var(--color-gelb)', drop: '#64d2ff', versagen: '#ff453a' }
 
 /** Ändert ein Training direkt in der Datenbank (immer auf dem neuesten Stand, nichts geht verloren). */
 const aendere = (id: string, fn: (e: GymEinheit) => void) => db.gymEinheiten.where('id').equals(id).modify(fn)
+/** Ändert eine Übung. Gesucht wird über die ID, nicht die Position, falls sich die Reihenfolge gerade ändert. */
+const aendereUebung = (id: string, uebung: string, fn: (u: EinheitUebung, e: GymEinheit) => void) =>
+  aendere(id, (e) => {
+    const u = e.uebungen.find((x) => x.id === uebung)
+    if (u) fn(u, e)
+  })
+const aendereSatz = (id: string, uebung: string, satz: string, fn: (s: Satz, u: EinheitUebung, e: GymEinheit) => void) =>
+  aendereUebung(id, uebung, (u, e) => {
+    const s = u.saetze.find((x) => x.id === satz)
+    if (s) fn(s, u, e)
+  })
 
-const zahlText = (n?: number) => (n === undefined ? '' : String(n).replace('.', ','))
+/** Startet die Pause nach einem Satz (nach Aufwärmsätzen höchstens 1:00). */
+function startePause(e: GymEinheit, u: EinheitUebung, s: Satz) {
+  if (e.ende) return
+  const sek = s.typ === 'aufwaermen' ? Math.min(60, u.pauseSek) : u.pauseSek
+  e.pauseGesamt = sek
+  e.pauseEnde = new Date(Date.now() + sek * 1000).toISOString()
+}
+
+/** Beendet das Halten: Satz abhaken mit der wirklich gehaltenen Zeit, Pause starten. */
+const beendeHalten = (id: string, fertig = true) =>
+  aendere(id, (e) => {
+    const h = e.halten
+    e.halten = undefined
+    if (!h || !fertig) return
+    for (const u of e.uebungen) {
+      const s = u.saetze.find((x) => x.id === h.satzId)
+      if (!s) continue
+      s.wdh = Math.min(h.sek, Math.max(1, Math.round((Date.now() - h.start) / 1000)))
+      s.kg ??= 0
+      s.erledigt = true
+      startePause(e, u, s)
+    }
+  })
+
 const leseZahl = (s: string) => {
   const n = parseFloat(s.replace(',', '.'))
   return Number.isFinite(n) && n >= 0 ? n : undefined
 }
 
 /** Zahlenfeld, das beim Tippen sofort speichert, ohne dass der Cursor springt. */
-function ZahlFeld({ wert, platzhalter, onAendern }: { wert?: number; platzhalter?: string; onAendern: (n?: number) => void }) {
+function ZahlFeld({ wert, platzhalter, label, onAendern }: { wert?: number; platzhalter?: string; label: string; onAendern: (n?: number) => void }) {
   const [text, setText] = useState(zahlText(wert))
   const fokus = useRef(false)
-  // Wert von außen geändert (z. B. "Letztes Mal" übernommen)? Dann anzeigen, aber nicht während man tippt.
+  // Wert von außen geändert (z. B. "Letztes" übernommen)? Dann anzeigen, aber nicht während man tippt.
   useEffect(() => {
     if (!fokus.current) setText(zahlText(wert))
   }, [wert])
@@ -50,6 +81,7 @@ function ZahlFeld({ wert, platzhalter, onAendern }: { wert?: number; platzhalter
       value={text}
       inputMode="decimal"
       placeholder={platzhalter}
+      aria-label={label}
       onFocus={(e) => {
         fokus.current = true
         e.target.select()
@@ -62,25 +94,315 @@ function ZahlFeld({ wert, platzhalter, onAendern }: { wert?: number; platzhalter
         setText(e.target.value)
         onAendern(leseZahl(e.target.value))
       }}
-      className="h-10 w-full rounded-lg bg-mulde text-center font-semibold outline-none placeholder:font-normal placeholder:text-grau"
+      className="h-11 w-full min-w-0 rounded-xl bg-mulde text-center font-semibold outline-none placeholder:font-normal placeholder:text-grau"
     />
   )
 }
 
-/** Laufende Trainingsdauer (aktualisiert sich jede Sekunde). */
-function Dauer({ start }: { start: string }) {
-  const [jetzt, setJetzt] = useState(Date.now())
+/** Feste Kopfleiste: Name, laufende Uhr, Beenden, darunter die Pause oder das Halten. */
+function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: () => void }) {
+  const jetzt = useJetzt()
+  const { id, halten, pauseEnde } = einheit
+  const gepiept = useRef('')
+  const haltRest = halten ? (halten.start + halten.sek * 1000 - jetzt) / 1000 : 0
+  const pauseRest = pauseEnde ? (Date.parse(pauseEnde) - jetzt) / 1000 : 0
+
   useEffect(() => {
-    const t = setInterval(() => setJetzt(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [])
-  const s = Math.max(0, Math.floor((jetzt - Date.parse(start)) / 1000))
-  const h = Math.floor(s / 3600)
+    if (halten && haltRest <= 0) {
+      void beendeHalten(id)
+      if (gepiept.current !== halten.satzId + halten.start) piep()
+      gepiept.current = halten.satzId + halten.start
+    } else if (pauseEnde && pauseRest <= 0) {
+      // Nur piepen, wenn die Pause gerade erst um ist (nicht beim Öffnen Stunden später)
+      if (gepiept.current !== pauseEnde && pauseRest > -5) {
+        piep()
+        vibriere()
+      }
+      gepiept.current = pauseEnde
+      if (pauseRest < -4) void aendere(id, (e) => void (e.pauseEnde = undefined))
+    }
+  }, [halten, haltRest, pauseEnde, pauseRest, id])
+
+  const knopf = 'tippbar relative min-h-11 rounded-xl bg-mulde px-3 text-[14px] font-semibold'
+  const balken = halten
+    ? { farbe: AUSDAUER, rest: haltRest, gesamt: halten.sek, titel: 'Halten' }
+    : pauseEnde
+      ? { farbe: pauseRest > 0 ? MITTEL : GUT, rest: pauseRest, gesamt: einheit.pauseGesamt ?? 120, titel: pauseRest > 0 ? 'Pause' : 'Weiter geht’s' }
+      : null
+
   return (
-    <span className="tabular-nums">
-      {h > 0 ? `${h}:` : ''}
-      {String(Math.floor((s % 3600) / 60)).padStart(h > 0 ? 2 : 1, '0')}:{String(s % 60).padStart(2, '0')}
-    </span>
+    <header className="sticky top-2 z-20 mb-3 overflow-hidden rounded-3xl" style={{ background: 'var(--color-hinweis)', boxShadow: 'var(--schatten-glas)' }}>
+      <div className="flex items-center gap-3 p-4">
+        <Link to="/fitness" className="tippbar -ml-2 flex h-11 w-8 items-center justify-center" aria-label="Zurück zu Fitness">
+          <ChevronLeft size={24} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[19px] font-bold">{einheit.name}</h1>
+          <p className="text-[13px] tabular-nums text-grau">{uhrText(Math.floor((jetzt - Date.parse(einheit.start)) / 1000))}</p>
+        </div>
+        <button onClick={onBeenden} className="tippbar min-h-11 rounded-xl px-4 text-[15px] font-semibold text-black" style={{ background: FARBE }}>
+          Beenden
+        </button>
+      </div>
+      {balken && (
+        <div className="relative flex min-h-14 items-center gap-2 px-4 py-1.5" style={{ background: `color-mix(in srgb, ${balken.farbe} 22%, transparent)` }}>
+          <div className="absolute inset-0 origin-left" style={{ background: `color-mix(in srgb, ${balken.farbe} 30%, transparent)`, transform: `scaleX(${Math.min(1, Math.max(0, 1 - balken.rest / balken.gesamt))})` }} />
+          <span className="relative text-[14px]">{balken.titel}</span>
+          <span role="timer" className="relative flex-1 text-[22px] font-bold tabular-nums">
+            {balken.rest > 0 && uhrText(Math.ceil(balken.rest))}
+          </span>
+          {halten ? (
+            <>
+              <button className={knopf} onClick={() => beendeHalten(id, false)}>
+                Abbrechen
+              </button>
+              <button className={knopf} onClick={() => beendeHalten(id)}>
+                Fertig
+              </button>
+            </>
+          ) : (
+            <>
+              {pauseRest > 0 && (
+                <button
+                  className={knopf}
+                  onClick={() =>
+                    aendere(id, (e) => {
+                      if (!e.pauseEnde) return
+                      e.pauseEnde = new Date(Date.parse(e.pauseEnde) + 15000).toISOString()
+                      e.pauseGesamt = (e.pauseGesamt ?? 120) + 15
+                    })
+                  }
+                >
+                  +15 s
+                </button>
+              )}
+              <button className={knopf} onClick={() => aendere(id, (e) => void (e.pauseEnde = undefined))}>
+                {pauseRest > 0 ? 'Überspringen' : 'OK'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </header>
+  )
+}
+
+function SatzZeile({ einheit, u, s, nr, vorher }: { einheit: GymEinheit; u: EinheitUebung; s: Satz; nr: string; vorher?: Satz }) {
+  const satz = (fn: (s: Satz, u: EinheitUebung, e: GymEinheit) => void) => aendereSatz(einheit.id, u.id, s.id, fn)
+  const countdown = u.messung === 'zeit' && !s.erledigt && !einheit.ende
+  const zielVon = u.ziel?.match(/\d+/)?.[0]
+
+  /** Leere Felder mit "Letztes" bzw. dem Ziel füllen. Ohne Gewicht = Körpergewicht. */
+  const fuelle = (x: Satz) => {
+    x.kg ??= vorher?.kg ?? 0
+    x.wdh ??= vorher?.wdh ?? (Number(zielVon) || undefined)
+  }
+  function abhaken() {
+    erlaubeTon()
+    void satz((x, ux, e) => {
+      x.erledigt = !x.erledigt
+      if (!x.erledigt) {
+        if (x.typ === 'versagen') x.typ = 'normal'
+        return
+      }
+      fuelle(x)
+      startePause(e, ux, x)
+    })
+  }
+  function halte() {
+    erlaubeTon()
+    void satz((x, _u, e) => {
+      e.pauseEnde = undefined
+      x.wdh ??= vorher?.wdh ?? (Number(zielVon) || 30)
+      e.halten = { satzId: x.id, start: Date.now(), sek: Math.max(1, x.wdh) }
+    })
+  }
+
+  return (
+    <WischZeile
+      rechtsText="Versagen"
+      onRechts={() =>
+        satz((x, ux, e) => {
+          if (x.typ === 'versagen') {
+            x.typ = 'normal'
+            return
+          }
+          x.typ = 'versagen'
+          if (x.erledigt) return
+          fuelle(x)
+          x.erledigt = true
+          startePause(e, ux, x)
+        })
+      }
+      onLoeschen={() =>
+        aendereUebung(einheit.id, u.id, (x, e) => {
+          x.saetze = x.saetze.filter((y) => y.id !== s.id)
+          if (e.halten?.satzId === s.id) e.halten = undefined
+        })
+      }
+    >
+      <div className="grid min-h-[52px] grid-cols-[40px_1fr_64px_60px_44px] items-center gap-2 text-center">
+        <button
+          onClick={() => satz((x) => void (x.typ = NAECHSTER_TYP[x.typ]))}
+          aria-label={`Satz ${nr}, ${TYP_NAME[s.typ]}. Antippen ändert die Art.`}
+          className="tippbar h-11 rounded-xl bg-karte2 text-[15px] font-bold"
+          style={{ color: TYP_FARBE[s.typ] }}
+        >
+          {TYP_KUERZEL[s.typ] || nr}
+        </button>
+        {/* Antippen übernimmt die Werte vom letzten Mal */}
+        <button onClick={() => vorher && satz((x) => void Object.assign(x, { kg: vorher.kg, wdh: vorher.wdh }))} className="tippbar h-11 truncate text-[13px] tabular-nums text-grau">
+          {satzText(vorher, u.messung).replace(' kg', '')}
+        </button>
+        <ZahlFeld label="Kilogramm" wert={s.kg} platzhalter={zahlText(vorher?.kg)} onAendern={(kg) => satz((x) => void (x.kg = kg))} />
+        <ZahlFeld
+          label={messungKurz(u.messung)}
+          wert={s.wdh}
+          platzhalter={vorher?.wdh?.toString() ?? zielVon}
+          onAendern={(n) => satz((x) => void (x.wdh = n === undefined ? undefined : Math.round(n)))}
+        />
+        <button
+          onClick={countdown ? halte : abhaken}
+          aria-label={countdown ? 'Countdown starten' : s.erledigt ? 'Satz als offen markieren' : 'Satz abhaken'}
+          className="tippbar flex h-11 w-11 items-center justify-center rounded-xl"
+          style={{ background: s.erledigt ? GUT : countdown ? AUSDAUER : 'var(--color-leer)', color: s.erledigt ? '#000' : countdown ? '#fff' : 'var(--color-grau)' }}
+        >
+          {countdown ? <Play size={18} /> : <Check size={20} strokeWidth={3} />}
+        </button>
+      </div>
+    </WischZeile>
+  )
+}
+
+function UebungKarte({ einheit, u, index, name, alle, onTauschen }: { einheit: GymEinheit; u: EinheitUebung; index: number; name: string; alle: GymEinheit[]; onTauschen: () => void }) {
+  const [menue, setMenue] = useState(false)
+  const id = einheit.id
+  const letzte = letzteEinheitMit(alle, u.uebungId, einheit.start)?.uebung
+  const arbeit = letzte?.saetze.filter(zaehlt) ?? []
+  const warm = letzte?.saetze.filter((s) => s.typ === 'aufwaermen' && s.erledigt) ?? []
+  let nr = 0
+  let warmNr = 0
+
+  const verschiebe = (um: number) =>
+    aendere(id, (e) => {
+      const i = e.uebungen.findIndex((x) => x.id === u.id)
+      if (i >= 0 && e.uebungen[i + um]) e.uebungen.splice(i + um, 0, e.uebungen.splice(i, 1)[0])
+    })
+  const neuerSatz = (typ: 'normal' | 'aufwaermen') =>
+    aendereUebung(id, u.id, (x) => {
+      const gleiche = x.saetze.filter((s) => (s.typ === 'aufwaermen') === (typ === 'aufwaermen'))
+      const vorbild = gleiche[gleiche.length - 1] ?? (typ === 'aufwaermen' ? warm[0] : arbeit[0])
+      const satz: Satz = { id: neueId(), kg: vorbild?.kg, wdh: vorbild?.wdh, typ, erledigt: false }
+      const erster = x.saetze.findIndex((s) => s.typ !== 'aufwaermen')
+      if (typ === 'aufwaermen' && erster >= 0) x.saetze.splice(erster, 0, satz) // Aufwärmsätze stehen vorn
+      else x.saetze.push(satz)
+    })
+  const knopf = 'tippbar min-h-11 rounded-xl bg-karte2 text-[14px] font-semibold disabled:opacity-30'
+
+  return (
+    <Karte>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[17px] font-semibold">{name}</h2>
+          <p className="text-[13px] text-grau">
+            {u.ziel && `Ziel ${u.ziel}${u.messung ? ` ${messungKurz(u.messung)}` : ''} · `}Pause {uhrText(u.pauseSek)}
+          </p>
+          {u.notiz && !menue && <p className="text-[13px] text-grau">{u.notiz}</p>}
+        </div>
+        {zielStand(u) === 'geschafft' && <span className="mt-1 shrink-0 rounded-full bg-[#30d158] px-2.5 py-1 text-[12px] font-semibold text-black">Ziel geschafft</span>}
+        <button onClick={() => setMenue(!menue)} aria-expanded={menue} aria-label={`Optionen für ${name}`} className="tippbar -mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center">
+          <MoreHorizontal size={20} />
+        </button>
+      </div>
+
+      {menue && (
+        <div className="my-2 grid grid-cols-2 gap-2">
+          <button className={knopf} disabled={index === 0} onClick={() => verschiebe(-1)}>
+            Nach oben
+          </button>
+          <button className={knopf} disabled={index === einheit.uebungen.length - 1} onClick={() => verschiebe(1)}>
+            Nach unten
+          </button>
+          <button className={knopf} onClick={() => aendereUebung(id, u.id, (x) => void (x.pauseSek = PAUSEN[(PAUSEN.indexOf(x.pauseSek) + 1) % PAUSEN.length]))}>
+            Pause {uhrText(u.pauseSek)}
+          </button>
+          {!einheit.ende && (
+            <button
+              className={knopf}
+              onClick={() => {
+                setMenue(false)
+                onTauschen()
+              }}
+            >
+              Tauschen
+            </button>
+          )}
+          <button
+            className={`${knopf} text-[#ff453a]`}
+            onClick={() => confirm(`${name} aus dem Training entfernen?`) && aendere(id, (e) => {
+              if (u.saetze.some((s) => s.id === e.halten?.satzId)) e.halten = undefined
+              e.uebungen = e.uebungen.filter((x) => x.id !== u.id)
+            })}
+          >
+            Entfernen
+          </button>
+          <input
+            defaultValue={u.notiz ?? ''}
+            onBlur={(e) => aendereUebung(id, u.id, (x) => void (x.notiz = e.target.value.trim() || undefined))}
+            placeholder="Notiz, z. B. Sitzhöhe 4"
+            className="col-span-2 h-11 rounded-xl bg-mulde px-3 outline-none placeholder:text-grau"
+          />
+        </div>
+      )}
+
+      <div className="mt-1 grid grid-cols-[40px_1fr_64px_60px_44px] gap-2 text-center text-[12px] text-grau">
+        <span>Satz</span>
+        <span>Letztes</span>
+        <span>kg</span>
+        <span>{messungKurz(u.messung)}</span>
+      </div>
+      {u.saetze.map((s) => {
+        const aufwaermen = s.typ === 'aufwaermen'
+        const vorher = aufwaermen ? warm[warmNr++] : arbeit[nr++]
+        return <SatzZeile key={s.id} einheit={einheit} u={u} s={s} nr={aufwaermen ? 'W' : String(nr)} vorher={vorher} />
+      })}
+      <div className="flex justify-between">
+        <button onClick={() => neuerSatz('normal')} className="tippbar min-h-11 pr-4 text-[15px] font-semibold" style={{ color: FARBE }}>
+          + Satz
+        </button>
+        <button onClick={() => neuerSatz('aufwaermen')} className="tippbar min-h-11 pl-4 text-[15px] font-semibold text-gelb">
+          + Aufwärmsatz
+        </button>
+      </div>
+    </Karte>
+  )
+}
+
+function BewertungWahl({ wert, onWahl }: { wert?: GymBewertung; onWahl: (b: GymBewertung) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {([['gut', 'Gut', GUT], ['mittel', 'Nicht so gut', MITTEL]] as const).map(([b, text, farbe]) => (
+        <button key={b} onClick={() => onWahl(b)} aria-pressed={wert === b} className="tippbar min-h-12 rounded-2xl bg-karte2 text-[15px] font-semibold" style={wert === b ? { background: farbe, color: '#000' } : undefined}>
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Bestwerte({ liste, name }: { liste: { uebungId: string; satz: Satz; messung?: Messung }[]; name: (id: string) => string }) {
+  if (!liste.length) return null
+  return (
+    <div>
+      <p className="mb-1 text-[13px] text-grau">Neue Bestwerte</p>
+      {liste.map((b) => (
+        <p key={b.uebungId} className="flex min-h-9 items-center gap-2 text-[15px]">
+          <Trophy size={16} color="var(--color-gelb)" />
+          <span className="min-w-0 flex-1">{name(b.uebungId)}</span>
+          <b className="text-gelb">{satzText(b.satz, b.messung)}</b>
+        </p>
+      ))}
+    </div>
   )
 }
 
@@ -91,262 +413,82 @@ export default function TrainingSeite() {
   const einheit = useLiveQuery(async () => (await db.gymEinheiten.get(id)) ?? null, [id])
   const alle = useLiveQuery(() => db.gymEinheiten.toArray(), []) ?? []
   const uebungen = useLiveQuery(() => db.uebungen.toArray(), []) ?? []
-  const [wahlOffen, setWahlOffen] = useState(false)
+  const [wahl, setWahl] = useState<{ tausche?: string } | null>(null)
+  const [ende, setEnde] = useState<{ dauer: number; bewertung?: GymBewertung } | null>(null)
+  useAkzent(FARBE)
 
   if (einheit === undefined) return null
   if (einheit === null) {
     return (
       <div className="p-6 text-center text-grau">
-        Training nicht gefunden. <Link to="/fitness/gym" className="text-[#ff375f]">Zurück</Link>
+        Training nicht gefunden. <Link to="/fitness" className="text-[#ff375f]">Zurück</Link>
       </div>
     )
   }
 
   const laeuft = !einheit.ende
   const name = (uebungId: string) => uebungen.find((u) => u.id === uebungId)?.name ?? 'Übung'
-
-  // ---- Zusammenfassung & Bestleistungen (Personal Records) ----
-  const prs = einheit.uebungen.flatMap((u) => {
-    const bisher = schwersterSatz(saetzeVon(alle, u.uebungId, einheit.start))
-    const heute = schwersterSatz(u.saetze.filter(zaehlt).map((s) => ({ ...s, datum: einheit.start, einheitId: einheit.id })))
-    if (!heute || (bisher && (heute.kg! < bisher.kg! || (heute.kg === bisher.kg && heute.wdh! <= bisher.wdh!)))) return []
-    return [{ name: name(u.uebungId), satz: heute, erstes: !bisher }]
-  })
-  const dauerMin = einheit.ende ? Math.round((Date.parse(einheit.ende) - Date.parse(einheit.start)) / 60000) : 0
-  const anzahlSaetze = einheit.uebungen.reduce((s, u) => s + u.saetze.filter((x) => x.erledigt).length, 0)
-
-  // ---- Satz-Aktionen ----
-  function satzAendern(uebungIndex: number, satzIndex: number, neu: Partial<Satz>) {
-    aendere(id, (e) => Object.assign(e.uebungen[uebungIndex].saetze[satzIndex], neu))
-  }
-
-  function satzAbhaken(uebungIndex: number, satzIndex: number, vorher?: Satz) {
-    aendere(id, (e) => {
-      const u = e.uebungen[uebungIndex]
-      const s = u.saetze[satzIndex]
-      s.erledigt = !s.erledigt
-      if (s.erledigt) {
-        // Leere Felder mit "Letztes Mal" bzw. dem Ziel füllen (wie bei Gym-Apps üblich)
-        if (s.kg === undefined) s.kg = vorher?.kg
-        if (s.wdh === undefined) s.wdh = vorher?.wdh ?? (parseInt(u.ziel ?? '', 10) || undefined)
-        if (!e.ende) e.pauseEnde = new Date(Date.now() + u.pauseSek * 1000).toISOString() // Pause starten
-      }
-    })
-  }
+  const bestwerte = neueBestwerte(einheit, alle)
+  const saetze = arbeitssaetze(einheit)
+  const kennzahlen = (minuten: number) => (
+    <Kennzahlen
+      werte={[
+        { wert: `${minuten} Min`, label: 'Dauer' },
+        { wert: String(saetze), label: 'Sätze' },
+        { wert: `${zahl(volumen(einheit), 0)} kg`, label: 'Volumen' },
+      ]}
+    />
+  )
+  const offen = einheit.uebungen.reduce((n, u) => n + u.saetze.filter((s) => !s.erledigt).length, 0)
+  const irgendwas = einheit.uebungen.some((u) => u.saetze.some((s) => s.erledigt))
 
   return (
-    <div className="px-4 pb-40 pt-3">
-      {/* Kopf */}
-      <Link to="/fitness/gym" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: FARBE }}>
-        <ChevronLeft size={22} /> Gym
-      </Link>
-      <input
-        defaultValue={einheit.name}
-        onBlur={(e) => aendere(id, (x) => void (x.name = e.target.value.trim() || x.name))}
-        className="mb-1 w-full bg-transparent text-[30px] font-bold outline-none"
-        style={{ fontSize: 30 }}
-      />
-      <p className="mb-4 text-[15px] text-grau">
-        {laeuft ? (
-          <>
-            Läuft seit <Dauer start={einheit.start} />
-          </>
-        ) : (
-          `${new Date(einheit.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · ${dauerMin} Min`
-        )}
-      </p>
-
-      {/* Zusammenfassung nach dem Training */}
-      {!laeuft && (
-        <Karte className="mb-3">
-          <div className="grid grid-cols-3 text-center">
-            <div>
-              <p className="text-[22px] font-bold">{dauerMin}</p>
-              <p className="text-[12px] text-grau">Minuten</p>
+    <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-2">
+      {laeuft ? (
+        <Kopfleiste einheit={einheit} onBeenden={() => setEnde({ dauer: Math.round((Date.now() - Date.parse(einheit.start)) / 60000), bewertung: schlageBewertungVor(einheit) })} />
+      ) : (
+        <>
+          <Link to="/fitness" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: FARBE }}>
+            <ChevronLeft size={22} /> Fitness
+          </Link>
+          <input
+            defaultValue={einheit.name}
+            aria-label="Name"
+            onBlur={(e) => aendere(id, (x) => void (x.name = e.target.value.trim() || x.name))}
+            className="w-full bg-transparent font-bold outline-none"
+            style={{ fontSize: 28 }}
+          />
+          <p className="mb-3 text-[15px] text-grau">{new Date(einheit.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <Karte className="mb-3">
+            <div className="flex flex-col gap-4">
+              {kennzahlen(Math.round((Date.parse(einheit.ende!) - Date.parse(einheit.start)) / 60000))}
+              <BewertungWahl wert={einheit.bewertung} onWahl={(b) => aendere(id, (e) => void (e.bewertung = b))} />
+              <Bestwerte liste={bestwerte} name={name} />
             </div>
-            <div>
-              <p className="text-[22px] font-bold">{anzahlSaetze}</p>
-              <p className="text-[12px] text-grau">Sätze</p>
-            </div>
-            <div>
-              <p className="text-[22px] font-bold">{zahl(volumen(einheit) / 1000)} t</p>
-              <p className="text-[12px] text-grau">Volumen</p>
-            </div>
-          </div>
-          {prs.length > 0 && (
-            <div className="mt-3 space-y-1 border-t border-linie pt-3">
-              {prs.map((p) => (
-                <p key={p.name} className="flex items-center gap-2 text-[14px]">
-                  <Trophy size={16} color="#ffd60a" />
-                  <span className="flex-1">{p.name}</span>
-                  <span className="font-semibold text-[#ffd60a]">
-                    {satzText(p.satz)}
-                    {p.erstes ? ' (erstes Mal)' : ' Bestleistung!'}
-                  </span>
-                </p>
-              ))}
-            </div>
-          )}
-        </Karte>
+          </Karte>
+        </>
       )}
 
-      {/* Übungen */}
       <div className="flex flex-col gap-3">
-        {einheit.uebungen.map((u, ui) => {
-          const letzte = letzteEinheitMit(alle, u.uebungId, einheit.start)
-          const vorherSaetze = letzte?.uebung.saetze.filter(zaehlt) ?? []
-          const bester = schwersterSatz(saetzeVon(alle, u.uebungId, einheit.start))
-          let arbeitsSatzNr = 0
-          return (
-            <Karte key={u.id}>
-              <div className="mb-1 flex items-center gap-1">
-                <h2 className="flex-1 text-[18px] font-bold" style={{ color: FARBE }}>
-                  {name(u.uebungId)}
-                </h2>
-                <button
-                  disabled={ui === 0}
-                  onClick={() => aendere(id, (e) => void e.uebungen.splice(ui - 1, 0, e.uebungen.splice(ui, 1)[0]))}
-                  className="tippbar flex h-9 w-9 items-center justify-center text-grau disabled:opacity-20"
-                  aria-label="Nach oben"
-                >
-                  <ArrowUp size={18} />
-                </button>
-                <button
-                  disabled={ui === einheit.uebungen.length - 1}
-                  onClick={() => aendere(id, (e) => void e.uebungen.splice(ui + 1, 0, e.uebungen.splice(ui, 1)[0]))}
-                  className="tippbar flex h-9 w-9 items-center justify-center text-grau disabled:opacity-20"
-                  aria-label="Nach unten"
-                >
-                  <ArrowDown size={18} />
-                </button>
-                <button
-                  onClick={() => confirm(`${name(u.uebungId)} aus dem Training entfernen?`) && aendere(id, (e) => void e.uebungen.splice(ui, 1))}
-                  className="tippbar flex h-9 w-9 items-center justify-center text-grau"
-                  aria-label="Übung entfernen"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Letzter Satz, schwerster Satz, Ziel, Pause */}
-              <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-grau">
-                <span>
-                  Letzter Satz: <b className="text-text">{satzText(vorherSaetze[vorherSaetze.length - 1] ?? null)}</b>
-                </span>
-                <span>
-                  Schwerster: <b className="text-[#ffd60a]">{satzText(bester)}</b>
-                </span>
-                {u.ziel && <span>Ziel: {u.ziel} Wdh</span>}
-                <button
-                  onClick={() => aendere(id, (e) => void (e.uebungen[ui].pauseSek = PAUSEN[(PAUSEN.indexOf(u.pauseSek) + 1) % PAUSEN.length]))}
-                  className="tippbar rounded-full bg-karte2 px-2 text-text"
-                >
-                  ⏱ {Math.floor(u.pauseSek / 60)}:{String(u.pauseSek % 60).padStart(2, '0')}
-                </button>
-              </div>
-
-              {/* Satz-Tabelle */}
-              <div className="grid grid-cols-[36px_1fr_64px_52px_44px] items-center gap-x-2 gap-y-1.5 text-center">
-                <span className="text-[11px] text-grau">Satz</span>
-                <span className="text-[11px] text-grau">Letztes Mal</span>
-                <span className="text-[11px] text-grau">kg</span>
-                <span className="text-[11px] text-grau">Wdh</span>
-                <span />
-                {u.saetze.map((s, si) => {
-                  if (s.typ !== 'aufwaermen') arbeitsSatzNr++
-                  const vorher = s.typ === 'aufwaermen' ? undefined : vorherSaetze[arbeitsSatzNr - 1]
-                  return (
-                    <div key={s.id} className={`contents ${s.erledigt ? '[&>*]:bg-[#30d158]/15' : ''}`}>
-                      {/* Antippen wechselt den Typ: normal → W (Aufwärmen) → D (Drop) → F (Versagen) */}
-                      <button
-                        onClick={() => satzAendern(ui, si, { typ: TYPEN[(TYPEN.indexOf(s.typ) + 1) % TYPEN.length] })}
-                        className="tippbar h-10 rounded-lg text-[15px] font-bold"
-                        style={{ color: TYP_FARBE[s.typ] }}
-                      >
-                        {TYP_KUERZEL[s.typ] || arbeitsSatzNr}
-                      </button>
-                      {/* "Letztes Mal" antippen = Werte übernehmen */}
-                      <button
-                        onClick={() => vorher && satzAendern(ui, si, { kg: vorher.kg, wdh: vorher.wdh })}
-                        className="tippbar h-10 truncate rounded-lg text-[13px] text-grau"
-                      >
-                        {vorher ? `${vorher.kg === 0 ? 'KG' : zahlText(vorher.kg)} × ${vorher.wdh}` : '–'}
-                      </button>
-                      <ZahlFeld wert={s.kg} platzhalter={zahlText(vorher?.kg)} onAendern={(kg) => satzAendern(ui, si, { kg })} />
-                      <ZahlFeld wert={s.wdh} platzhalter={vorher?.wdh?.toString() ?? u.ziel?.split(/[-–]/)[0]} onAendern={(wdh) => satzAendern(ui, si, { wdh: wdh === undefined ? undefined : Math.round(wdh) })} />
-                      <button
-                        onClick={() => satzAbhaken(ui, si, vorher)}
-                        className="tippbar flex h-10 items-center justify-center rounded-lg text-[18px] font-bold"
-                        style={{ background: s.erledigt ? '#30d158' : 'var(--color-leer)', color: s.erledigt ? '#000' : '#8e8e93' }}
-                        aria-label={s.erledigt ? 'Satz als offen markieren' : 'Satz abhaken'}
-                      >
-                        ✓
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="mt-2 flex gap-2">
-                <button
-                  onClick={() =>
-                    aendere(id, (e) => {
-                      const letzter = e.uebungen[ui].saetze[e.uebungen[ui].saetze.length - 1]
-                      e.uebungen[ui].saetze.push({ id: neueId(), kg: letzter?.kg, wdh: letzter?.wdh, typ: 'normal', erledigt: false })
-                    })
-                  }
-                  className="tippbar min-h-10 flex-1 rounded-xl bg-karte2 text-[15px] font-semibold"
-                >
-                  + Satz
-                </button>
-                <button
-                  disabled={u.saetze.length === 0}
-                  onClick={() => aendere(id, (e) => void e.uebungen[ui].saetze.pop())}
-                  className="tippbar min-h-10 rounded-xl bg-karte2 px-4 text-[15px] text-grau disabled:opacity-30"
-                >
-                  − Satz
-                </button>
-              </div>
-              <input
-                defaultValue={u.notiz ?? ''}
-                onBlur={(e) => aendere(id, (x) => void (x.uebungen[ui].notiz = e.target.value.trim() || undefined))}
-                placeholder="Notiz (z. B. Sitzhöhe 4, enger Griff)"
-                className="mt-2 h-10 w-full rounded-xl bg-mulde px-3 text-[14px] outline-none placeholder:text-grau"
-              />
-            </Karte>
-          )
-        })}
-
-        <button onClick={() => setWahlOffen(true)} className="tippbar min-h-12 rounded-2xl bg-karte text-[16px] font-semibold" style={{ color: FARBE }}>
+        {einheit.uebungen.map((u, i) => (
+          <UebungKarte key={u.id} einheit={einheit} u={u} index={i} name={name(u.uebungId)} alle={alle} onTauschen={() => setWahl({ tausche: u.id })} />
+        ))}
+        <button onClick={() => setWahl({})} className="tippbar min-h-12 rounded-2xl bg-karte text-[16px] font-semibold" style={{ color: FARBE }}>
           + Übung hinzufügen
         </button>
-
         <textarea
           defaultValue={einheit.notiz ?? ''}
           onBlur={(e) => aendere(id, (x) => void (x.notiz = e.target.value.trim() || undefined))}
-          placeholder="Notiz zum Training (Wie lief's? Energie, Schlaf, Schmerzen …)"
+          placeholder="Notiz zum Training"
           rows={2}
-          className="w-full resize-none rounded-2xl bg-karte p-3 text-[15px] outline-none placeholder:text-grau"
+          className="w-full resize-none rounded-2xl bg-karte p-3 outline-none placeholder:text-grau"
         />
-
-        {laeuft ? (
-          <button
-            onClick={async () => {
-              const offen = einheit.uebungen.some((u) => u.saetze.some((s) => !s.erledigt))
-              if (offen && !confirm('Nicht abgehakte Sätze werden verworfen. Training beenden?')) return
-              await beendeTraining(id)
-              document.querySelector('main')?.scrollTo(0, 0)
-            }}
-            className="tippbar min-h-14 rounded-2xl bg-[#30d158] text-[17px] font-semibold text-black"
-          >
-            Training beenden
-          </button>
-        ) : (
+        {!laeuft && (
           <button
             onClick={async () => {
               if (!confirm('Dieses Training endgültig löschen?')) return
               await loescheTraining(id)
-              navigate('/fitness/gym')
+              navigate('/fitness', { replace: true })
             }}
             className="tippbar min-h-12 rounded-2xl bg-karte text-[15px] text-[#ff453a]"
           >
@@ -355,8 +497,46 @@ export default function TrainingSeite() {
         )}
       </div>
 
-      <UebungWahl offen={wahlOffen} onZu={() => setWahlOffen(false)} onWahl={(uebungId) => uebungHinzufuegen(id, uebungId)} />
-      {laeuft && <PausenTimer einheitId={id} pauseEnde={einheit.pauseEnde} />}
+      <UebungWahl offen={!!wahl} onZu={() => setWahl(null)} onWahl={(uebungId) => (wahl?.tausche ? uebungTauschen(id, wahl.tausche, uebungId) : uebungHinzufuegen(id, uebungId))} />
+
+      <Sheet titel="Training beenden" offen={!!ende && laeuft} onZu={() => setEnde(null)}>
+        <div className="flex flex-col gap-4">
+          {kennzahlen(ende?.dauer ?? 0)}
+          {irgendwas ? (
+            <>
+              <div>
+                <p className="mb-2 text-[13px] text-grau">Wie war’s?</p>
+                <BewertungWahl wert={ende?.bewertung} onWahl={(bewertung) => setEnde((e) => e && { ...e, bewertung })} />
+              </div>
+              <Bestwerte liste={bestwerte} name={name} />
+              {offen > 0 && <p className="text-[13px] text-grau">{offen === 1 ? '1 offener Satz fällt weg.' : `${offen} offene Sätze fallen weg.`}</p>}
+              <button
+                onClick={async () => {
+                  merkeTab('verlauf')
+                  await beendeTraining(id, ende?.bewertung)
+                  navigate('/fitness', { replace: true })
+                }}
+                className="tippbar min-h-14 rounded-2xl text-[17px] font-semibold text-black"
+                style={{ background: FARBE }}
+              >
+                Training speichern
+              </button>
+            </>
+          ) : (
+            <p className="text-center text-[15px] text-grau">Noch kein Satz abgehakt.</p>
+          )}
+          <button
+            onClick={async () => {
+              if (irgendwas && !confirm('Training verwerfen? Alle Sätze gehen verloren.')) return
+              await loescheTraining(id)
+              navigate('/fitness', { replace: true })
+            }}
+            className="tippbar min-h-12 rounded-2xl bg-karte2 text-[15px] text-[#ff453a]"
+          >
+            Training verwerfen
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

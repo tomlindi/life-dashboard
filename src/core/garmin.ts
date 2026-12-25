@@ -356,6 +356,7 @@ export async function speichereGarmin(a: GarminAntwort): Promise<GarminErgebnis>
         await db.workouts.update(vorhanden.id, {
           garminId: akt.garminId,
           dauerMin: akt.dauerMin,
+          dauerSek: undefined, // die Dauer der Uhr gilt
           distanzKm: vorhanden.distanzKm ?? akt.distanzKm,
           ...extras,
         })
