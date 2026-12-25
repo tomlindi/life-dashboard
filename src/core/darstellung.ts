@@ -1,7 +1,7 @@
-// Hell / Dunkel / Automatisch (Einstellungen → Darstellung).
-// Gespeichert im localStorage dieses Geräts (wie bei Apple pro Gerät), damit die Farbe schon vor dem
+// Hell / Dunkel / Automatisch (Einstellungen → Darstellung) und die Akzentfarbe des Scheins hinter dem Inhalt.
+// Die Wahl liegt im localStorage dieses Geräts (wie bei Apple pro Gerät), damit die Farbe schon vor dem
 // ersten Bild feststeht und nichts aufblitzt. Die Farben selbst stehen in index.css.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 export type Darstellung = 'hell' | 'dunkel' | 'auto'
 
@@ -22,10 +22,11 @@ export function holeDarstellung(): Darstellung {
 /** Ist gerade wirklich der helle Modus zu sehen? */
 const istHell = (d: Darstellung) => d === 'hell' || (d === 'auto' && !!hellAbfrage?.matches)
 
-/** Setzt data-theme am <html> und die Farbe der Statusleiste. */
+/** Setzt data-theme am <html> ("hell" oder "dunkel", "Automatisch" ist hier schon aufgelöst) und die Farbe der Statusleiste. */
 export function wendeDarstellungAn(d: Darstellung = holeDarstellung()) {
-  document.documentElement.dataset.theme = d
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', istHell(d) ? '#f2f2f7' : '#000000')
+  const hell = istHell(d)
+  document.documentElement.dataset.theme = hell ? 'hell' : 'dunkel'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hell ? '#eef0f6' : '#06070a')
 }
 
 export function setzeDarstellung(d: Darstellung) {
@@ -38,7 +39,7 @@ export function setzeDarstellung(d: Darstellung) {
   zuhoerer.forEach((f) => f())
 }
 
-// "Automatisch": Wechselt das iPhone zwischen hell und dunkel, die Statusleiste mitziehen
+// "Automatisch": Wechselt das iPhone zwischen hell und dunkel, ziehen Farben und Statusleiste mit
 hellAbfrage?.addEventListener('change', () => wendeDarstellungAn())
 
 /** Hook: aktuelle Darstellung, aktualisiert sich beim Umschalten. */
@@ -54,7 +55,17 @@ export function useDarstellung(): [Darstellung, (d: Darstellung) => void] {
 }
 
 /**
- * Akzentfarbe für Text (Überschriften, Links): im Light Mode etwas dunkler, damit helle Farben wie Hellblau
- * oder Gelb auf weißem Grund lesbar bleiben. Im Dark Mode unverändert. Die Stärke steht in index.css (--abdunkeln).
+ * Akzentfarbe für Text (Überschriften, Links): auf dunklem Glas etwas heller, im Light Mode etwas dunkler,
+ * damit sie gut lesbar bleibt. Stärke und Mischfarbe stehen in index.css (--text-misch, --text-anteil).
  */
-export const lesbar = (farbe?: string) => (farbe ? `color-mix(in srgb, ${farbe}, #000 var(--abdunkeln))` : undefined)
+export const lesbar = (farbe?: string) => (farbe ? `color-mix(in srgb, ${farbe}, var(--text-misch) var(--text-anteil))` : undefined)
+
+/** Standardfarbe des Scheins (Blau wie "Heute"). */
+export const AKZENT_STANDARD = '#0a84ff'
+
+/** Hook für Seiten: färbt den Schein hinter dem Inhalt in der Akzentfarbe der Seite (index.css -> --akzent). */
+export function useAkzent(farbe?: string) {
+  useEffect(() => {
+    document.documentElement.style.setProperty('--akzent', farbe ?? AKZENT_STANDARD)
+  }, [farbe])
+}

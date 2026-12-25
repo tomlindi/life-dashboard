@@ -233,6 +233,7 @@ export interface Schlaf {
   datum: string // der Tag, an dem du aufgewacht bist
   stunden: number
   qualitaet?: number // 1 bis 5
+  garminScore?: number // Garmin Sleep Score 0 bis 100 (freiwillig, von Hand eingetragen)
   quelle: Quelle
   demo?: boolean
 }

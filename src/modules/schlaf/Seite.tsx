@@ -14,9 +14,11 @@ import Ring from '../../core/ui/Ring'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Knopf, Label, Leer } from '../../core/ui/Formular'
 import SchlafVerlauf from './Verlauf'
+import IndexVerlauf from './IndexVerlauf'
 import { PhasenKarte, SchlafIndexKarte } from './HealthSchlaf'
 import { useHealthNaechte } from '../../core/healthDaten'
 import HealthSymbol from '../../core/ui/HealthSymbol'
+import { hatParameter } from '../../core/adresse'
 
 const FARBE = '#5e5ce6'
 
@@ -37,20 +39,25 @@ function SchlafFormular({ offen, onZu, vorhanden }: { offen: boolean; onZu: () =
   const [datum, setDatum] = useState(heute())
   const [stunden, setStunden] = useState(8)
   const [qualitaet, setQualitaet] = useState<number | undefined>(3)
+  const [garmin, setGarmin] = useState('') // Garmin Sleep Score als Text (freiwillig)
 
   // Gibt es für den Tag schon einen Eintrag (z. B. aus Health)? Dann seine Werte vorbelegen.
+  const geladen = vorhanden.length > 0 // über "+ Eintrag" öffnet das Formular, bevor die Datenbank geantwortet hat
   useEffect(() => {
     const e = vorhanden.find((s) => s.datum === datum)
     if (offen && e) {
       setStunden(e.stunden)
       setQualitaet(e.qualitaet)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Datumswechsel/Öffnen
-  }, [datum, offen])
+    if (offen) setGarmin(e?.garminScore === undefined ? '' : String(e.garminScore))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Datumswechsel, Öffnen und wenn die Daten da sind
+  }, [datum, offen, geladen])
 
   async function speichern() {
     const alt = vorhanden.find((s) => s.datum === datum)
-    await db.schlaf.put({ datum, stunden, qualitaet, quelle: alt?.quelle ?? 'manuell' })
+    const score = garmin.trim() === '' ? NaN : Number(garmin.replace(',', '.'))
+    const garminScore = Number.isFinite(score) ? Math.min(100, Math.max(0, Math.round(score))) : undefined
+    await db.schlaf.put({ datum, stunden, qualitaet, garminScore, quelle: alt?.quelle ?? 'manuell' })
     onZu()
   }
 
@@ -75,6 +82,9 @@ function SchlafFormular({ offen, onZu, vorhanden }: { offen: boolean; onZu: () =
       <div className="mb-5">
         <Sterne wert={qualitaet} onWahl={setQualitaet} groesse={32} />
       </div>
+      <div className="mb-5">
+        <Eingabe label="Garmin Sleep Score (freiwillig)" type="number" inputMode="numeric" min={0} max={100} placeholder="0 bis 100" value={garmin} onChange={(e) => setGarmin(e.target.value)} />
+      </div>
       <Knopf farbe={FARBE} onClick={speichern}>
         Speichern
       </Knopf>
@@ -85,11 +95,11 @@ function SchlafFormular({ offen, onZu, vorhanden }: { offen: boolean; onZu: () =
 export default function SchlafSeite() {
   const schlaf = useLiveQuery(() => db.schlaf.orderBy('datum').reverse().toArray(), []) ?? []
   const [ziel, setZiel] = useEinstellung<number>('schlafZiel', 8)
-  const [formularOffen, setFormularOffen] = useState(false)
+  const [formularOffen, setFormularOffen] = useState(() => hatParameter('neu')) // "?neu=1" öffnet das Formular direkt
 
   const letzteNacht = schlaf.find((s) => s.datum === heute()) ?? schlaf.find((s) => s.datum === tagPlus(heute(), -1))
   // Nächte aus den Health-Schlafphasen (für Schlafindex und Phasen-Balken)
-  const healthNaechte = useHealthNaechte(60)
+  const healthNaechte = useHealthNaechte(365)
   const healthLetzte = letzteNacht ? healthNaechte.find((n) => n.datum === letzteNacht.datum) : undefined
   const nach = new Map(schlaf.map((s) => [s.datum, s]))
 
@@ -134,6 +144,7 @@ export default function SchlafSeite() {
       {/* Nur mit Daten aus Apple Health (dort gibt es Einschlafzeit und Phasen) */}
       {healthLetzte && <SchlafIndexKarte nacht={healthLetzte} alle={healthNaechte} ziel={ziel} />}
       {healthNaechte.length > 0 && <PhasenKarte naechte={healthNaechte} />}
+      <IndexVerlauf naechte={healthNaechte} schlaf={schlaf} ziel={ziel} />
 
       <button onClick={() => setFormularOffen(true)} className="tippbar flex h-14 items-center justify-center gap-2 rounded-2xl text-[17px] font-semibold" style={{ background: FARBE }}>
         <Plus size={22} /> Schlaf eintragen
@@ -146,7 +157,7 @@ export default function SchlafSeite() {
               <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
               <Tooltip
                 cursor={false}
-                contentStyle={{ background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+                itemStyle={{ color: 'var(--color-text)' }} contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
                 formatter={(v) => [stundenText(Number(v)), 'Schlaf']}
                 labelFormatter={() => ''}
               />

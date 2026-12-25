@@ -3,7 +3,7 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { kurzerWochentag, letzteTage } from '../../core/datum'
 import { stundenText } from '../../core/format'
-import { SCHLAF_PHASEN, indexFarbe, schlafIndex, type Nacht } from '../../core/health'
+import { SCHLAF_PHASEN, groessterVerlust, indexFarbe, schlafIndex, type Nacht } from '../../core/health'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
 import HealthSymbol from '../../core/ui/HealthSymbol'
@@ -15,6 +15,7 @@ const FARBE = '#5e5ce6'
 export function SchlafIndexKarte({ nacht, alle, ziel }: { nacht: Nacht; alle: Nacht[]; ziel: number }) {
   const index = schlafIndex(nacht, ziel, alle) // "alle": die Nächte davor zählen für die Regelmäßigkeit
   const farbe = indexFarbe(index.wert)
+  const leck = groessterVerlust(index)
   return (
     <Karte titel="Schlafindex" akzent={FARBE} rechts={<HealthSymbol />}>
       <div className="flex items-center gap-5">
@@ -33,7 +34,10 @@ export function SchlafIndexKarte({ nacht, alle, ziel }: { nacht: Nacht; alle: Na
           ))}
         </ul>
       </div>
-      <p className="mt-3 text-[12px] leading-snug text-grau">
+      <p className="mt-3 text-[14px] leading-snug">
+        {leck ? `Am meisten Punkte gekostet: ${leck.name} (−${leck.verlust}). ${leck.tipp}` : 'Rundum starke Nacht, weiter so.'}
+      </p>
+      <p className="mt-2 text-[12px] leading-snug text-grau">
         {nacht.hatPhasen
           ? 'Eigener Index, nicht Apples Schlafwert: Dauer im Verhältnis zu deinem Ziel (40), Anteil Tief- und REM-Schlaf (25), Wachzeit (15) und wie regelmäßig du einschläfst (20).'
           : 'Eigener Index, nicht Apples Schlafwert. Ohne Schlafphasen (z. B. ohne Apple Watch) zählen nur Dauer im Verhältnis zu deinem Ziel (60) und Regelmäßigkeit der Einschlafzeit (40).'}
@@ -64,7 +68,7 @@ export function PhasenKarte({ naechte }: { naechte: Nacht[] }) {
             <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
             <Tooltip
               cursor={false}
-              contentStyle={{ background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+              contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
               formatter={(v, name) => [stundenText(Math.round(Number(v) * 60) / 60), SCHLAF_PHASEN.find((p) => p.key === name)?.name ?? String(name)]}
               labelFormatter={() => ''}
             />

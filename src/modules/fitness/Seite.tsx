@@ -7,6 +7,7 @@ import { db } from '../../core/db'
 import { tagPlus, tagVon, heute, uhrzeit, wochenStart } from '../../core/datum'
 import { relativ, zahl } from '../../core/format'
 import { useWochenziel } from '../../core/einstellungen'
+import { hatParameter } from '../../core/adresse'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
@@ -23,7 +24,7 @@ const FARBE = '#ff375f'
 const IMMER = ['Gym', 'Laufen', 'Handball']
 
 export default function FitnessSeite() {
-  const [formularOffen, setFormularOffen] = useState(false)
+  const [formularOffen, setFormularOffen] = useState(() => hatParameter('neu')) // "+ Eintrag" auf Heute öffnet das Formular direkt
   const [ziel, setZiel] = useWochenziel()
   const rohWorkouts = useLiveQuery(() => db.workouts.orderBy('start').reverse().toArray(), [])
   const workouts = rohWorkouts ? ohneDoppelte(rohWorkouts) : []

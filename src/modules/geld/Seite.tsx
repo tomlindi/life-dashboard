@@ -5,6 +5,7 @@ import { Minus, Plus } from 'lucide-react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { db, type Buchung } from '../../core/db'
 import { heute } from '../../core/datum'
+import { hatParameter } from '../../core/adresse'
 import { euro, kurzDatum } from '../../core/format'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
@@ -29,7 +30,7 @@ const summe = (liste: Buchung[]) => liste.reduce((s, b) => s + b.betrag, 0)
 export default function GeldSeite() {
   const buchungen = useLiveQuery(() => db.buchungen.orderBy('datum').reverse().toArray(), []) ?? []
   const sparziele = useLiveQuery(() => db.sparziele.toArray(), []) ?? []
-  const [formular, setFormular] = useState<'einnahme' | 'ausgabe' | null>(null)
+  const [formular, setFormular] = useState<'einnahme' | 'ausgabe' | null>(() => (hatParameter('neu') ? 'ausgabe' : null)) // "+ Eintrag" auf Heute
   const [sparzielOffen, setSparzielOffen] = useState(false)
 
   const einnahmen = buchungen.filter((b) => b.art === 'einnahme')
@@ -81,7 +82,7 @@ export default function GeldSeite() {
               <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={false}
-                contentStyle={{ background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+                contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
                 formatter={(v) => [euro(Number(v)), 'Ausgaben']}
                 labelFormatter={() => ''}
               />

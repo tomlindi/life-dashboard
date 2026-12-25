@@ -1,6 +1,6 @@
-// Bereich "Körper": Gewicht, Körperfettanteil (KFA) und Größe mit Verlauf, dazu der BMI.
+// Bereich "Körper": Gewicht, Körperfettanteil (KFA), Größe, Ruhepuls und Puls mit Verlauf, dazu der BMI.
 // Gewicht kommt aus Apple Health oder deiner eigenen Eingabe (dieselbe Tabelle wie bei Fitness),
-// KFA und Größe kommen nur aus Apple Health (über Life Sync).
+// KFA, Größe und Puls kommen nur aus Apple Health (über Life Sync).
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -16,7 +16,7 @@ import { GewichtKarte } from '../fitness/Diagramme'
 
 const FARBE = '#40c8e0'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
-const tooltipStil = { background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
+const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
 
 /** BMI = Gewicht (kg) ÷ Größe (m)². Einordnung nach WHO für Erwachsene. */
 function bmiEinordnung(bmi: number) {
@@ -99,6 +99,8 @@ export default function KoerperSeite() {
   const gewicht = useLiveQuery(() => db.gewicht.orderBy('datum').last(), [])
   const kfa = useHealthVerlauf('kfa')
   const groesse = useHealthVerlauf('groesse')
+  const ruhepuls = useHealthVerlauf('ruhepuls')
+  const puls = useHealthVerlauf('puls')
   const cm = groesse.at(-1)?.wert
   const bmi = gewicht && cm ? gewicht.kg / (cm / 100) ** 2 : undefined
   const einordnung = bmi ? bmiEinordnung(bmi) : undefined
@@ -119,6 +121,8 @@ export default function KoerperSeite() {
               </p>
             )}
           </div>
+          <Wert titel="Ruhepuls" wert={ruhepuls.at(-1)?.wert} einheit="bpm" health />
+          <Wert titel="Ø Puls am Tag" wert={puls.at(-1)?.wert} einheit="bpm" health />
         </div>
         <p className="mt-3 text-[12px] leading-snug text-grau">
           {bmi
@@ -128,6 +132,8 @@ export default function KoerperSeite() {
       </Karte>
 
       <GewichtKarte />
+      <VerlaufKarte titel="Ruhepuls" einheit="bpm" werte={ruhepuls} farbe="#FF375F" />
+      <VerlaufKarte titel="Ø Puls am Tag" einheit="bpm" werte={puls} farbe="#FF6482" />
       <VerlaufKarte titel="Körperfettanteil" einheit="%" werte={kfa} farbe="#FF9F0A" />
       <VerlaufKarte titel="Größe" einheit="cm" werte={groesse} farbe={FARBE} />
     </Seite>

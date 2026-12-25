@@ -19,7 +19,7 @@ export default function FokusBanner() {
         : `${PHASEN_NAME[lauf.phase]} · ${uhrText(Math.max(0, restMs(lauf, jetzt)))} übrig${laeuft(lauf) ? '' : ' (angehalten)'}`
 
   return (
-    <Link to="/fokus" className="tippbar flex min-h-12 items-center gap-3 rounded-2xl px-4" style={{ background: FARBE + '26' }}>
+    <Link to="/fokus" className="col-span-12 tippbar flex min-h-12 items-center gap-3 rounded-2xl px-4" style={{ background: FARBE + '26' }}>
       <Timer size={20} color={FARBE} />
       <span className="flex-1 text-[15px] font-medium tabular-nums">{text}</span>
       <ChevronRight size={18} className="text-grau" />

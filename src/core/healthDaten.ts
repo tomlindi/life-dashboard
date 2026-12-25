@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type HealthWert } from './db'
 import { heute, tagPlus } from './datum'
-import { TAGESSUMMEN, naechte, type HealthArt, type Nacht } from './health'
+import { TAGESMITTEL, TAGESSUMMEN, naechte, type HealthArt, type Nacht } from './health'
 
 /** So viele ml zählt ein Glas beim Wasser-Zähler. */
 export const GLAS_ML = 250
@@ -13,14 +13,19 @@ export const ladeHealth = (art: HealthArt, von: string, bis: string) => db.healt
 
 /**
  * Tageswerte einer Art: Tag -> Zahl.
- * Schritte, Wasser, Kalorien … werden pro Tag addiert; Gewicht, KFA, Größe: der letzte Wert des Tages.
+ * Schritte, Wasser, Kalorien … werden pro Tag addiert; Puls: Durchschnitt des Tages (gerundet);
+ * Gewicht, KFA, Größe, Ruhepuls: der letzte Wert des Tages.
  */
 export function tageswerte(werte: HealthWert[], art: HealthArt): Map<string, number> {
   const ergebnis = new Map<string, number>()
+  const anzahl = new Map<string, number>() // Messungen pro Tag, für den Durchschnitt
   const sortiert = werte.filter((w) => w.art === art && w.wert !== undefined).sort((a, b) => a.start.localeCompare(b.start))
   for (const w of sortiert) {
-    ergebnis.set(w.tag, TAGESSUMMEN.includes(art) ? (ergebnis.get(w.tag) ?? 0) + w.wert! : w.wert!)
+    const addieren = TAGESSUMMEN.includes(art) || TAGESMITTEL.includes(art)
+    ergebnis.set(w.tag, addieren ? (ergebnis.get(w.tag) ?? 0) + w.wert! : w.wert!)
+    anzahl.set(w.tag, (anzahl.get(w.tag) ?? 0) + 1)
   }
+  if (TAGESMITTEL.includes(art)) for (const [tag, summe] of ergebnis) ergebnis.set(tag, Math.round(summe / anzahl.get(tag)!))
   return ergebnis
 }
 

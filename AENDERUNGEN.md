@@ -8,6 +8,18 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.11.0 – 25.12.2026
+
+**Neues Aussehen „Dark Glass“.** Karten aus Glas über einem farbigen Schein, am Handy eine schwebende Leiste unten, am PC eine Seitenleiste links. Heute ist ein Raster mit vier Kacheln (Schritte, Schlaf, Wasser, Fokus), Schritte-Diagramm und Wochenraster für Gewohnheiten, in dem du vergangene Tage nachträgst.
+
+**Suche und „+ Eintrag“.** Die Suche auf Heute (am PC Strg/⌘ K) findet Seiten, Termine, Erinnerungen, Notizen, Projekte, Fächer, Klausuren, Freunde und Hobbys. „+“ legt Aufgaben, Termine, Notizen, Workouts, Ausgaben, Schlaf und Wasser an.
+
+**Puls.** Puls und Ruhepuls aus Apple Health (z. B. von der Garmin-Uhr) stehen auf Heute und mit Verlauf unter Körper. Dafür „Life Sync“ ergänzen: docs/KURZBEFEHL.md, Block G.
+
+**Schlafindex.** Neuer Verlauf und ein Tipp, was am meisten Punkte gekostet hat. Den Garmin Sleep Score kannst du bei „Schlaf eintragen“ dazuschreiben, er erscheint als zweite Linie.
+
+**Erholung auf Heute.** Eigener Richtwert von 0 bis 100 aus Schlaf (50), Ruhepuls gegenüber deinem Schnitt (30) und Training der letzten zwei Tage (20). Fehlende Teile werden ausgelassen.
+
 ## 1.10.0 – 11.11.2026
 
 **Neuer Bereich Knie.** Reha nach der Kreuzband-OP: oben Tag und Woche seit der OP (Datum änderbar) mit Ring für die Übungen von heute und einer Serie, wie viele Tage in Folge alle Übungen erledigt waren. Bei „Heute“ hakst du die Physio-Übungen ab und trägst Schmerz (0–10), Schwellung, Beugung und Streckdefizit in Grad und eine Notiz ein. Mit ‹ › gehst du zu früheren Tagen. „Verlauf“ zeigt Beugung, Streckdefizit oder Schmerz über die Tage nach der OP. „Meilensteine“ sind die Schritte zurück zum Handball (Vorlage per Knopf, eigene dazu), abgehakt wird mit Datum. Übungen legst du unter „Übungen vom Physio“ an und schaltest sie ein oder aus. Die App plant selbst kein Training.

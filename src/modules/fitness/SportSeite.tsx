@@ -243,7 +243,7 @@ export default function SportSeite() {
                 <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={1} />
                 <Tooltip
                   cursor={false}
-                  contentStyle={{ background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+                  itemStyle={{ color: 'var(--color-text)' }} contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
                   formatter={(v) => [sp.distanz ? `${zahl(Number(v))} km` : `${v} Min`, 'Woche']}
                   labelFormatter={() => ''}
                 />

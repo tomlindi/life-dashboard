@@ -149,6 +149,8 @@ Alle Health-Werte haben **dasselbe Format**. Du baust den Text also nur einmal u
 | `alkohol` | Alkoholische Getränke | Gruppieren nach Tag |
 | `kalorien` | Nahrungsenergie | Gruppieren nach Tag; kcal |
 | `protein`, `kohlenhydrate`, `fett` | Protein, Kohlenhydrate, Fett gesamt | Gruppieren nach Tag; g |
+| `ruhepuls` | Ruheherzfrequenz | ein Wert pro Tag |
+| `puls` | Herzfrequenz | **Gruppieren nach: Tag**, sonst kommen sehr viele Einzelwerte. Die App zeigt den Durchschnitt pro Tag |
 
 So reagiert die App:
 - `wert` darf Einheit und Komma enthalten (`"72,4 kg"`, `"1,5 l"`). Die Zahl wird herausgelesen.
@@ -170,7 +172,7 @@ Diese Zeilen kannst du einfach mit allen anderen Zeilen (Termine mit `"typ":"ter
 2. Aktion **„In Zwischenablage kopieren“**
 3. Optional: Aktion **„Mitteilung anzeigen“**: „Daten kopiert – jetzt Life öffnen und importieren“
 
-**Erster Start:** iOS fragt einmal, ob der Kurzbefehl auf Health, Kalender und Erinnerungen zugreifen darf. Erlaube alles (bei Health: die Kategorien Schritte, Workouts, Schlaf, Gewicht).
+**Erster Start:** iOS fragt einmal, ob der Kurzbefehl auf Health, Kalender und Erinnerungen zugreifen darf. Erlaube alles (bei Health: die Kategorien Schritte, Workouts, Schlaf, Gewicht, Herzfrequenz, Ruheherzfrequenz).
 
 **Testen:** Füge vor „In Zwischenablage kopieren“ kurz eine **„Schnellansicht“** ein. Dann siehst du den Text. Kopiere ihn notfalls und füge ihn in der App unter **Mehr → Daten importieren → Text einfügen** ein. Dort bekommst du eine verständliche Fehlermeldung, falls etwas nicht stimmt.
 

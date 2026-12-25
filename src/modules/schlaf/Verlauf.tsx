@@ -11,7 +11,7 @@ import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeit
 
 const FARBE = '#5e5ce6'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
-const tooltipStil = { background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
+const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
 
 /** Anzahl Tage von einem Tag bis zu einem anderen ("JJJJ-MM-TT"). */
 const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(bis + 'T12:00:00') - Date.parse(von + 'T12:00:00')) / 86400000)

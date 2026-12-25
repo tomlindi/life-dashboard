@@ -4,15 +4,17 @@
 import { useEinstellung } from '../../core/einstellungen'
 
 export const HEUTE_KARTEN = [
-  { id: 'timer', name: 'Laufende Timer', info: 'Fokus und Hobby, nur wenn einer läuft' },
-  { id: 'widgets', name: 'Kalender & Erinnerungen' },
-  { id: 'health', name: 'Schritte, Schlaf, Wasser' },
-  { id: 'klausur', name: 'Nächste Klausur', info: 'mit Lernzeit aus dem Fokus-Timer' },
-  { id: 'knie', name: 'Knie-Reha', info: 'Tag nach der OP und Übungen von heute' },
+  { id: 'timer', name: 'Laufende Timer', info: 'Hobby-Timer (und Fokus, wenn die Kacheln aus sind)' },
+  { id: 'health', name: 'Schritte, Schlaf, Wasser, Fokus', info: 'vier Kacheln mit Ringen' },
+  { id: 'erholung', name: 'Erholung', info: 'aus Schlaf, Ruhepuls und Training' },
+  { id: 'aktivitaet', name: 'Aktivität', info: 'Schritte pro Tag als Balken (Woche, 1M, 3M, 1J)' },
+  { id: 'widgets', name: 'Heute im Kalender' },
   { id: 'aufgaben', name: 'Aufgaben heute' },
+  { id: 'klausur', name: 'Nächste Klausur', info: 'mit Lernzeit, Schnitt und Abi-Prognose' },
+  { id: 'habits', name: 'Gewohnheiten', info: 'Wochenraster zum Abhaken' },
+  { id: 'knie', name: 'Knie-Reha', info: 'Tag nach der OP und Übungen von heute' },
+  { id: 'puls', name: 'Puls', info: 'Ruhepuls aus Apple Health, z. B. von der Garmin-Uhr' },
   { id: 'hinweise', name: 'Hinweise', info: 'Geburtstage und Backup-Erinnerung' },
-  { id: 'aktivitaet', name: 'Aktivität' },
-  { id: 'habits', name: 'Gewohnheiten' },
   { id: 'schnell', name: 'Schnell-Eintrag' },
   { id: 'rueckblick', name: 'Wochenrückblick' },
   { id: 'bereiche', name: 'Bereiche' },
@@ -26,8 +28,24 @@ export interface KartenWahl {
 
 const STANDARD: KartenWahl[] = HEUTE_KARTEN.map((k) => ({ id: k.id, an: true }))
 
+/** Die Standard-Reihenfolge bis Version 1.10. Wer sie nie verändert hat, bekommt automatisch die neue. */
+const ALTE_REIHENFOLGE = ['timer', 'widgets', 'health', 'klausur', 'knie', 'aufgaben', 'hinweise', 'aktivitaet', 'habits', 'schnell', 'rueckblick', 'bereiche']
+
+/**
+ * Breite einer Karte im 12-spaltigen Raster von Heute:
+ * Handy eine Spalte, Tablet (ab 768 px) zwei, PC (ab 1280 px) drei. Die kleinen Kacheln: 2 / 2 / 4 nebeneinander.
+ */
+export const SPANNE = {
+  voll: 'col-span-12',
+  breit: 'col-span-12 xl:col-span-8',
+  halb: 'col-span-12 md:col-span-6 xl:col-span-4',
+  kachel: 'col-span-6 xl:col-span-3',
+} as const
+
 /** Gespeicherte Wahl bereinigen: unbekannte IDs weg, fehlende Karten eingeschaltet hinten dran. */
 export function vervollstaendige(gespeichert: KartenWahl[]): KartenWahl[] {
+  const unveraendert = gespeichert.every((k) => k.an) && gespeichert.map((k) => k.id).join() === ALTE_REIHENFOLGE.join()
+  if (unveraendert) return STANDARD
   const bekannt = gespeichert.filter((k) => HEUTE_KARTEN.some((h) => h.id === k.id))
   return [...bekannt, ...STANDARD.filter((s) => !bekannt.some((k) => k.id === s.id))]
 }

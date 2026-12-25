@@ -5,6 +5,7 @@ import { letzteTage, tagVon } from '../../core/datum'
 import { mittel, zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import { ohneDoppelte } from '../fitness/workouts'
+import { SPANNE } from './karten'
 
 const fmt = (n: number | null, stellen = 1) => (n === null ? '–' : zahl(n, stellen))
 
@@ -71,7 +72,7 @@ export default function Wochenrueckblick() {
   if (wasserV) erkenntnisse.push(`💧 Mit 6+ Gläsern Wasser: Stimmung ${fmt(wasserV.mA)}, mit weniger: ${fmt(wasserV.mB)}.`)
 
   return (
-    <Karte titel="Wochenrückblick" akzent="#bf5af2">
+    <Karte className={SPANNE.halb} titel="Wochenrückblick" akzent="#bf5af2">
       <div className="grid grid-cols-2 gap-2">
         {kennzahlen.map((k) => (
           <div key={k.label} className="rounded-2xl bg-karte2 p-3">

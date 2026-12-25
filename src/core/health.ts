@@ -12,7 +12,7 @@ const MINUTE = 60_000
 
 // ---------- Arten ----------
 
-export type HealthArt = 'schritte' | 'schlaf' | 'gewicht' | 'groesse' | 'kfa' | 'wasser' | 'alkohol' | 'kalorien' | 'protein' | 'kohlenhydrate' | 'fett'
+export type HealthArt = 'schritte' | 'schlaf' | 'gewicht' | 'groesse' | 'kfa' | 'wasser' | 'alkohol' | 'kalorien' | 'protein' | 'kohlenhydrate' | 'fett' | 'puls' | 'ruhepuls'
 
 /** Erkennt die Art, auch mit anderer Schreibweise oder auf Englisch. Unbekannt -> null. */
 export function healthArt(roh: unknown): HealthArt | null {
@@ -34,10 +34,15 @@ export function healthArt(roh: unknown): HealthArt | null {
   if (/^(protein|eiweiss)$/.test(s)) return 'protein'
   if (/^(kohlenhydrate|carbs|carbohydrates)$/.test(s)) return 'kohlenhydrate'
   if (/^(fett|fat|total ?fat)$/.test(s)) return 'fett'
+  if (/^(puls|herzfrequenz|heart ?rate)$/.test(s)) return 'puls'
+  if (/^(ruhepuls|ruheherzfrequenz|resting ?heart ?rate)$/.test(s)) return 'ruhepuls'
   return null
 }
 
-/** Arten, die pro Tag addiert werden (alle anderen: der letzte Messwert des Tages zählt). */
+/** Arten, bei denen der Durchschnitt des Tages zählt (viele Messungen pro Tag). */
+export const TAGESMITTEL: HealthArt[] = ['puls']
+
+/** Arten, die pro Tag addiert werden (alle übrigen: der letzte Messwert des Tages zählt). */
 export const TAGESSUMMEN: HealthArt[] = ['schritte', 'wasser', 'alkohol', 'kalorien', 'protein', 'kohlenhydrate', 'fett']
 
 /** Anzeige-Namen, z. B. für die Import-Meldung. */
@@ -53,6 +58,8 @@ export const ART_NAMEN: Record<HealthArt, string> = {
   protein: 'Protein',
   kohlenhydrate: 'Kohlenhydrate',
   fett: 'Fett',
+  puls: 'Puls',
+  ruhepuls: 'Ruhepuls',
 }
 
 // ---------- Zahlen lesen ----------
@@ -84,7 +91,7 @@ export function leseZahl(x: unknown): number {
 
 /**
  * Rechnet in die Standardeinheit der App um:
- * Gewicht kg · Größe cm · KFA % · Wasser ml · Kalorien kcal · Makros g · Schritte/Alkohol Anzahl.
+ * Gewicht kg · Größe cm · KFA % · Wasser ml · Kalorien kcal · Makros g · Puls pro Minute · Schritte/Alkohol Anzahl.
  * `einheit` ist das Feld "einheit" plus der Text aus "wert" (z. B. "72,4 kg").
  */
 export function inStandardEinheit(art: HealthArt, zahl: number, einheit: string): number {
@@ -112,6 +119,9 @@ export function inStandardEinheit(art: HealthArt, zahl: number, einheit: string)
     case 'kohlenhydrate':
     case 'fett':
       return /\bmg\b/.test(e) ? zahl / 1000 : zahl
+    case 'puls':
+    case 'ruhepuls':
+      return /\/\s*s\b/.test(e) ? zahl * 60 : zahl // Schläge pro Sekunde -> pro Minute
     default:
       return zahl
   }
@@ -271,3 +281,22 @@ export function schlafIndex(nacht: Nacht, zielStunden: number, vorher: Nacht[]):
 
 /** Farbe für einen Schlafindex: grün ab 80, gelb ab 60, sonst orange. */
 export const indexFarbe = (wert: number) => (wert >= 80 ? '#30D158' : wert >= 60 ? '#FFD60A' : '#FF9F0A')
+
+/** Tipps je Teil des Schlafindex: kurz, konkret, ohne medizinische Aussagen. */
+const SCHLAF_TIPPS: Record<string, string> = {
+  Dauer: 'Früher ins Bett zu gehen bringt hier am meisten.',
+  'Tief + REM': 'Gleichmäßige Zeiten und abends weniger Bildschirm und Koffein können helfen.',
+  Wachzeit: 'Ein kühles, dunkles Zimmer und kein Handy im Bett können helfen.',
+  Regelmäßigkeit: 'Versuch, jeden Tag ungefähr zur gleichen Zeit einzuschlafen.',
+}
+
+/** Der Teil des Schlafindex mit dem größten Punktverlust (null, wenn nichts mehr als 3 Punkte verliert). */
+export function groessterVerlust(index: SchlafIndex): { name: string; verlust: number; tipp: string } | null {
+  let beste: { name: string; verlust: number } | null = null
+  for (const t of index.teile) {
+    const verlust = t.max - t.punkte
+    if (verlust > (beste?.verlust ?? 0)) beste = { name: t.name, verlust }
+  }
+  if (!beste || beste.verlust < 3) return null
+  return { ...beste, tipp: SCHLAF_TIPPS[beste.name] ?? '' }
+}

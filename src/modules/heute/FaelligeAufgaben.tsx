@@ -1,69 +1,120 @@
-// Karte "Aufgaben heute" auf der Startseite: alles, was heute fällig oder schon überfällig ist.
-// Überfällige rot, in Erinnerungen markierte mit Fähnchen. Darunter klein die übrigen offenen Aufgaben.
-// Abhaken geht direkt hier (wird beim nächsten "Mit Apple abgleichen" an Erinnerungen geschickt).
+// Karte "Aufgaben heute" auf der Startseite: alles, was heute fällig oder schon überfällig ist (überfällige rot,
+// Fähnchen wie in Erinnerungen). Abhaken geht direkt hier (wird beim nächsten "Mit Apple abgleichen" an Erinnerungen
+// geschickt); Abgehaktes bleibt durchgestrichen stehen, bis du die Seite verlässt. "+ Neu" legt eine Aufgabe für heute an.
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Flag } from 'lucide-react'
-import { db } from '../../core/db'
+import { Check, Flag } from 'lucide-react'
+import { db, type Aufgabe } from '../../core/db'
 import { heute } from '../../core/datum'
 import { relativ } from '../../core/format'
-import { schalteErinnerung } from '../../core/apple'
-import Karte from '../../core/ui/Karte'
-import { Haken } from '../../core/ui/Formular'
+import { schalteErinnerung, speichereErinnerung } from '../../core/apple'
+import { lesbar } from '../../core/darstellung'
 import { ROT } from '../kalender/farben'
+import { SPANNE } from './karten'
 
 const BLAU = '#0a84ff'
 const ORANGE = '#ff9f0a' // Fähnchen-Farbe wie in Apples Erinnerungen
 
 export default function FaelligeAufgaben() {
-  const offen = useLiveQuery(() => db.aufgaben.filter((a) => !a.erledigt).toArray(), []) ?? []
+  const alle = useLiveQuery(() => db.aufgaben.toArray(), []) ?? []
   const h = heute()
-  // Überfällige zuerst (älteste oben), dann heutige; innerhalb eines Tages markierte und wichtige zuerst
-  const faellig = offen
-    .filter((a) => a.faellig && a.faellig <= h)
-    .sort((a, b) => a.faellig!.localeCompare(b.faellig!) || Number(!!b.markiert) - Number(!!a.markiert) || (b.prioritaet ?? 0) - (a.prioritaet ?? 0))
-  const uebrige = offen.length - faellig.length
+  const [gerade, setGerade] = useState<string[]>([]) // hier gerade abgehakt: bleiben durchgestrichen sichtbar
+  const [neuOffen, setNeuOffen] = useState(false)
+
+  // Fällige (offen, heute oder früher) plus die gerade abgehakten. Überfällige zuerst, dann markierte und wichtige.
+  const zeilen = alle
+    .filter((a) => (!a.erledigt && !!a.faellig && a.faellig <= h) || gerade.includes(a.id))
+    .sort((a, b) => (a.faellig ?? h).localeCompare(b.faellig ?? h) || Number(!!b.markiert) - Number(!!a.markiert) || (b.prioritaet ?? 0) - (a.prioritaet ?? 0))
+  const uebrige = alle.filter((a) => !a.erledigt).length - zeilen.filter((a) => !a.erledigt).length
+
+  async function abhaken(a: Aufgabe) {
+    if (!a.erledigt) setGerade((g) => [...g, a.id])
+    await schalteErinnerung(a)
+  }
+  async function neu(titel: string) {
+    setNeuOffen(false)
+    if (titel.trim()) await speichereErinnerung({ titel: titel.trim(), faellig: h })
+  }
+
+  const kreis = <span className="h-[26px] w-[26px] rounded-full border-2 border-grau" />
 
   return (
-    <Karte
-      titel="Aufgaben heute"
-      akzent={BLAU}
-      rechts={
-        <Link to="/erinnerungen" className="tippbar flex items-center text-[13px] text-grau">
-          Alle <ChevronRight size={16} />
-        </Link>
-      }
-    >
-      {faellig.length === 0 ? (
-        <p className="text-[14px] text-grau">Heute ist nichts fällig. 🎉</p>
+    <section className={`${SPANNE.halb} rounded-3xl bg-karte px-2 pb-2 pt-3.5 md:pr-[18px]`}>
+      <div className="mb-1 flex items-center justify-between pl-3">
+        <h2 className="text-[15px] font-semibold" style={{ color: lesbar(BLAU) }}>
+          Aufgaben heute
+        </h2>
+        <button type="button" onClick={() => setNeuOffen(true)} className="tippbar min-h-9 pl-3 pr-2 text-[15px] font-semibold md:pr-0" style={{ color: lesbar(BLAU) }}>
+          + Neu
+        </button>
+      </div>
+
+      {neuOffen && (
+        <div className="flex min-h-[54px] items-center">
+          <span className="flex w-11 shrink-0 items-center justify-center">{kreis}</span>
+          <input
+            autoFocus
+            placeholder="Neue Aufgabe für heute"
+            aria-label="Neue Aufgabe"
+            className="h-10 min-w-0 flex-1 bg-transparent pl-1 text-[15px] outline-none placeholder:text-grau"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const text = e.currentTarget.value
+                e.currentTarget.value = '' // sonst speichert das Verlassen des Felds noch einmal
+                void neu(text)
+              }
+              if (e.key === 'Escape') setNeuOffen(false)
+            }}
+            onBlur={(e) => void neu(e.currentTarget.value)}
+          />
+        </div>
+      )}
+
+      {zeilen.length === 0 && !neuOffen ? (
+        <p className="px-3 pb-2 pt-1 text-[14px] text-grau">Heute ist nichts fällig. 🎉</p>
       ) : (
-        <ul className="-ml-2">
-          {faellig.map((a) => {
-            const ueberfaellig = a.faellig! < h
+        <ul>
+          {zeilen.map((a, i) => {
+            const ueberfaellig = !a.erledigt && !!a.faellig && a.faellig < h
             return (
-              <li key={a.id} className="flex min-h-12 items-center gap-1">
-                <Haken an={false} farbe={BLAU} onClick={() => schalteErinnerung(a)} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[16px]" style={{ color: ueberfaellig ? ROT : undefined }}>
-                    {(a.prioritaet ?? 0) > 0 && <span style={{ color: ueberfaellig ? ROT : BLAU }}>{'!'.repeat(a.prioritaet!)} </span>}
+              <li key={a.id} className={`flex min-h-[54px] items-center ${i > 0 || neuOffen ? 'border-t border-linie' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => abhaken(a)}
+                  className="tippbar flex h-11 w-11 shrink-0 items-center justify-center"
+                  aria-label={`${a.titel}: ${a.erledigt ? 'als offen markieren' : 'als erledigt markieren'}`}
+                >
+                  {a.erledigt ? (
+                    <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ background: BLAU }}>
+                      <Check size={15} strokeWidth={3} color="#000" />
+                    </span>
+                  ) : (
+                    kreis
+                  )}
+                </button>
+                <span className="min-w-0 flex-1 pl-1">
+                  <span className={`block truncate text-[15px] leading-snug ${a.erledigt ? 'text-grau line-through' : ''}`} style={{ color: ueberfaellig ? ROT : undefined }}>
+                    {(a.prioritaet ?? 0) > 0 && !a.erledigt && <span style={{ color: ueberfaellig ? ROT : lesbar(BLAU) }}>{'!'.repeat(a.prioritaet!)} </span>}
                     {a.titel}
-                  </p>
-                  <p className="truncate text-[12px]" style={{ color: ueberfaellig ? ROT : '#8e8e93' }}>
-                    {ueberfaellig ? `überfällig · ${relativ(a.faellig!)}` : 'heute'}
+                  </span>
+                  <span className="block truncate text-[13px]" style={{ color: ueberfaellig ? ROT : 'var(--color-grau)' }}>
+                    {a.erledigt ? 'erledigt' : ueberfaellig ? `überfällig · ${relativ(a.faellig!)}` : 'heute'}
                     {a.liste ? ` · ${a.liste}` : ''}
-                  </p>
-                </div>
-                {a.markiert && <Flag size={16} color={ORANGE} fill={ORANGE} className="mr-1 shrink-0" aria-label="markiert" />}
+                  </span>
+                </span>
+                {a.markiert && <Flag size={16} color={ORANGE} fill={ORANGE} className="mr-2 shrink-0" aria-label="markiert" />}
               </li>
             )
           })}
         </ul>
       )}
+
       {uebrige > 0 && (
-        <p className="mt-2 text-[12px] text-grau">
-          {uebrige} {uebrige === 1 ? 'weitere offene Aufgabe' : 'weitere offene Aufgaben'}
-        </p>
+        <Link to="/erinnerungen" className="tippbar block px-3 pb-1 pt-2 text-[12px] text-grau">
+          {uebrige} {uebrige === 1 ? 'weitere offene Aufgabe' : 'weitere offene Aufgaben'} ›
+        </Link>
       )}
-    </Karte>
+    </section>
   )
 }

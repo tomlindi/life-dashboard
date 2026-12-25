@@ -26,8 +26,8 @@ export default defineConfig({
         lang: 'de',
         display: 'standalone', // Vollbild ohne Browser-Leiste
         orientation: 'portrait',
-        background_color: '#000000',
-        theme_color: '#000000',
+        background_color: '#06070a',
+        theme_color: '#06070a',
         start_url: './',
         scope: './',
         icons: [

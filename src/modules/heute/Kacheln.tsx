@@ -66,7 +66,7 @@ export default function Kacheln() {
   const [ausgeblendet] = useAusgeblendet()
   const kennzahlen = useKennzahlen()
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
       {module
         .filter((m) => !ausgeblendet.includes(m.id))
         .map((m) => (

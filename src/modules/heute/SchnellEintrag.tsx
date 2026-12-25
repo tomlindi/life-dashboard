@@ -7,6 +7,7 @@ import { db } from '../../core/db'
 import { heute, neueId } from '../../core/datum'
 import { useWasserziel } from '../../core/einstellungen'
 import Karte from '../../core/ui/Karte'
+import { SPANNE } from './karten'
 
 const EMOJIS = ['😞', '😕', '😐', '🙂', '😄']
 
@@ -39,7 +40,7 @@ export default function SchnellEintrag() {
   }
 
   return (
-    <Karte titel="Schnell-Eintrag">
+    <Karte className={SPANNE.halb} titel="Schnell-Eintrag">
       {/* Stimmung */}
       <p className="mb-2 text-[13px] text-grau">Wie fühlst du dich?</p>
       <div className="mb-4 flex justify-between">

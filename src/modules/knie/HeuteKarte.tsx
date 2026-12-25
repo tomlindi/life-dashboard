@@ -21,7 +21,7 @@ export default function KnieKarte() {
   const { tage, woche } = seitOp(opDatum)
 
   return (
-    <Link to="/knie" className="tippbar flex items-center gap-3 rounded-3xl bg-karte p-4">
+    <Link to="/knie" className="col-span-12 tippbar flex items-center gap-3 rounded-3xl bg-karte p-4 md:col-span-6 xl:col-span-4">
       <Bandage size={26} color={FARBE} className="shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-semibold">

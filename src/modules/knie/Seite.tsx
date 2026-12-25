@@ -17,7 +17,7 @@ import { Chips, Haken, Leer, LoeschKnopf, SchnellEingabe, Schalter } from '../..
 import { aendereTag, FARBE, ladeMeilensteinVorlage, rehaStreak, SCHWELLUNG, seitOp, STANDARD_OP_DATUM, tageZwischen } from './reha'
 
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
-const tooltipStil = { background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
+const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
 
 /** Zahl aus einem Eingabefeld: leer = undefined. */
 const zahlOderLeer = (text: string) => (text.trim() === '' || isNaN(Number(text)) ? undefined : Number(text))

@@ -1,88 +1,105 @@
-// Startseite "Heute": setzt die Karten untereinander zusammen.
-// Welche Karten in welcher Reihenfolge erscheinen, stellst du unter Einstellungen → Heute anpassen ein (karten.ts).
-import { Fragment, type ReactNode } from 'react'
+// Startseite "Heute": ein Raster aus 12 Spalten. Am Handy stehen die Karten untereinander (die vier Kacheln als 2×2),
+// am Tablet zu zweit, am PC zu dritt nebeneinander (das Diagramm doppelt so breit). Jede Karte bringt ihre Breite
+// selbst mit (SPANNE in karten.ts), damit Karten ohne Inhalt keine Lücke hinterlassen.
+// Welche Karten in welcher Reihenfolge erscheinen, stellst du unter Einstellungen → Heute anpassen ein.
+import { Fragment, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { begruessung, langesDatum } from '../../core/datum'
 import { db } from '../../core/db'
 import { ladeBeispieldaten, loescheBeispieldaten, gibtBeispieldaten } from '../../core/beispieldaten'
+import { lesbar } from '../../core/darstellung'
 import Seite from '../../core/ui/Seite'
+import { LogoZeile } from '../../core/ui/Logo'
 import { Aktivitaet, Habits } from './TagesUebersicht'
 import SchnellEintrag from './SchnellEintrag'
 import Wochenrueckblick from './Wochenrueckblick'
 import Kacheln from './Kacheln'
+import Kopfleiste from './Kopfleiste'
+import EintragSheet from './EintragSheet'
 import { BackupHinweis, GeburtstagsHinweis } from './Hinweise'
-import { ErinnerungenWidget, KalenderWidget } from '../kalender/Widgets'
-import { SyncRueckkehr, SyncSymbol } from '../kalender/SyncKnopf'
-import HealthKacheln from './HealthKacheln'
+import { HeuteImKalender } from '../kalender/Widgets'
+import { SyncRueckkehr } from '../kalender/SyncKnopf'
+import Wertkacheln from './HealthKacheln'
 import FaelligeAufgaben from './FaelligeAufgaben'
 import NaechsteKlausur from './NaechsteKlausur'
+import ErholungKarte from './ErholungKarte'
+import PulsKarte from './PulsKarte'
 import KnieKarte from '../knie/HeuteKarte'
 import FokusBanner from '../fokus/Banner'
 import HobbyBanner from '../hobbys/Banner'
-import { useHeuteKarten, type KartenId } from './karten'
-
-/** Was zu jeder Karte gehört. */
-const KARTEN: Record<KartenId, () => ReactNode> = {
-  timer: () => (
-    <>
-      <FokusBanner />
-      <HobbyBanner />
-    </>
-  ),
-  // Zwei Widgets nebeneinander wie auf dem iPhone-Homescreen
-  widgets: () => (
-    <div className="grid grid-cols-2 gap-3">
-      <KalenderWidget />
-      <ErinnerungenWidget />
-    </div>
-  ),
-  health: () => <HealthKacheln />,
-  klausur: () => <NaechsteKlausur />,
-  knie: () => <KnieKarte />,
-  aufgaben: () => <FaelligeAufgaben />,
-  hinweise: () => (
-    <>
-      <GeburtstagsHinweis />
-      <BackupHinweis />
-    </>
-  ),
-  aktivitaet: () => <Aktivitaet />,
-  habits: () => <Habits />,
-  schnell: () => <SchnellEintrag />,
-  rueckblick: () => <Wochenrueckblick />,
-  bereiche: () => (
-    <>
-      <h2 className="mt-2 px-1 text-[22px] font-bold">Bereiche</h2>
-      <Kacheln />
-    </>
-  ),
-}
+import { SPANNE, useHeuteKarten, type KartenId } from './karten'
 
 export default function HeuteSeite() {
   // Zeigt entweder "Beispieldaten laden" oder "löschen", je nachdem was gerade da ist.
   const hatDemo = useLiveQuery(gibtBeispieldaten, [])
   const leer = useLiveQuery(async () => (await db.habits.count()) + (await db.workouts.count()) + (await db.stimmung.count()) === 0, [])
   const [karten] = useHeuteKarten()
+  const [eintragOffen, setEintragOffen] = useState(false)
+  const an = (id: KartenId) => karten.some((k) => k.id === id && k.an)
+
+  /** Was zu jeder Karte gehört. */
+  const KARTEN: Record<KartenId, () => ReactNode> = {
+    // Läuft der Fokus-Timer, zeigt ihn schon die Fokus-Kachel. Das Banner nur, wenn die Kacheln aus sind.
+    timer: () => (
+      <>
+        {!an('health') && <FokusBanner />}
+        <HobbyBanner />
+      </>
+    ),
+    health: () => <Wertkacheln />,
+    erholung: () => <ErholungKarte />,
+    aktivitaet: () => <Aktivitaet />,
+    widgets: () => <HeuteImKalender />,
+    aufgaben: () => <FaelligeAufgaben />,
+    klausur: () => <NaechsteKlausur />,
+    habits: () => <Habits />,
+    knie: () => <KnieKarte />,
+    puls: () => <PulsKarte />,
+    hinweise: () => (
+      <>
+        <GeburtstagsHinweis />
+        <BackupHinweis />
+      </>
+    ),
+    schnell: () => <SchnellEintrag />,
+    rueckblick: () => <Wochenrueckblick />,
+    bereiche: () => (
+      <div className={SPANNE.voll}>
+        <h2 className="mb-3 mt-2 px-1 text-[22px] font-bold">Bereiche</h2>
+        <Kacheln />
+      </div>
+    ),
+  }
 
   return (
-    <Seite titel={begruessung()} untertitel={langesDatum()} rechts={<SyncSymbol />}>
-      {/* Zurück aus "Life Sync"? Dann hier importieren */}
-      <SyncRueckkehr />
-      {karten
-        .filter((k) => k.an)
-        .map((k) => (
-          <Fragment key={k.id}>{KARTEN[k.id]()}</Fragment>
-        ))}
+    <Seite
+      breit
+      titel={begruessung()}
+      untertitel={langesDatum()}
+      oben={<LogoZeile groesse={24} klasse="text-[15px]" />}
+      aktionen={<Kopfleiste onEintrag={() => setEintragOffen(true)} />}
+    >
+      <div className="grid grid-cols-12 gap-3 md:gap-4">
+        {/* Zurück aus "Life Sync"? Dann hier importieren */}
+        <SyncRueckkehr className={SPANNE.voll} />
+        {karten
+          .filter((k) => k.an)
+          .map((k) => (
+            <Fragment key={k.id}>{KARTEN[k.id]()}</Fragment>
+          ))}
 
-      {/* Beispieldaten */}
-      {(hatDemo || leer) && (
-        <button
-          onClick={() => (hatDemo ? loescheBeispieldaten() : ladeBeispieldaten())}
-          className="tippbar mt-2 min-h-12 rounded-2xl bg-karte px-4 text-[15px] font-medium text-[#0a84ff]"
-        >
-          {hatDemo ? 'Beispieldaten löschen' : 'Beispieldaten laden'}
-        </button>
-      )}
+        {/* Beispieldaten */}
+        {(hatDemo || leer) && (
+          <button
+            onClick={() => (hatDemo ? loescheBeispieldaten() : ladeBeispieldaten())}
+            className={`${SPANNE.voll} tippbar mt-2 min-h-12 rounded-2xl bg-karte px-4 text-[15px] font-medium`}
+            style={{ color: lesbar('#0a84ff') }}
+          >
+            {hatDemo ? 'Beispieldaten löschen' : 'Beispieldaten laden'}
+          </button>
+        )}
+      </div>
+      <EintragSheet offen={eintragOffen} onZu={() => setEintragOffen(false)} />
     </Seite>
   )
 }

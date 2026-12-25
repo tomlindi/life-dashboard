@@ -22,7 +22,7 @@ const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
 const SKALA = 1.5
 
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
-const tooltipStil = { background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
+const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
 
 /** Nährwerte pro Tag ("2026-10-06" -> Summe), nur Tage mit Nährwerten. Health ersetzt die Mahlzeiten des Tages. */
 function tagesSummen(mahlzeiten: Mahlzeit[], health: Map<string, Naehrwerte>): Map<string, Naehrwerte> {
@@ -153,7 +153,7 @@ export default function MakroVerlauf({ mahlzeiten, health }: { mahlzeiten: Mahlz
                 <XAxis dataKey="name" {...achse} interval={ansicht === 'Monat' ? 4 : 0} />
                 <Tooltip
                   cursor={false}
-                  contentStyle={tooltipStil}
+                  itemStyle={{ color: 'var(--color-text)' }} contentStyle={tooltipStil}
                   formatter={(v) => [`${zahl(Number(v), 0)} ${n.einheit}`, n.name]}
                   labelFormatter={(l) => (ansicht === 'Monat' ? `${l}. ${MONATE[monat - 1]}` : String(l))}
                 />

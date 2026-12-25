@@ -14,7 +14,7 @@ import HealthSymbol from '../../core/ui/HealthSymbol'
 
 /** Gemeinsames Aussehen der Diagramme: dezente Achse, dunkler Tooltip. */
 const achse = { tick: { fill: '#8e8e93', fontSize: 12 }, axisLine: false, tickLine: false } as const
-const tooltipStil = { background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
+const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
 
 export function WorkoutDiagramm() {
   const tage = letzteTage(7)
@@ -31,7 +31,7 @@ export function WorkoutDiagramm() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <XAxis dataKey="name" {...achse} />
-            <Tooltip cursor={false} contentStyle={tooltipStil} formatter={(v) => [`${v} Min`, 'Training']} labelFormatter={() => ''} />
+            <Tooltip cursor={false} itemStyle={{ color: 'var(--color-text)' }} contentStyle={tooltipStil} formatter={(v) => [`${v} Min`, 'Training']} labelFormatter={() => ''} />
             <Bar dataKey="minuten" radius={[6, 6, 6, 6]} fill="#ff375f" minPointSize={3}>
               {daten.map((d) => (
                 <Cell key={d.tag} fill={d.minuten > 0 ? '#ff375f' : 'var(--color-linie)'} />
@@ -103,7 +103,7 @@ export function GewichtKarte() {
                 />
                 <YAxis domain={[(min: number) => Math.floor(min - 1), (max: number) => Math.ceil(max + 1)]} {...achse} tick={{ fill: '#8e8e93', fontSize: 11 }} width={44} />
                 <Tooltip
-                  contentStyle={tooltipStil}
+                  itemStyle={{ color: 'var(--color-text)' }} contentStyle={tooltipStil}
                   formatter={(v) => [`${zahl(Number(v))} kg`, 'Gewicht']}
                   labelFormatter={(_, p) => (p?.[0]?.payload?.datum ? kurzDatum(p[0].payload.datum) : '')}
                 />
@@ -169,7 +169,7 @@ export function SchritteDiagramm() {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <XAxis dataKey="name" {...achse} />
-            <Tooltip cursor={false} contentStyle={tooltipStil} formatter={(v) => [Number(v).toLocaleString('de-DE'), 'Schritte']} labelFormatter={() => ''} />
+            <Tooltip cursor={false} itemStyle={{ color: 'var(--color-text)' }} contentStyle={tooltipStil} formatter={(v) => [Number(v).toLocaleString('de-DE'), 'Schritte']} labelFormatter={() => ''} />
             <ReferenceLine y={schrittziel} stroke="#8e8e93" strokeDasharray="4 4" />
             <Bar dataKey="schritte" radius={[6, 6, 6, 6]} minPointSize={3}>
               {daten.map((d) => (

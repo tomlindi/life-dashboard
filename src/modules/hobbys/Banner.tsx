@@ -19,7 +19,7 @@ export default function HobbyBanner() {
 
   const sek = Math.max(0, Math.floor((jetzt - Date.parse(lauf.start)) / 1000))
   return (
-    <div className="flex min-h-12 items-center gap-2 rounded-2xl pl-4 pr-1.5" style={{ background: `color-mix(in srgb, ${FARBE} 15%, transparent)` }}>
+    <div className="col-span-12 flex min-h-12 items-center gap-2 rounded-2xl pl-4 pr-1.5" style={{ background: `color-mix(in srgb, ${FARBE} 15%, transparent)` }}>
       <Link to="/hobbys" className="tippbar flex min-h-12 flex-1 items-center gap-3">
         <span className="text-[20px]">{hobby?.emoji ?? '⏱️'}</span>
         <span className="flex-1 text-[15px] font-medium tabular-nums">

@@ -14,7 +14,7 @@ export function GeburtstagsHinweis() {
   const bald = baldigeGeburtstage(freunde, 7)
   if (bald.length === 0) return null
   return (
-    <Link to="/freunde" className="tippbar flex items-center gap-3 rounded-3xl bg-[#ff6482]/15 p-4">
+    <Link to="/freunde" className="col-span-12 tippbar flex items-center gap-3 rounded-3xl bg-[#ff6482]/15 p-4">
       <Cake size={26} color="#ff6482" />
       <div className="text-[15px] leading-snug">
         {bald.map((g) => (
@@ -35,7 +35,7 @@ export function BackupHinweis() {
   if (tage === undefined || !hatDaten) return null
   if (tage !== null && tage <= BACKUP_INTERVALL_TAGE) return null
   return (
-    <Link to="/backup" className="tippbar flex items-center gap-3 rounded-3xl bg-[#ffd60a]/15 p-4">
+    <Link to="/backup" className="col-span-12 tippbar flex items-center gap-3 rounded-3xl bg-[#ffd60a]/15 p-4">
       <HardDrive size={24} color="#ffd60a" />
       <p className="flex-1 text-[15px] leading-snug">
         {tage === null ? 'Du hast noch nie ein Backup gemacht.' : `Dein letztes Backup ist ${tage} Tage alt.`} <b className="text-[#ffd60a]">Jetzt sichern →</b>

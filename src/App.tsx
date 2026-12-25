@@ -1,11 +1,13 @@
-// Das Grundgerüst der App: Seiten-Bereich und unten die Leiste mit den Dock-Seiten (wie bei WhatsApp).
-// Wie das Dock funktioniert, steht in core/ui/Dock.tsx.
+// Das Grundgerüst der App: Seiten-Bereich, am Handy unten die schwebende Leiste (Dock), am PC links die Seitenleiste.
+// Wie Dock und Seitenleiste funktionieren, steht in core/ui/Dock.tsx und core/ui/Seitenleiste.tsx.
 import { Suspense, lazy } from 'react'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { module } from './modules'
 import HeuteSeite from './modules/heute/Seite'
 import Sicherheitsnetz from './core/ui/Sicherheitsnetz'
-import { DOCK_ABSTAND, Dock, useZurueckWischen } from './core/ui/Dock'
+import { Dock, useZurueckWischen } from './core/ui/Dock'
+import Seitenleiste from './core/ui/Seitenleiste'
+import Suche from './core/ui/Suche'
 
 // "lazy": Die Mehr-Seite wird erst geladen, wenn man sie öffnet (hält den Start schnell)
 const MehrSeite = lazy(() => import('./modules/mehr/Seite'))
@@ -42,19 +44,25 @@ function Seiten() {
   )
 }
 
-/** Inhalt + Dock. Eigene Komponente, weil Dock und Zurück-Wischen den Router (aktuelle Seite) brauchen. */
+/** Seitenleiste + Inhalt + Dock. Eigene Komponente, weil Dock und Zurück-Wischen den Router (aktuelle Seite) brauchen. */
 function Rahmen() {
   useZurueckWischen() // vom linken Rand nach rechts wischen = zurück
 
   return (
-    <div className="h-full">
-      {/* Scrollbarer Inhalt. Oben Platz für Notch/Statusleiste, unten genug Abstand für die Leiste. */}
-      <main className="h-full overflow-y-auto overscroll-contain" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: DOCK_ABSTAND }}>
+    <div className="flex h-full">
+      {/* Nur am PC sichtbar (ab 768 px) */}
+      <Seitenleiste />
+
+      {/* Scrollbarer Inhalt. Oben Platz für Notch/Statusleiste, unten genug Abstand für die Leiste (index.css: --dock-abstand). */}
+      <main className="h-full min-w-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'var(--dock-abstand)' }}>
         <Seiten />
       </main>
 
-      {/* Leiste unten mit den Dock-Seiten (wie bei WhatsApp) */}
+      {/* Schwebende Leiste unten, nur am Handy */}
       <Dock />
+
+      {/* Suchfenster (Lupe auf Heute, Strg/⌘ K), unsichtbar bis es geöffnet wird */}
+      <Suche />
     </div>
   )
 }

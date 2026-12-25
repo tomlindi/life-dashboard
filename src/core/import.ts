@@ -221,8 +221,8 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
     for (const [t, spannen] of phasenProTag) stundenProTag.set(t, vereinigteStunden(spannen))
     for (const [datum, stunden] of stundenProTag) {
       const alt = await db.schlaf.get(datum)
-      // Qualitätsbewertung, die du in der App vergeben hast, bleibt erhalten
-      await db.schlaf.put({ datum, stunden: Math.round(stunden * 100) / 100, qualitaet: alt?.qualitaet, quelle: 'health' })
+      // Qualitätsbewertung und Garmin-Score, die du in der App vergeben hast, bleiben erhalten
+      await db.schlaf.put({ datum,stunden: Math.round(stunden * 100) / 100, qualitaet: alt?.qualitaet, garminScore: alt?.garminScore, quelle: 'health' })
       erg.schlaf[alt ? 'aktualisiert' : 'neu']++
     }
 
@@ -366,7 +366,7 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
       if (!nacht) continue // z. B. nur "Im Bett", aber kein Schlaf gemessen
       const alt = await db.schlaf.get(n)
       // Qualitätsbewertung, die du in der App vergeben hast, bleibt erhalten
-      await db.schlaf.put({ datum: n, stunden: Math.round((nacht.schlafMin / 60) * 100) / 100, qualitaet: alt?.qualitaet, quelle: 'health' })
+      await db.schlaf.put({ datum: n, stunden: Math.round((nacht.schlafMin / 60) * 100) / 100, qualitaet: alt?.qualitaet, garminScore: alt?.garminScore, quelle: 'health' })
     }
     // Gewicht: der letzte Messwert des Tages
     for (const t of betroffen.gewicht) {

@@ -5,14 +5,16 @@
 import 'fake-indexeddb/auto' // muss als Erstes kommen: stellt "indexedDB" in Node bereit
 import { db, holeEinstellung } from '../../src/core/db'
 import { importiere, leseImportText, zusammenfassung } from '../../src/core/import'
-import { inStandardEinheit, leseZahl, naechte, schlafIndex } from '../../src/core/health'
+import { groessterVerlust, inStandardEinheit, leseZahl, naechte, schlafIndex } from '../../src/core/health'
+import { erholung } from '../../src/core/erholung'
+import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
 import { heute, tagPlus } from '../../src/core/datum'
 import type { Projekt } from '../../src/core/db'
 import { STANDARD_ZEITEN, anhalten, beenden, naechstePhase, phaseFertig, restMs, startePomodoro, starteStoppuhr, uhrText, weiter } from '../../src/modules/fokus/timer'
 import { istKlausurTermin, passtZuFach } from '../../src/modules/schule/klausuren'
 import { ganztaegigAm, liegtAm, tageDesTermins, tagNummer, zeitAm } from '../../src/modules/kalender/mehrtaegig'
 import { gruppiere, listenOrt, loescheAbschnitt, neuerAbschnitt } from '../../src/core/abschnitte'
-import { vervollstaendige } from '../../src/modules/heute/karten'
+import { HEUTE_KARTEN, vervollstaendige } from '../../src/modules/heute/karten'
 import { kommendeKlausuren, lernMinuten } from '../../src/modules/schule/lernzeit'
 import { backupDateiName } from '../../src/core/apple'
 import { checkStand, titelVon as notizTitel, vorschauVon, zuText, zuZeilen } from '../../src/modules/notizen/notizen'
@@ -106,7 +108,10 @@ const import1 = [
   health('protein', zeit(H, '00:00'), zeit(morgen, '00:00'), '120,5 g'),
   health('kohlenhydrate', zeit(H, '00:00'), zeit(morgen, '00:00'), '260'),
   health('fett', zeit(H, '00:00'), zeit(morgen, '00:00'), '70,2'),
-  health('puls', zeit(H, '08:00'), zeit(H, '08:00'), '62', 'count/min'), // unbekannte Art
+  health('puls', zeit(H, '08:00'), zeit(H, '08:00'), '62', 'count/min'),
+  health('Herzfrequenz', zeit(H, '09:00'), zeit(H, '09:00'), '1,2', 'count/s'), // 72 pro Minute
+  health('ruhepuls', zeit(H, '06:00'), zeit(H, '06:00'), '52 count/min'),
+  health('blutdruck', zeit(H, '08:00'), zeit(H, '08:00'), '120'), // unbekannte Art
 ].join('\n')
 
 const erg1 = await importiere(leseImportText(import1))
@@ -116,8 +121,9 @@ const mathe = (await db.termine.toArray()).filter((t) => t.titel === 'Mathe')
 pruefe('Mathe nur einmal, neue ID mit Kalender, Ziel bleibt', mathe.map((t) => [t.id.startsWith('apple:Schule|'), t.zielId]), [[true, 'abi']])
 pruefe('Selbst angelegter Termin bleibt', !!(await db.termine.get('kal:Selbst angelegt|x')), true)
 pruefe('Aufgaben: 2 neu', erg1.aufgaben.neu, 2)
-pruefe('Health: 19 Werte neu (auch zwei Schlafphasen mit gleichem Start)', erg1.health.neu, 19)
-pruefe('Unbekannte Art "puls" gespeichert und gemeldet', [(await db.health.where('art').equals('puls').count()), erg1.hinweise.some((h) => h.includes('puls'))], [1, true])
+pruefe('Health: 22 Werte neu (auch zwei Schlafphasen mit gleichem Start)', erg1.health.neu, 22)
+pruefe('Unbekannte Art "blutdruck" gespeichert und gemeldet', [(await db.health.where('art').equals('blutdruck').count()), erg1.hinweise.some((h) => h.includes('blutdruck'))], [1, true])
+pruefe('Puls: Tagesdurchschnitt 67 aus 62 und 72, Ruhepuls 52', [tageswerte(await ladeHealth('puls', H, H), 'puls').get(H), tageswerte(await ladeHealth('ruhepuls', H, H), 'ruhepuls').get(H)], [67, 52])
 pruefe('Schritte gestern 8432', (await db.schritte.get(GESTERN))?.anzahl, 8432)
 pruefe('Schlaf heute 7,5 h aus Health, Sterne bleiben', await db.schlaf.get(H), { datum: H, stunden: 7.5, qualitaet: 4, quelle: 'health' })
 pruefe('Gewicht 72,4 kg (aus Health)', await db.gewicht.get(H), { datum: H, kg: 72.4, quelle: 'health' })
@@ -282,7 +288,7 @@ pruefe('Notiz: Titel, Vorschau, Checkliste 1 von 2', [notizTitel(notiz), vorscha
 // ---------- 13. Heute anpassen, Lernzeit, Backup-Name ----------
 console.log('\n13. Heute anpassen, Lernzeit, Backup-Name')
 const wahl = vervollstaendige([{ id: 'schnell', an: false }, { id: 'gibt-es-nicht' as never, an: true }, { id: 'widgets', an: true }])
-pruefe('Heute: gespeicherte Reihenfolge zuerst, Unbekanntes weg, Neues eingeschaltet hinten', [wahl.slice(0, 2), wahl.length, wahl.every((k, i) => i < 2 || k.an)], [[{ id: 'schnell', an: false }, { id: 'widgets', an: true }], 11, true])
+pruefe('Heute: gespeicherte Reihenfolge zuerst, Unbekanntes weg, Neues eingeschaltet hinten', [wahl.slice(0, 2), wahl.length, wahl.every((k, i) => i < 2 || k.an)], [[{ id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
 const mathe2 = { id: 'm2', name: 'Mathematik', farbe: '#0A84FF' }
 const wiwi = { id: 'w', name: 'Wirtschaft', farbe: '#30D158' }
 const kommend = kommendeKlausuren(
@@ -301,6 +307,35 @@ const lern = [
 ]
 pruefe('Lernzeit Wirtschaft letzte 14 Tage: 25 min (ältere zählt nicht)', lernMinuten(lern, 'w', tagPlus(H, -14)), 25)
 pruefe('Backup-Datei pro Wochentag', [backupDateiName(new Date(2026, 9, 14)), backupDateiName(new Date(2026, 9, 18))], ['Life Backup Mi.json', 'Life Backup So.json'])
+
+// ---------- 14. Schlafindex-Tipp, Erholung, Garmin-Score ----------
+console.log('\n14. Schlafindex-Tipp, Erholung, Garmin-Score')
+pruefe('Größter Verlust: Wachzeit (15 von 15 weg, sonst fast voll)', groessterVerlust({ wert: 60, teile: [{ name: 'Dauer', punkte: 38, max: 40 }, { name: 'Tief + REM', punkte: 20, max: 25 }, { name: 'Wachzeit', punkte: 0, max: 15 }, { name: 'Regelmäßigkeit', punkte: 20, max: 20 }] })?.name, 'Wachzeit')
+pruefe('Größter Verlust unter 3 Punkten: kein Tipp nötig', groessterVerlust({ wert: 97, teile: [{ name: 'Dauer', punkte: 39, max: 40 }, { name: 'Wachzeit', punkte: 14, max: 15 }] }), null)
+pruefe('Größter Verlust der Beispielnacht: Tief + REM (8,3 Punkte)', groessterVerlust(idx)?.name, 'Tief + REM')
+const mitPuls = (heuteWert: number, tage: number) => {
+  const m = new Map<string, number>([[H, heuteWert]])
+  for (let i = 1; i <= tage; i++) m.set(tagPlus(H, -i), 52)
+  return m
+}
+const mitTraining = (last: number) => {
+  const m = new Map<string, number>()
+  for (let i = 1; i <= 28; i++) m.set(tagPlus(H, -i), 100) // übliches Zwei-Tage-Pensum: 200
+  m.set(tagPlus(H, -1), last / 2)
+  m.set(tagPlus(H, -2), last / 2)
+  return m
+}
+pruefe('Erholung: alles normal bei Schlaf 100 = 100', erholung(H, 100, mitPuls(52, 28), mitTraining(200)).wert, 100)
+pruefe('Erholung: Ruhepuls 4 Schläge über dem Schnitt senkt (50 + 15 + 20 = 85)', erholung(H, 100, mitPuls(56, 28), mitTraining(200)).wert, 85)
+pruefe('Erholung: nur 6 Pulstage werden ignoriert (nur Schlaf + Training)', erholung(H, 100, mitPuls(70, 6), mitTraining(200)).teile.map((t) => t.name), ['Schlaf', 'Training'])
+pruefe('Erholung: dreifache Trainingslast = 0 von 20 Punkten', erholung(H, 100, mitPuls(52, 28), mitTraining(600)).wert, 80)
+pruefe('Erholung: erst seit 10 Tagen Training, zählt noch nicht', erholung(H, 100, new Map(), new Map([[tagPlus(H, -10), 300], [tagPlus(H, -1), 500]])).teile.map((t) => t.name), ['Schlaf'])
+pruefe('Erholung: ohne Puls und Training zählt nur der Schlaf', erholung(H, 70, new Map(), new Map()), { wert: 70, teile: [{ name: 'Schlaf', info: '70 von 100' }] })
+await db.schlaf.put({ datum: H, stunden: 7.5, garminScore: 81, quelle: 'health' })
+await importiere(leseImportText(import1))
+pruefe('Garmin-Score übersteht erneuten Import (Health-Phasen)', (await db.schlaf.get(H))?.garminScore, 81)
+await importiere({ schlaf: [{ datum: H, stunden: 7 }] })
+pruefe('Garmin-Score übersteht erneuten Import (Tageswert)', (await db.schlaf.get(H))?.garminScore, 81)
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')
 process.exit(fehler ? 1 : 0)

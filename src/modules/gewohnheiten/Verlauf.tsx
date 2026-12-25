@@ -11,7 +11,7 @@ import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeit
 const FARBE = '#30d158'
 const ROT = '#ff453a'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
-const tooltipStil = { background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
+const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
 /** Ab mehr Wochen als hier (also bei 1J und oft bei "Alle") zeigen wir Monate, sonst wird die Linie zu unruhig. */
 const MAX_WOCHEN = 27
 

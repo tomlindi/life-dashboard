@@ -2,27 +2,43 @@
 // Gemeinsam genutzt von Heute ("Nächste Klausur"), der Fachseite und der Fokus-Seite.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, setzeEinstellung, type Fach, type FokusEinheit, type Klausur, type Termin } from '../../core/db'
-import { heute, tagPlus, tagVon } from '../../core/datum'
+import { heute, tagPlus, tagVon, uhrzeit } from '../../core/datum'
+import { useEinstellung } from '../../core/einstellungen'
 import { istKlausurTermin, passtZuFach } from './klausuren'
 
 /** So viele Tage vor einer Klausur zählt die Lernzeit "für diese Klausur". */
 export const LERN_TAGE = 14
+
+/** Lernziel pro Klausur in Stunden (Fokuszeit in den LERN_TAGE Tagen davor). Einstellungen → Lernziel pro Klausur. */
+export const LERNZIEL_STANDARD = 5
+export const useLernziel = () => useEinstellung<number>('lernzielStunden', LERNZIEL_STANDARD)
 
 export interface KommendeKlausur {
   id: string
   titel: string
   datum: string
   fach?: Fach
+  uhrzeit?: string // "08:00" (eigene Klausuren: eingetragen, Kalender: Beginn des Termins)
+  raum?: string // eigene Klausuren: Raum, Kalender: Ort
 }
 
 /** Kommende Klausuren, nach Datum. Kalendertermine bekommen ihr Fach über den Titel ("Mathe-Klausur" -> Mathematik). */
 export function kommendeKlausuren(faecher: Fach[], klausuren: Klausur[], termine: Termin[]): KommendeKlausur[] {
   const h = heute()
   return [
-    ...klausuren.filter((k) => k.datum >= h).map((k) => ({ id: k.id, titel: k.titel, datum: k.datum, fach: faecher.find((f) => f.id === k.fachId) })),
+    ...klausuren
+      .filter((k) => k.datum >= h)
+      .map((k) => ({ id: k.id, titel: k.titel, datum: k.datum, fach: faecher.find((f) => f.id === k.fachId), uhrzeit: k.uhrzeit, raum: k.raum })),
     ...termine
       .filter((t) => tagVon(t.start) >= h && istKlausurTermin(t.titel))
-      .map((t) => ({ id: t.id, titel: t.titel, datum: tagVon(t.start), fach: faecher.find((f) => passtZuFach(f, t.titel)) })),
+      .map((t) => ({
+        id: t.id,
+        titel: t.titel,
+        datum: tagVon(t.start),
+        fach: faecher.find((f) => passtZuFach(f, t.titel)),
+        uhrzeit: t.ganztaegig ? undefined : uhrzeit(t.start),
+        raum: t.ort,
+      })),
   ].sort((a, b) => a.datum.localeCompare(b.datum))
 }
 

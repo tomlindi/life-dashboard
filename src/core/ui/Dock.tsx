@@ -1,6 +1,6 @@
-// Die Leiste unten (aufgebaut wie die Tab-Leiste von WhatsApp):
+// Die Leiste unten (aufgebaut wie die Tab-Leiste von WhatsApp), nur am Handy (ab 768 px ersetzt sie die Seitenleiste):
 //
-//   • Volle Breite, halb durchsichtig mit feiner Linie oben, immer sichtbar.
+//   • Schwebende, abgerundete Glas-Leiste mit etwas Abstand zu den Rändern, immer sichtbar.
 //   • Die 4 festen Dock-Seiten (einstellbar unter Einstellungen → Dock-Seiten) und "Mehr", jeweils Symbol + Name.
 //     Bist du auf einer anderen Seite (z. B. Schlaf), steht sie zusätzlich ganz rechts.
 //   • Die aktuelle Seite: Symbol in einer Pille in ihrer Akzentfarbe, Name fett.
@@ -40,11 +40,12 @@ const SONSTIGE: DockSeite[] = [
   { id: 'backup', pfad: '/backup', name: 'Backup', icon: HardDrive, farbe: '#8e8e93' },
   { id: 'einstellungen', pfad: '/einstellungen', name: 'Einstellungen', icon: Settings, farbe: '#8e8e93' },
 ]
-const ALLE = [...WAEHLBARE_SEITEN, ...SONSTIGE]
+/** Alle Seiten der App (auch die nur über "Mehr" erreichbaren), z. B. für die Suche. */
+export const ALLE_SEITEN = [...WAEHLBARE_SEITEN, ...SONSTIGE]
 
 /** Zu welcher Seite gehört eine Adresse? "/fitness/gym" -> Fitness, "/" -> Heute. */
 export function seiteZu(pfad: string): DockSeite {
-  return ALLE.find((s) => s.pfad === pfad) ?? ALLE.find((s) => s.pfad !== '/' && pfad.startsWith(s.pfad + '/')) ?? WAEHLBARE_SEITEN[0]
+  return ALLE_SEITEN.find((s) => s.pfad === pfad) ?? ALLE_SEITEN.find((s) => s.pfad !== '/' && pfad.startsWith(s.pfad + '/')) ?? WAEHLBARE_SEITEN[0]
 }
 
 /** Die gewählten Dock-Seiten (Einstellung "dockTabs"), so wie gespeichert. */
@@ -72,10 +73,11 @@ export function useIstUebersicht(pfad: string) {
 }
 
 // ---------- Maße ----------
-const HOEHE = 56 // Höhe der Leiste ohne den Streifen für die Home-Leiste des iPhones
+const HOEHE = 64 // Höhe der Leiste
+const RAND = 12 // Abstand zu den Rändern und zur Home-Leiste des iPhones (passt zu --dock-abstand in index.css: 12 + 64 + 16)
 
-/** Abstand unten im Inhalt, damit nichts unter der Leiste liegt. */
-export const DOCK_ABSTAND = `calc(env(safe-area-inset-bottom) + ${HOEHE + 16}px)`
+/** Abstand unten im Inhalt, damit nichts unter der Leiste liegt (z. B. für schwebende Knöpfe). */
+export const DOCK_ABSTAND = 'var(--dock-abstand)'
 
 /** Ein Eintrag der Leiste: Symbol in einer Pille (bei der aktuellen Seite farbig hinterlegt), darunter der Name. */
 function Eintrag({ seite, aktiv, farbe }: { seite: DockSeite; aktiv: boolean; farbe: string }) {
@@ -90,7 +92,7 @@ function Eintrag({ seite, aktiv, farbe }: { seite: DockSeite; aktiv: boolean; fa
       <span
         className="flex h-8 items-center justify-center rounded-full"
         style={{
-          width: aktiv ? 56 : 32,
+          width: aktiv ? 52 : 32,
           // Farbige Pille in der Akzentfarbe der Seite (wie bei WhatsApp), mit Federeffekt
           background: aktiv ? `color-mix(in srgb, ${farbe} 22%, transparent)` : 'transparent',
           color: aktiv ? lesbar(farbe) : undefined,
@@ -122,16 +124,19 @@ export function Dock({ farbe: farbeVonSeite }: { farbe?: string }) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40"
+      className="fixed z-40 mx-auto max-w-xl overflow-hidden rounded-[28px] md:hidden"
       style={{
+        left: RAND,
+        right: RAND,
+        bottom: `calc(env(safe-area-inset-bottom) + ${RAND}px)`,
         background: 'var(--leiste)',
-        backdropFilter: 'blur(20px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(180%)', // Safari
-        borderTop: '0.5px solid var(--leiste-rand)',
-        paddingBottom: 'env(safe-area-inset-bottom)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)', // Safari
+        border: '1px solid var(--leiste-rand)',
+        boxShadow: 'var(--schatten-glas)',
       }}
     >
-      <div className="mx-auto flex max-w-xl items-stretch px-1" style={{ height: HOEHE }}>
+      <div className="flex items-stretch px-1" style={{ height: HOEHE }}>
         {eintraege.map((s) => (
           <Eintrag key={s.id} seite={s} aktiv={s.id === aktuell.id} farbe={s.id === aktuell.id ? farbe : s.farbe} />
         ))}

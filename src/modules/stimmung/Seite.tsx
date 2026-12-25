@@ -105,7 +105,7 @@ export default function StimmungSeite() {
               <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 11 }} axisLine={false} tickLine={false} interval={6} />
               <YAxis domain={[1, 5]} ticks={[1, 3, 5]} tickFormatter={(v) => EMOJIS[v - 1]} tick={{ fontSize: 13 }} axisLine={false} tickLine={false} />
               <Tooltip
-                contentStyle={{ background: 'var(--color-karte2)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
+                contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }}
                 formatter={(v) => [EMOJIS[Number(v) - 1], 'Stimmung']}
                 labelFormatter={() => ''}
               />

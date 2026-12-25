@@ -1,78 +1,113 @@
 /* Tailwind laden (Hilfsklassen wie "p-4", "rounded-2xl" ...) */
 @import 'tailwindcss';
 
-/* Eigene Farben: so kannst du sie im Code als "bg-karte" oder "text-grau" nutzen.
-   Hier stehen die Werte für den Dark Mode. Den Light Mode setzen die Regeln weiter unten. */
+/* DESIGN "DARK GLASS"
+   Karten sind halbdurchsichtiges Glas über einem fast schwarzen Grund, auf dem ein farbiger Schein liegt
+   (die Akzentfarbe der jeweiligen Seite, siehe --akzent). Eigene Farben nutzt du im Code als "bg-karte",
+   "text-grau" usw. Hier stehen die Werte für den Dark Mode, den Light Mode setzen die Regeln weiter unten. */
 @theme {
-  --color-grund: #000; /* Seitenhintergrund: tiefes Schwarz */
+  --color-grund: #06070a; /* Seitenhintergrund unter allem Glas, trägt den Schein */
   --color-text: #fff; /* normaler Text */
-  --color-karte: #1c1c1e; /* dunkelgraue Karten wie in Apples Apps */
-  --color-karte2: #2c2c2e; /* etwas hellere Fläche (Eingabefelder, Buttons) */
-  --color-linie: #38383a;
-  --color-grau: #8e8e93; /* Nebentext */
-  --color-leer: #3a3a3c; /* leere Kästchen, Kreise, Balken */
+  --color-karte: rgb(255 255 255 / 0.07); /* Glasfläche einer Karte (Kante und Schatten kommen von der Regel ".bg-karte" unten) */
+  --color-karte2: rgb(255 255 255 / 0.1); /* zweite Glasstufe: Eingabefelder, runde Knöpfe, nicht gewählte Chips */
+  --color-linie: rgb(255 255 255 / 0.12); /* Trennlinie zwischen Zeilen */
+  --color-grau: #a6a6b0; /* Nebentext (heller als früher, weil Glas heller ist als die alte graue Karte) */
+  --color-leer: rgb(255 255 255 / 0.14); /* leere Kästchen, Kreise, Balken; Schalter im Zustand aus */
   --color-mulde: rgb(0 0 0 / 0.4); /* vertiefte Fläche auf "karte2" */
-  --color-segment: #636366; /* gewählter Teil eines Umschalters */
+  --color-segment: rgb(255 255 255 / 0.2); /* gewählter Teil eines Umschalters */
   --color-gelb: #ffd60a; /* Akzent von Notizen und Hobbys (im Light Mode dunkler, sonst unlesbar) */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --color-sheet: rgb(28 29 36 / 0.72); /* dichteres Glas für das Sheet, das von unten hochfährt */
+  --color-hinweis: #26272f; /* deckende Fläche für Diagramm-Tooltips (Glas wäre darüber schlecht lesbar) */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'SF Pro Text', 'Helvetica Neue', sans-serif;
 }
 
-/* --leiste: Hintergrund der Leiste unten; --abdunkeln: wie stark Akzentfarben für Text im Light Mode abgedunkelt werden (lesbar()) */
+/* Weitere Werte (kein Tailwind-Farbname nötig):
+   --glas-rand / --schatten-glas: Kante und Schatten jeder Glasfläche
+   --leiste: Glas der schwebenden Leiste unten (Dock)
+   --akzent: Farbe des Scheins hinter dem Inhalt, jede Seite setzt ihre eigene (core/darstellung.ts -> useAkzent)
+   --schein: Stärke des Scheins. Nicht erhöhen, sonst verliert Text auf Glas Kontrast.
+   --text-misch / --text-anteil: lesbar() mischt Akzentfarben für Text etwas Weiß (Dark) bzw. Schwarz (Light) bei
+   --dock-abstand: Platz unter dem Inhalt, damit nichts unter der Leiste liegt */
 :root {
-  --abdunkeln: 0%;
-  --leiste: rgb(18 18 18 / 0.82);
+  --glas-rand: rgb(255 255 255 / 0.14);
+  --schatten-glas: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --schatten-sheet: 0 -12px 48px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --leiste: rgb(18 18 18 / 0.62);
   --leiste-rand: rgb(255 255 255 / 0.15);
+  --akzent: #0a84ff;
+  --schein: 24%;
+  --text-misch: #fff;
+  --text-anteil: 15%;
+  --dock-abstand: calc(env(safe-area-inset-bottom) + 92px);
   color-scheme: dark;
 }
-
-/* Light Mode: Farben wie in Apples hellen Apps.
-   data-theme setzt core/darstellung.ts ("hell", "dunkel" oder "auto" = wie das iPhone). */
-html[data-theme='hell'] {
-  --color-grund: #f2f2f7;
-  --color-text: #000;
-  --color-karte: #fff;
-  --color-karte2: #ebebf0;
-  --color-linie: #d8d8dc;
-  --color-grau: #6e6e73;
-  --color-leer: #d1d1d6;
-  --color-mulde: rgb(255 255 255 / 0.9);
-  --color-segment: #fff;
-  --color-gelb: #d9a400;
-  --abdunkeln: 18%;
-  --leiste: rgb(249 249 249 / 0.88);
-  --leiste-rand: rgb(0 0 0 / 0.18);
-  color-scheme: light;
-}
-@media (prefers-color-scheme: light) {
-  html[data-theme='auto'] {
-    --color-grund: #f2f2f7;
-    --color-text: #000;
-    --color-karte: #fff;
-    --color-karte2: #ebebf0;
-    --color-linie: #d8d8dc;
-    --color-grau: #6e6e73;
-    --color-leer: #d1d1d6;
-    --color-mulde: rgb(255 255 255 / 0.9);
-    --color-segment: #fff;
-    --color-gelb: #d9a400;
-    --abdunkeln: 18%;
-          --leiste: rgb(249 249 249 / 0.88);
-  --leiste-rand: rgb(0 0 0 / 0.18);
-    color-scheme: light;
+/* Am PC (ab 768 px) gibt es statt der Leiste unten eine Seitenleiste links */
+@media (min-width: 768px) {
+  :root {
+    --dock-abstand: 32px;
   }
+}
+
+/* Der Schein wechselt weich die Farbe, wenn du die Seite wechselst (Browser ohne @property: sofort) */
+@property --akzent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0a84ff;
+}
+html {
+  transition: --akzent 500ms ease;
+}
+
+/* Light Mode: helles Glas auf hellem Grund.
+   data-theme setzt core/darstellung.ts ("hell" oder "dunkel"; "Automatisch" wird dort schon aufgelöst). */
+html[data-theme='hell'] {
+  --color-grund: #eef0f6;
+  --color-text: #000;
+  --color-karte: rgb(255 255 255 / 0.62);
+  --color-karte2: rgb(0 0 0 / 0.06);
+  --color-linie: rgb(0 0 0 / 0.1);
+  --color-grau: #6e6e73;
+  --color-leer: rgb(0 0 0 / 0.1);
+  --color-mulde: rgb(255 255 255 / 0.9);
+  --color-segment: rgb(255 255 255 / 0.95);
+  --color-gelb: #d9a400;
+  --color-sheet: rgb(250 250 252 / 0.86);
+  --color-hinweis: #ffffff;
+  --glas-rand: rgb(255 255 255 / 0.75);
+  --schatten-glas: 0 8px 32px rgb(0 0 0 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --schatten-sheet: 0 -12px 48px rgb(0 0 0 / 0.15), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --leiste: rgb(255 255 255 / 0.66);
+  --leiste-rand: rgb(0 0 0 / 0.1);
+  --schein: 20%;
+  --text-misch: #000;
+  --text-anteil: 18%;
+  color-scheme: light;
 }
 
 html,
 body,
 #root {
   height: 100%;
+}
+html {
   background: var(--color-grund);
   color: var(--color-text);
+}
+
+/* Der Schein: zwei Lichtflecken in der Akzentfarbe der Seite und einer in Lila. Er liegt auf #root und
+   bleibt stehen, während der Inhalt darüber scrollt. */
+#root {
+  background:
+    radial-gradient(820px 620px at 8% 0%, color-mix(in srgb, var(--akzent) var(--schein), transparent), transparent 70%),
+    radial-gradient(760px 640px at 95% 35%, color-mix(in srgb, #bf5af2 calc(var(--schein) * 0.55), transparent), transparent 70%),
+    radial-gradient(720px 520px at 40% 105%, color-mix(in srgb, var(--akzent) calc(var(--schein) * 0.6), transparent), transparent 70%),
+    var(--color-grund);
 }
 
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums; /* Zahlen gleich breit, damit Uhrzeiten und Werte nicht springen */
   /* Verhindert das "Gummiband"-Wackeln und blaues Antippen-Highlight auf dem iPhone */
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
@@ -86,6 +121,25 @@ textarea {
   -webkit-user-select: text;
   user-select: text;
   font-size: 16px;
+}
+
+/* GLAS: Jede Fläche in Kartenfarbe mit rundem Rand ist eine Glaskarte und bekommt die feine Kante
+   und den weichen Schatten dazu. So sehen alle Karten der App gleich aus, ohne jede Datei anzufassen.
+   Weichzeichner (backdrop-filter) gibt es nur bei schwebenden Flächen (Leiste, Sheet, Suche), weil
+   hinter normalen Karten nur der ruhige Schein liegt und das Weichzeichnen dort nichts bringt, aber Akku kostet. */
+.bg-karte.rounded-3xl,
+.bg-karte.rounded-2xl,
+.bg-karte.rounded-t-3xl,
+.bg-karte.rounded-full {
+  border: 1px solid var(--glas-rand);
+  box-shadow: var(--schatten-glas);
+}
+
+/* Fokusring für die Tastatur am PC (bei Maus und Finger unsichtbar) */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 /* Sanfte Druck-Animation für alles Antippbare */
