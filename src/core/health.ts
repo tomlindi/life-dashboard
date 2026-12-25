@@ -12,7 +12,10 @@ const MINUTE = 60_000
 
 // ---------- Arten ----------
 
-export type HealthArt = 'schritte' | 'schlaf' | 'gewicht' | 'groesse' | 'kfa' | 'wasser' | 'alkohol' | 'kalorien' | 'protein' | 'kohlenhydrate' | 'fett' | 'puls' | 'ruhepuls'
+export type HealthArt =
+  | 'schritte' | 'schlaf' | 'gewicht' | 'groesse' | 'kfa' | 'wasser' | 'alkohol' | 'kalorien' | 'protein' | 'kohlenhydrate' | 'fett' | 'puls' | 'ruhepuls'
+  // Weitere Werte, die Uhren wie Garmin an Apple Health schicken (je nach Modell und Freigabe in Health)
+  | 'aktivEnergie' | 'ruheEnergie' | 'distanz' | 'stockwerke' | 'hrv' | 'sauerstoff' | 'atemfrequenz' | 'blutdruckSys' | 'blutdruckDia' | 'achtsamkeit' | 'vo2max'
 
 /** Erkennt die Art, auch mit anderer Schreibweise oder auf Englisch. Unbekannt -> null. */
 export function healthArt(roh: unknown): HealthArt | null {
@@ -36,14 +39,28 @@ export function healthArt(roh: unknown): HealthArt | null {
   if (/^(fett|fat|total ?fat)$/.test(s)) return 'fett'
   if (/^(puls|herzfrequenz|heart ?rate)$/.test(s)) return 'puls'
   if (/^(ruhepuls|ruheherzfrequenz|resting ?heart ?rate)$/.test(s)) return 'ruhepuls'
+  if (/^(aktive ?energie|aktivenergie|aktive ?kalorien|active ?energy( burned)?|active ?calories)$/.test(s)) return 'aktivEnergie'
+  if (/^(ruheenergie|ruhe ?energie|grundumsatz|resting ?energy|basal ?energy( burned)?|resting ?calories)$/.test(s)) return 'ruheEnergie'
+  if (/^(distanz|strecke|gehen ?\+? ?laufen( distanz)?|distanz gehen ?\+? ?laufen|walking ?\+? ?running ?distance|distance)$/.test(s)) return 'distanz'
+  if (/^(stockwerke|etagen|treppen|flights ?climbed|floors( climbed)?)$/.test(s)) return 'stockwerke'
+  if (/^(hrv|herzfrequenzvariabilitaet|heart ?rate ?variability)$/.test(s)) return 'hrv'
+  if (/^(sauerstoff|blutsauerstoff|sauerstoffsaettigung|spo2|pulse ?ox|blood ?oxygen|oxygen ?saturation)$/.test(s)) return 'sauerstoff'
+  if (/^(atemfrequenz|atmung|respiration|respiratory ?rate)$/.test(s)) return 'atemfrequenz'
+  if (/^(blutdruck ?sys(tolisch)?|systolisch|blood ?pressure ?systolic|systolic)$/.test(s)) return 'blutdruckSys'
+  if (/^(blutdruck ?dia(stolisch)?|diastolisch|blood ?pressure ?diastolic|diastolic)$/.test(s)) return 'blutdruckDia'
+  if (/^(achtsamkeit|achtsamkeitsminuten|achtsame ?minuten|mindful ?minutes|mindfulness|mindful ?session)$/.test(s)) return 'achtsamkeit'
+  if (/^(vo2 ?max|cardiofitness|cardio ?fitness)$/.test(s)) return 'vo2max'
   return null
 }
 
 /** Arten, bei denen der Durchschnitt des Tages zählt (viele Messungen pro Tag). */
-export const TAGESMITTEL: HealthArt[] = ['puls']
+export const TAGESMITTEL: HealthArt[] = ['puls', 'hrv', 'sauerstoff', 'atemfrequenz']
 
 /** Arten, die pro Tag addiert werden (alle übrigen: der letzte Messwert des Tages zählt). */
-export const TAGESSUMMEN: HealthArt[] = ['schritte', 'wasser', 'alkohol', 'kalorien', 'protein', 'kohlenhydrate', 'fett']
+export const TAGESSUMMEN: HealthArt[] = ['schritte', 'wasser', 'alkohol', 'kalorien', 'protein', 'kohlenhydrate', 'fett', 'aktivEnergie', 'ruheEnergie', 'distanz', 'stockwerke', 'achtsamkeit']
+
+/** Arten, deren Wert die Dauer der Messung ist (Start bis Ende), wenn der Kurzbefehl keine Zahl mitschickt. */
+export const DAUER_ARTEN: HealthArt[] = ['achtsamkeit']
 
 /** Anzeige-Namen, z. B. für die Import-Meldung. */
 export const ART_NAMEN: Record<HealthArt, string> = {
@@ -60,6 +77,24 @@ export const ART_NAMEN: Record<HealthArt, string> = {
   fett: 'Fett',
   puls: 'Puls',
   ruhepuls: 'Ruhepuls',
+  aktivEnergie: 'Aktive Energie',
+  ruheEnergie: 'Ruheenergie',
+  distanz: 'Distanz',
+  stockwerke: 'Stockwerke',
+  hrv: 'HRV',
+  sauerstoff: 'Blutsauerstoff',
+  atemfrequenz: 'Atemfrequenz',
+  blutdruckSys: 'Blutdruck sys.',
+  blutdruckDia: 'Blutdruck dia.',
+  achtsamkeit: 'Achtsamkeit',
+  vo2max: 'VO2max',
+}
+
+/** Einheit, in der die App den Wert speichert und anzeigt. */
+export const ART_EINHEIT: Record<HealthArt, string> = {
+  schritte: '', schlaf: 'h', gewicht: 'kg', groesse: 'cm', kfa: '%', wasser: 'ml', alkohol: '', kalorien: 'kcal', protein: 'g', kohlenhydrate: 'g', fett: 'g',
+  puls: 'bpm', ruhepuls: 'bpm', aktivEnergie: 'kcal', ruheEnergie: 'kcal', distanz: 'km', stockwerke: '', hrv: 'ms', sauerstoff: '%', atemfrequenz: '/min',
+  blutdruckSys: 'mmHg', blutdruckDia: 'mmHg', achtsamkeit: 'min', vo2max: '',
 }
 
 // ---------- Zahlen lesen ----------
@@ -91,7 +126,8 @@ export function leseZahl(x: unknown): number {
 
 /**
  * Rechnet in die Standardeinheit der App um:
- * Gewicht kg · Größe cm · KFA % · Wasser ml · Kalorien kcal · Makros g · Puls pro Minute · Schritte/Alkohol Anzahl.
+ * Gewicht kg · Größe cm · KFA % · Wasser ml · Kalorien/Energie kcal · Makros g · Puls/Atemfrequenz pro Minute ·
+ * Distanz km · Blutsauerstoff % · HRV ms · Achtsamkeit min · Schritte/Alkohol/Stockwerke Anzahl.
  * `einheit` ist das Feld "einheit" plus der Text aus "wert" (z. B. "72,4 kg").
  */
 export function inStandardEinheit(art: HealthArt, zahl: number, einheit: string): number {
@@ -121,7 +157,24 @@ export function inStandardEinheit(art: HealthArt, zahl: number, einheit: string)
       return /\bmg\b/.test(e) ? zahl / 1000 : zahl
     case 'puls':
     case 'ruhepuls':
-      return /\/\s*s\b/.test(e) ? zahl * 60 : zahl // Schläge pro Sekunde -> pro Minute
+    case 'atemfrequenz':
+      return /\/\s*s\b/.test(e) ? zahl * 60 : zahl // pro Sekunde -> pro Minute
+    case 'aktivEnergie':
+    case 'ruheEnergie':
+      return /\bkj\b/.test(e) ? zahl / 4.184 : zahl
+    case 'distanz':
+      if (/\bkm\b/.test(e)) return zahl
+      if (/\bmi\b|meile|mile/.test(e)) return zahl * 1.609344
+      if (/\bm\b|meter/.test(e) || zahl > 200) return zahl / 1000 // Meter -> km
+      return zahl
+    case 'sauerstoff':
+      return zahl <= 1 ? zahl * 100 : zahl // 0,97 -> 97 %
+    case 'hrv':
+      return /\bs\b/.test(e) && zahl < 5 ? zahl * 1000 : zahl // Sekunden -> ms
+    case 'achtsamkeit':
+      if (/\bs(ek|ec)?\b|sekunde|second/.test(e)) return zahl / 60
+      if (/\bh\b|std|stunde|hour/.test(e)) return zahl * 60
+      return zahl
     default:
       return zahl
   }

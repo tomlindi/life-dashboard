@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto' // muss als Erstes kommen: stellt "indexedDB" in Node bereit
 import { db, holeEinstellung } from '../../src/core/db'
 import { importiere, leseImportText, zusammenfassung } from '../../src/core/import'
-import { groessterVerlust, inStandardEinheit, leseZahl, naechte, schlafIndex } from '../../src/core/health'
+import { groessterVerlust, healthArt, inStandardEinheit, leseZahl, naechte, schlafIndex } from '../../src/core/health'
 import { erholung } from '../../src/core/erholung'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
 import { heute, tagPlus } from '../../src/core/datum'
@@ -338,6 +338,21 @@ await importiere(leseImportText(import1))
 pruefe('Garmin-Score übersteht erneuten Import (Health-Phasen)', (await db.schlaf.get(H))?.garminScore, 81)
 await importiere({ schlaf: [{ datum: H, stunden: 7 }] })
 pruefe('Garmin-Score übersteht erneuten Import (Tageswert)', (await db.schlaf.get(H))?.garminScore, 81)
+
+// ---------- 15. Weitere Werte von der Uhr (Garmin über Apple Health) ----------
+console.log('\n15. Weitere Werte von der Uhr')
+pruefe('Namen werden erkannt (deutsch/englisch)', ['Aktive Energie', 'Ruheenergie', 'Gehen + Laufen Distanz', 'Stockwerke', 'Herzfrequenzvariabilität', 'Blutsauerstoff', 'Atemfrequenz', 'Blutdruck systolisch', 'Blutdruck diastolisch', 'Achtsamkeitsminuten', 'VO2max', 'Resting Energy', 'Flights Climbed', 'Oxygen Saturation'].map(healthArt), ['aktivEnergie', 'ruheEnergie', 'distanz', 'stockwerke', 'hrv', 'sauerstoff', 'atemfrequenz', 'blutdruckSys', 'blutdruckDia', 'achtsamkeit', 'vo2max', 'ruheEnergie', 'stockwerke', 'sauerstoff'])
+pruefe('Einheiten: 8.432 m = 8,43 km · 0,97 = 97 % · 2.100 kJ = 502 kcal', [ungefaehr(inStandardEinheit('distanz', 8432, 'm')), inStandardEinheit('sauerstoff', 0.97, ''), Math.round(inStandardEinheit('aktivEnergie', 2100, 'kJ'))], [8.43, 97, 502])
+await importiere(leseImportText([
+  health('aktivEnergie', zeit(H, '00:00'), zeit(H, '23:59'), '612 kcal'),
+  health('distanz', zeit(H, '00:00'), zeit(H, '23:59'), '6,4 km'),
+  health('hrv', zeit(H, '03:00'), zeit(H, '03:00'), '48 ms'),
+  health('hrv', zeit(H, '04:00'), zeit(H, '04:00'), '56 ms'),
+  health('sauerstoff', zeit(H, '04:00'), zeit(H, '04:00'), '0,96'),
+  health('achtsamkeit', zeit(H, '20:00'), zeit(H, '20:12'), ''),
+].join('\n')))
+const tw = async (art: Parameters<typeof tageswerte>[1]) => tageswerte(await ladeHealth(art, H, H), art).get(H)
+pruefe('Aktive Energie 612, Distanz 6,4 km, HRV Ø 52, SpO2 96 %, Achtsamkeit 12 min', [await tw('aktivEnergie'), await tw('distanz'), await tw('hrv'), await tw('sauerstoff'), await tw('achtsamkeit')], [612, 6.4, 52, 96, 12])
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')
 process.exit(fehler ? 1 : 0)

@@ -1,4 +1,5 @@
 // Bereich "Körper": Gewicht, Körperfettanteil (KFA), Größe, Ruhepuls und Puls mit Verlauf, dazu der BMI.
+// Dazu Herz- und Atemwerte von der Uhr (HRV, Blutsauerstoff, Atemfrequenz, VO2max, Blutdruck), aber nur, wenn welche da sind.
 // Gewicht kommt aus Apple Health oder deiner eigenen Eingabe (dieselbe Tabelle wie bei Fitness),
 // KFA, Größe und Puls kommen nur aus Apple Health (über Life Sync).
 import { useState } from 'react'
@@ -101,6 +102,12 @@ export default function KoerperSeite() {
   const groesse = useHealthVerlauf('groesse')
   const ruhepuls = useHealthVerlauf('ruhepuls')
   const puls = useHealthVerlauf('puls')
+  const hrv = useHealthVerlauf('hrv')
+  const sauerstoff = useHealthVerlauf('sauerstoff')
+  const atem = useHealthVerlauf('atemfrequenz')
+  const vo2 = useHealthVerlauf('vo2max')
+  const sys = useHealthVerlauf('blutdruckSys')
+  const dia = useHealthVerlauf('blutdruckDia')
   const cm = groesse.at(-1)?.wert
   const bmi = gewicht && cm ? gewicht.kg / (cm / 100) ** 2 : undefined
   const einordnung = bmi ? bmiEinordnung(bmi) : undefined
@@ -123,6 +130,21 @@ export default function KoerperSeite() {
           </div>
           <Wert titel="Ruhepuls" wert={ruhepuls.at(-1)?.wert} einheit="bpm" health />
           <Wert titel="Ø Puls am Tag" wert={puls.at(-1)?.wert} einheit="bpm" health />
+          {hrv.length > 0 && <Wert titel="HRV" wert={hrv.at(-1)?.wert} einheit="ms" health />}
+          {sauerstoff.length > 0 && <Wert titel="Blutsauerstoff" wert={sauerstoff.at(-1)?.wert} einheit="%" health />}
+          {atem.length > 0 && <Wert titel="Atemfrequenz" wert={atem.at(-1)?.wert} einheit="/min" health />}
+          {vo2.length > 0 && <Wert titel="VO2max" wert={vo2.at(-1)?.wert} einheit="" health />}
+          {sys.length > 0 && (
+            <div className="min-w-0">
+              <p className="flex items-center gap-1 text-[13px] text-grau">
+                Blutdruck <HealthSymbol groesse={11} />
+              </p>
+              <p className="text-[28px] font-bold leading-tight">
+                {zahl(sys.at(-1)!.wert, 0)}/{dia.length ? zahl(dia.at(-1)!.wert, 0) : '–'}
+                <span className="ml-1 text-[15px] font-medium text-grau">mmHg</span>
+              </p>
+            </div>
+          )}
         </div>
         <p className="mt-3 text-[12px] leading-snug text-grau">
           {bmi
@@ -134,6 +156,13 @@ export default function KoerperSeite() {
       <GewichtKarte />
       <VerlaufKarte titel="Ruhepuls" einheit="bpm" werte={ruhepuls} farbe="#FF375F" />
       <VerlaufKarte titel="Ø Puls am Tag" einheit="bpm" werte={puls} farbe="#FF6482" />
+      {/* Diese Werte schicken nur manche Uhren an Health: Karte nur zeigen, wenn es Werte gibt */}
+      {hrv.length > 0 && <VerlaufKarte titel="Herzfrequenzvariabilität (HRV)" einheit="ms" werte={hrv} farbe="#BF5AF2" />}
+      {sauerstoff.length > 0 && <VerlaufKarte titel="Blutsauerstoff" einheit="%" werte={sauerstoff} farbe="#64D2FF" />}
+      {atem.length > 0 && <VerlaufKarte titel="Atemfrequenz" einheit="/min" werte={atem} farbe="#5AC8FA" />}
+      {vo2.length > 0 && <VerlaufKarte titel="VO2max" einheit="" werte={vo2} farbe="#30D158" />}
+      {sys.length > 0 && <VerlaufKarte titel="Blutdruck systolisch" einheit="mmHg" werte={sys} farbe="#FF453A" />}
+      {dia.length > 0 && <VerlaufKarte titel="Blutdruck diastolisch" einheit="mmHg" werte={dia} farbe="#FF9F0A" />}
       <VerlaufKarte titel="Körperfettanteil" einheit="%" werte={kfa} farbe="#FF9F0A" />
       <VerlaufKarte titel="Größe" einheit="cm" werte={groesse} farbe={FARBE} />
     </Seite>

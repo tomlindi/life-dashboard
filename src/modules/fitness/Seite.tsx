@@ -14,6 +14,7 @@ import Ring from '../../core/ui/Ring'
 import { SPORTARTEN, istWorkoutTermin, sportart } from './arten'
 import { GewichtKarte, SchritteDiagramm, WorkoutDiagramm } from './Diagramme'
 import Jahresansicht from './Jahresansicht'
+import UhrAktivitaet from './UhrAktivitaet'
 import WorkoutFormular from './WorkoutFormular'
 import WorkoutListe from './WorkoutListe'
 import { ohneDoppelte } from './workouts'
@@ -140,6 +141,7 @@ export default function FitnessSeite() {
       <WorkoutDiagramm />
       <GewichtKarte />
       <SchritteDiagramm />
+      <UhrAktivitaet />
 
       {/* Geplante Workouts aus dem Kalender */}
       {geplant.length > 0 && (

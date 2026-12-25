@@ -151,6 +151,26 @@ Alle Health-Werte haben **dasselbe Format**. Du baust den Text also nur einmal u
 | `protein`, `kohlenhydrate`, `fett` | Protein, Kohlenhydrate, Fett gesamt | Gruppieren nach Tag; g |
 | `ruhepuls` | Ruheherzfrequenz | ein Wert pro Tag |
 | `puls` | Herzfrequenz | **Gruppieren nach: Tag**, sonst kommen sehr viele Einzelwerte. Die App zeigt den Durchschnitt pro Tag |
+| `aktivEnergie` | Aktive Energie | Gruppieren nach Tag; kcal (kJ wird umgerechnet) |
+| `ruheEnergie` | Ruheenergie | Gruppieren nach Tag; kcal |
+| `distanz` | Distanz (Gehen + Laufen) | Gruppieren nach Tag; km, m oder mi |
+| `stockwerke` | Stockwerke | Gruppieren nach Tag |
+| `hrv` | Herzfrequenzvariabilität | ms; mehrere Werte pro Nacht -> Durchschnitt |
+| `sauerstoff` | Blutsauerstoff | „0,97“ oder „97 %“ |
+| `atemfrequenz` | Atemfrequenz | Atemzüge pro Minute; Durchschnitt pro Tag |
+| `blutdruckSys`, `blutdruckDia` | Blutdruck (systolisch / diastolisch) | mmHg |
+| `achtsamkeit` | Achtsamkeitsminuten | Dauer aus Start/Ende, falls kein Wert kommt |
+| `vo2max` | Cardiofitness (VO2max) | ein Wert, wenn vorhanden |
+
+**Welche Werte schickt deine Uhr?** Das hängt vom Modell und von der Freigabe ab. Nachsehen: **Health → Profilbild → Apps → Garmin Connect**. Dort steht, welche Kategorien Garmin Connect in Health schreiben darf. Baue nur für diese einen Block, die anderen bleiben in Life einfach leer. Neue Werte erscheinen in Life bei **Fitness → Aktivität von der Uhr** (Energie, Distanz, Stockwerke, Achtsamkeit) und bei **Körper** (Ruhepuls, Puls, HRV, Blutsauerstoff, Atemfrequenz, VO2max, Blutdruck). Karten ohne Werte bleiben ausgeblendet.
+
+#### Als eigener Kurzbefehl „Dashboard Health“
+Am übersichtlichsten ist ein dritter Unter-Kurzbefehl neben „Dashboard Kalender“ und „Dashboard Erinnerung“. Für **jede** Art aus der Tabelle:
+1. **„Health-Messungen suchen“**: Typ = die Art, Startdatum *ist in den letzten* **7 Tagen**, Sortieren nach Startdatum, Limit aus. *Gruppieren nach Tag* nur, wo es in der Tabelle steht.
+2. **„Wiederholen mit jedem“** → **„Text“** mit der Zeile oben (`art` passend ändern, 🟦 = Objekt wiederholen › Startdatum / Enddatum (ISO 8601, mit Zeit) / Wert / Einheit).
+3. **„Text kombinieren“** mit **Neue Zeilen** → **„Zu Variable hinzufügen“** `Health` (hängt alle Arten aneinander).
+
+Am Ende: **„Text kombinieren“** von `Health` mit Neue Zeilen → **„Ausgabe stoppen und ausgeben“**. In „Life Sync“ dann zusätzlich **„Kurzbefehl ausführen“ → Dashboard Health** und die Ausgabe als dritte Zeile in den Text vor „In Zwischenablage kopieren“.
 
 So reagiert die App:
 - `wert` darf Einheit und Komma enthalten (`"72,4 kg"`, `"1,5 l"`). Die Zahl wird herausgelesen.
@@ -172,7 +192,7 @@ Diese Zeilen kannst du einfach mit allen anderen Zeilen (Termine mit `"typ":"ter
 2. Aktion **„In Zwischenablage kopieren“**
 3. Optional: Aktion **„Mitteilung anzeigen“**: „Daten kopiert – jetzt Life öffnen und importieren“
 
-**Erster Start:** iOS fragt einmal, ob der Kurzbefehl auf Health, Kalender und Erinnerungen zugreifen darf. Erlaube alles (bei Health: die Kategorien Schritte, Workouts, Schlaf, Gewicht, Herzfrequenz, Ruheherzfrequenz).
+**Erster Start:** iOS fragt einmal, ob der Kurzbefehl auf Health, Kalender und Erinnerungen zugreifen darf. Erlaube alles (bei Health: alle Kategorien, die du abfragst, z. B. Schritte, Schlaf, Gewicht, Herzfrequenz, Ruheherzfrequenz, HRV, Blutsauerstoff, Atemfrequenz, aktive Energie).
 
 **Testen:** Füge vor „In Zwischenablage kopieren“ kurz eine **„Schnellansicht“** ein. Dann siehst du den Text. Kopiere ihn notfalls und füge ihn in der App unter **Mehr → Daten importieren → Text einfügen** ein. Dort bekommst du eine verständliche Fehlermeldung, falls etwas nicht stimmt.
 

@@ -23,7 +23,7 @@ import { db, holeEinstellung, setzeEinstellung, type Quelle } from './db'
 import { aufgabeId, alteAufgabeId, importierteTerminId, terminId, type AppleAktion } from './apple'
 import { vergibKalenderFarben } from '../modules/kalender/farben'
 import { tagString, tagPlus, heute } from './datum'
-import { ART_NAMEN, healthArt, inStandardEinheit, leseZahl, nachtVon, naechte, schlafPhase, type HealthArt } from './health'
+import { ART_NAMEN, DAUER_ARTEN, healthArt, inStandardEinheit, leseZahl, nachtVon, naechte, schlafPhase, type HealthArt } from './health'
 
 // ---------- Hilfsfunktionen zum "Aufräumen" der Eingabedaten ----------
 
@@ -323,6 +323,8 @@ export async function importiere(o: Record<string, unknown>): Promise<ImportErge
       if (art !== 'schlaf') {
         const z = leseZahl(text)
         if (Number.isFinite(z)) wert = art ? Math.round(inStandardEinheit(art, z, `${einheit ?? ''} ${text}`) * 100) / 100 : z
+        // z. B. Achtsamkeit: Health liefert oft nur Start und Ende, der Wert ist dann die Dauer in Minuten
+        else if (art && DAUER_ARTEN.includes(art) && ende && ende > start) wert = Math.round((ende.getTime() - start.getTime()) / 600) / 100
         else if (art) {
           healthKaputt++ // bekannte Art, aber keine Zahl im Wert
           continue
