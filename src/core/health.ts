@@ -17,7 +17,7 @@ export type HealthArt =
   // Weitere Werte, die Uhren wie Garmin an Apple Health schicken (je nach Modell und Freigabe in Health)
   | 'aktivEnergie' | 'ruheEnergie' | 'distanz' | 'stockwerke' | 'hrv' | 'sauerstoff' | 'atemfrequenz' | 'blutdruckSys' | 'blutdruckDia' | 'achtsamkeit' | 'vo2max'
   // Nur direkt von Garmin (über den Worker), nicht aus Apple Health
-  | 'bodyBattery' | 'stress'
+  | 'bodyBattery' | 'stress' | 'bodyBatteryMin' | 'bodyBatteryJetzt' | 'hrvNormUnten' | 'hrvNormOben'
 
 /** Erkennt die Art, auch mit anderer Schreibweise oder auf Englisch. Unbekannt -> null. */
 export function healthArt(roh: unknown): HealthArt | null {
@@ -54,6 +54,10 @@ export function healthArt(roh: unknown): HealthArt | null {
   if (/^(vo2 ?max|cardiofitness|cardio ?fitness)$/.test(s)) return 'vo2max'
   if (/^(body ?battery|bodybattery)$/.test(s)) return 'bodyBattery'
   if (/^(stress|stresslevel|stress ?level)$/.test(s)) return 'stress'
+  if (s === 'bodybatterymin') return 'bodyBatteryMin'
+  if (s === 'bodybatteryjetzt') return 'bodyBatteryJetzt'
+  if (s === 'hrvnormunten') return 'hrvNormUnten'
+  if (s === 'hrvnormoben') return 'hrvNormOben'
   return null
 }
 
@@ -94,13 +98,17 @@ export const ART_NAMEN: Record<HealthArt, string> = {
   vo2max: 'VO2max',
   bodyBattery: 'Body Battery',
   stress: 'Stress',
+  bodyBatteryMin: 'Body Battery (Tiefstwert)',
+  bodyBatteryJetzt: 'Body Battery (zuletzt)',
+  hrvNormUnten: 'HRV-Normalbereich unten',
+  hrvNormOben: 'HRV-Normalbereich oben',
 }
 
 /** Einheit, in der die App den Wert speichert und anzeigt. */
 export const ART_EINHEIT: Record<HealthArt, string> = {
   schritte: '', schlaf: 'h', gewicht: 'kg', groesse: 'cm', kfa: '%', wasser: 'ml', alkohol: '', kalorien: 'kcal', protein: 'g', kohlenhydrate: 'g', fett: 'g',
   puls: 'bpm', ruhepuls: 'bpm', aktivEnergie: 'kcal', ruheEnergie: 'kcal', distanz: 'km', stockwerke: '', hrv: 'ms', sauerstoff: '%', atemfrequenz: '/min',
-  blutdruckSys: 'mmHg', blutdruckDia: 'mmHg', achtsamkeit: 'min', vo2max: '', bodyBattery: '', stress: '',
+  blutdruckSys: 'mmHg', blutdruckDia: 'mmHg', achtsamkeit: 'min', vo2max: '', bodyBattery: '', stress: '', bodyBatteryMin: '', bodyBatteryJetzt: '', hrvNormUnten: 'ms', hrvNormOben: 'ms',
 }
 
 /**
@@ -324,7 +332,7 @@ export function schlafIndex(nacht: Nacht, zielStunden: number, vorher: Nacht[]):
 
   // Regelmäßigkeit: ohne Vergleichsnächte volle Punkte (es gibt noch nichts zu vergleichen)
   const vergleich = vorher
-    .filter((n) => n.datum < nacht.datum)
+    .filter((n) => n.datum < nacht.datum && n.einschlafen)
     .sort((a, b) => b.datum.localeCompare(a.datum))
     .slice(0, 7)
   let regel = 1
@@ -344,7 +352,31 @@ export function schlafIndex(nacht: Nacht, zielStunden: number, vorher: Nacht[]):
         { name: 'Dauer', punkte: 60 * dauer, max: 60 },
         { name: 'Regelmäßigkeit', punkte: 40 * regel, max: 40 },
       ]
-  return { wert: Math.round(teile.reduce((s, t) => s + t.punkte, 0)), teile: teile.map((t) => ({ ...t, punkte: Math.round(t.punkte) })) }
+  // Ohne Einschlafzeit lässt sich die Regelmäßigkeit nicht bewerten: weglassen und den Rest auf 100 hochrechnen
+  const genutzt = nacht.einschlafen ? teile : teile.filter((t) => t.name !== 'Regelmäßigkeit')
+  const faktor = 100 / genutzt.reduce((s, t) => s + t.max, 0)
+  return { wert: Math.round(genutzt.reduce((s, t) => s + t.punkte, 0) * faktor), teile: genutzt.map((t) => ({ ...t, punkte: Math.round(t.punkte) })) }
+}
+
+/**
+ * Eine Nacht aus einem Schlaf-Eintrag von Garmin direkt (Phasen in Minuten statt einzelner Abschnitte).
+ * Ohne Phasen -> null. Ohne Einschlaf-/Aufwachzeit sind diese Felder leer ('').
+ */
+export function nachtAusGarmin(s: { datum: string; stunden: number; tiefMin?: number; remMin?: number; leichtMin?: number; wachMin?: number; einschlafen?: string; aufwachen?: string }): Nacht | null {
+  if (s.tiefMin === undefined && s.remMin === undefined && s.leichtMin === undefined) return null
+  const tief = s.tiefMin ?? 0
+  const rem = s.remMin ?? 0
+  const kern = s.leichtMin ?? 0
+  const schlafMin = tief + rem + kern || Math.round(s.stunden * 60)
+  if (!schlafMin) return null
+  return {
+    datum: s.datum,
+    einschlafen: s.einschlafen ?? '',
+    aufwachen: s.aufwachen ?? '',
+    minuten: { kern, tief, rem, wach: s.wachMin ?? 0, schlafend: 0, bett: 0 },
+    schlafMin,
+    hatPhasen: true,
+  }
 }
 
 /** Farbe für einen Schlafindex: grün ab 80, gelb ab 60, sonst orange. */

@@ -25,6 +25,10 @@ export interface Workout {
   notiz?: string
   garminId?: string // Garmin-Aktivität, die zu diesem Workout gehört (erkennt Duplikate beim Abgleich)
   pulsSchnitt?: number // Ø Puls der Einheit (von Garmin)
+  pulsMax?: number // höchster Puls der Einheit (von Garmin)
+  zonenMin?: number[] // Minuten in Pulszone 1 bis 5 (von Garmin)
+  trainingseffekt?: number // aerober Trainingseffekt 0 bis 5 (von Garmin)
+  garminLast?: number // Trainingslast laut Garmin (EPOC)
 }
 
 export interface Schritte {
@@ -235,7 +239,15 @@ export interface Schlaf {
   datum: string // der Tag, an dem du aufgewacht bist
   stunden: number
   qualitaet?: number // 1 bis 5
-  garminScore?: number // Garmin Sleep Score 0 bis 100 (freiwillig, von Hand eingetragen)
+  garminScore?: number // Garmin Sleep Score 0 bis 100 (von Hand oder von Garmin direkt)
+  // Von Garmin direkt (über den Worker): Phasen in Minuten, Einschlaf-/Aufwachzeit (ISO), Nickerchen am Tag
+  tiefMin?: number
+  remMin?: number
+  leichtMin?: number
+  wachMin?: number
+  einschlafen?: string
+  aufwachen?: string
+  nickerchenMin?: number
   quelle: Quelle
   demo?: boolean
 }

@@ -69,7 +69,7 @@ function Rahmen() {
 }
 
 export default function App() {
-  // Garmin: beim Öffnen und beim Zurückkehren in die App abgleichen (höchstens alle 30 Minuten)
+  // Garmin: beim Öffnen und beim Zurückkehren in die App abgleichen (höchstens alle 5 Minuten)
   useEffect(() => {
     garminAutoAbgleich()
     const sichtbar = () => document.visibilityState === 'visible' && garminAutoAbgleich()

@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type HealthWert } from './db'
 import { heute, tagPlus } from './datum'
-import { TAGESMITTEL, TAGESSUMMEN, bevorzugeGarmin, naechte, type HealthArt, type Nacht } from './health'
+import { TAGESMITTEL, TAGESSUMMEN, bevorzugeGarmin, nachtAusGarmin, naechte, type HealthArt, type Nacht } from './health'
 
 /** So viele ml zählt ein Glas beim Wasser-Zähler. */
 export const GLAS_ML = 250
@@ -53,8 +53,22 @@ export function useHealthVerlauf(art: HealthArt): { datum: string; wert: number 
   )
 }
 
-/** Hook: Nächte aus den Health-Schlafphasen der letzten `tage` Tage, neueste zuerst. */
+/**
+ * Nächte der letzten `tage` Tage, neueste zuerst: aus den Health-Schlafphasen und aus Garmin direkt.
+ * Gibt es für eine Nacht beides, zählt Garmin (gleiche Regel wie bei den Tageswerten).
+ */
+export async function ladeNaechte(von: string, bis: string): Promise<Nacht[]> {
+  const ausHealth = naechte(await ladeHealth('schlaf', von, bis))
+  const ausGarmin = (await db.schlaf.where('datum').between(von, bis, true, true).toArray())
+    .filter((s) => s.quelle === 'garmin')
+    .map(nachtAusGarmin)
+    .filter((n): n is Nacht => n !== null)
+  const garminTage = new Set(ausGarmin.map((n) => n.datum))
+  return [...ausGarmin, ...ausHealth.filter((n) => !garminTage.has(n.datum))].sort((a, b) => b.datum.localeCompare(a.datum))
+}
+
+/** Hook: Nächte (Health + Garmin) der letzten `tage` Tage, neueste zuerst. */
 export function useHealthNaechte(tage = 60): Nacht[] {
   const von = tagPlus(heute(), -tage)
-  return useLiveQuery(async () => naechte(await ladeHealth('schlaf', von, heute())), [von]) ?? []
+  return useLiveQuery(() => ladeNaechte(von, heute()), [von]) ?? []
 }

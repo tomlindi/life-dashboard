@@ -3,7 +3,7 @@
 // und demselben Zugangscode. Er erlaubt Anfragen von https://tomlindi.github.io, also auch von Life.
 //
 // Weg der Daten: Uhr → Garmin Connect am Handy → Garmin-Server → dein Worker → Life.
-// Abgeglichen wird beim Öffnen der App (wenn der letzte Abgleich über 30 Minuten her ist) oder per Knopf.
+// Abgeglichen wird beim Öffnen der App und beim Zurückkehren in die App (wenn der letzte Abgleich über 5 Minuten her ist) oder per Knopf.
 // Im Hintergrund läuft nichts. Alles landet lokal in der Datenbank.
 //
 // Adresse und Code liegen nur im localStorage dieses Geräts, nicht in der Datenbank und damit nicht im Backup.
@@ -17,7 +17,7 @@ const TAG_MS = 86_400_000
 /** Beim ersten Abgleich so viele Tage zurück (der Worker erlaubt höchstens 31). */
 export const ERSTER_ABGLEICH_TAGE = 28
 /** Beim Öffnen der App nur abgleichen, wenn der letzte Abgleich länger her ist. */
-export const AUTO_ABSTAND_MS = 30 * 60_000
+export const AUTO_ABSTAND_MS = 5 * 60_000
 
 // ---------- Verbindung (nur auf diesem Gerät) ----------
 
@@ -130,6 +130,19 @@ function nachDatum(o: unknown, aus = new Map<string, Roh>()): Map<string, Roh> {
   return aus
 }
 
+/** Zeitpunkt unter einem der Pfade als ISO: Garmin liefert Millisekunden (GMT) oder Text. */
+function zeitBei(o: Roh | undefined, ...pfade: string[]): string | undefined {
+  for (const p of pfade) {
+    const x = istObjekt(o) ? o[p] : undefined
+    if (typeof x === 'number' && x > 1e11) return new Date(x).toISOString()
+    if (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}/.test(x)) {
+      const t = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(x) ? x : `${x.replace(' ', 'T')}Z`)
+      if (Number.isFinite(t)) return new Date(t).toISOString()
+    }
+  }
+  return undefined
+}
+
 /** Garmin meldet fehlende Messungen teils als 0 oder negativ. */
 const positiv = (v: number | undefined) => (v !== undefined && v > 0 ? v : undefined)
 
@@ -138,6 +151,13 @@ export interface GarminTag {
   werte: Partial<Record<HealthArt, number>>
   schlafMin?: number
   schlafScore?: number
+  tiefMin?: number
+  remMin?: number
+  leichtMin?: number
+  wachMin?: number
+  nickerchenMin?: number
+  einschlafen?: string // ISO
+  aufwachen?: string // ISO
 }
 
 /** Tageswerte, Schlaf und HRV pro Tag. Nur Tage mit mindestens einem Wert. */
@@ -160,6 +180,10 @@ export function lieseTage(a: GarminAntwort): GarminTag[] {
           return m === undefined ? undefined : Math.round(m / 10) / 100 // m -> km
         })(),
         bodyBattery: positiv(zahlBei(d, 'bodyBattery.maxValue', 'bodyBatteryHighestValue')),
+        bodyBatteryMin: positiv(zahlBei(d, 'bodyBattery.minValue', 'bodyBatteryLowestValue')),
+        bodyBatteryJetzt: positiv(zahlBei(d, 'bodyBattery.latestValue', 'bodyBatteryMostRecentValue')),
+        hrvNormUnten: positiv(zahlBei(h, 'baseline.balancedLow')),
+        hrvNormOben: positiv(zahlBei(h, 'baseline.balancedUpper')),
         stress: positiv(zahlBei(d, 'stress.avgLevel', 'averageStressLevel')),
         hrv: positiv(zahlBei(h, 'lastNightAvg')),
         sauerstoff: positiv(zahlBei(s, 'averageSpO2Value', 'avgOxygenSaturation')),
@@ -167,12 +191,26 @@ export function lieseTage(a: GarminAntwort): GarminTag[] {
       }
       const werte = Object.fromEntries(Object.entries(roh).filter(([, w]) => w !== undefined)) as Partial<Record<HealthArt, number>>
       const sek = positiv(zahlBei(s, 'sleepTimeSeconds'))
-      return {
+      const minuten = (...pfade: string[]) => {
+        const x = zahlBei(s, ...pfade)
+        return x === undefined || x < 0 ? undefined : Math.round(x / 60)
+      }
+      const ergebnis: GarminTag = {
         tag,
         werte,
         schlafMin: sek === undefined ? undefined : Math.round(sek / 60),
         schlafScore: positiv(zahlBei(s, 'sleepScores.overall.value', 'overallSleepScore.value')),
+        tiefMin: minuten('deepSleepSeconds'),
+        remMin: minuten('remSleepSeconds'),
+        leichtMin: minuten('lightSleepSeconds'),
+        wachMin: minuten('awakeSleepSeconds'),
+        nickerchenMin: positiv(minuten('napTimeSeconds')),
+        einschlafen: zeitBei(s, 'sleepStartTimestampGMT', 'sleepStartTimeGMT', 'sleepStartTimestamp'),
+        aufwachen: zeitBei(s, 'sleepEndTimestampGMT', 'sleepEndTimeGMT', 'sleepEndTimestamp'),
       }
+      // Phasen nur, wenn es überhaupt Schlaf gab (sonst wären es nur Nullen)
+      if (ergebnis.schlafMin === undefined) for (const k of ['tiefMin', 'remMin', 'leichtMin', 'wachMin'] as const) delete ergebnis[k]
+      return Object.fromEntries(Object.entries(ergebnis).filter(([, w]) => w !== undefined)) as unknown as GarminTag
     })
     .filter((t) => Object.keys(t.werte).length || t.schlafMin !== undefined)
 }
@@ -184,6 +222,11 @@ export interface GarminAktivitaet {
   dauerMin: number
   distanzKm?: number
   pulsSchnitt?: number
+  pulsMax?: number
+  zonenMin?: number[] // Minuten in Zone 1 bis 5
+  trainingseffekt?: number
+  garminLast?: number
+  vo2max?: number
   name?: string
 }
 
@@ -208,6 +251,9 @@ export function lieseAktivitaeten(roh: unknown): GarminAktivitaet[] {
     if (!Number.isFinite(start) || !sek || sek < 60) continue
     const meter = positiv(zahlBei(a, 'distance'))
     const puls = positiv(zahlBei(a, 'averageHR'))
+    const zonen = [1, 2, 3, 4, 5].map((z) => zahlBei(a, `hrTimeInZone_${z}`))
+    const mitZonen = zonen.some((z) => z !== undefined && z > 0)
+    const runde = (x: number | undefined, stellen = 0) => (x === undefined ? undefined : Math.round(x * 10 ** stellen) / 10 ** stellen)
     aus.push({
       garminId: String(a.activityId),
       art: workoutArt(String(typ ?? '')),
@@ -215,6 +261,11 @@ export function lieseAktivitaeten(roh: unknown): GarminAktivitaet[] {
       dauerMin: Math.round(sek / 60),
       distanzKm: meter ? Math.round(meter / 10) / 100 : undefined,
       pulsSchnitt: puls ? Math.round(puls) : undefined,
+      pulsMax: runde(positiv(zahlBei(a, 'maxHR'))),
+      zonenMin: mitZonen ? zonen.map((z) => Math.round(((z ?? 0) / 60) * 10) / 10) : undefined,
+      trainingseffekt: runde(positiv(zahlBei(a, 'aerobicTrainingEffect')), 1),
+      garminLast: runde(positiv(zahlBei(a, 'activityTrainingLoad'))),
+      vo2max: runde(positiv(zahlBei(a, 'vO2MaxValue', 'vo2MaxValue')), 1),
       name: typeof a.activityName === 'string' ? a.activityName : undefined,
     })
   }
@@ -271,15 +322,34 @@ export async function speichereGarmin(a: GarminAntwort): Promise<GarminErgebnis>
           stunden: Math.round((t.schlafMin / 60) * 100) / 100,
           qualitaet: alt?.qualitaet, // deine Sterne bleiben
           garminScore: t.schlafScore ?? alt?.garminScore,
+          tiefMin: t.tiefMin,
+          remMin: t.remMin,
+          leichtMin: t.leichtMin,
+          wachMin: t.wachMin,
+          einschlafen: t.einschlafen,
+          aufwachen: t.aufwachen,
+          nickerchenMin: t.nickerchenMin ?? alt?.nickerchenMin,
           quelle: 'garmin',
         })
+      } else if (t.nickerchenMin !== undefined) {
+        // Nur ein Nickerchen, keine Nacht: an einen vorhandenen Eintrag hängen
+        const alt = await db.schlaf.get(t.tag)
+        if (alt) await db.schlaf.update(t.tag, { nickerchenMin: t.nickerchenMin })
       }
     }
 
     const workouts = await db.workouts.toArray()
     const bekannt = new Set(workouts.map((w) => w.garminId).filter(Boolean))
     for (const akt of aktivitaeten) {
-      if (bekannt.has(akt.garminId)) continue
+      // VO2max aus der Aktivität als Tageswert (der letzte des Tages zählt)
+      if (akt.vo2max) await db.health.put(healthZeile(tagString(new Date(akt.start)), 'vo2max', akt.vo2max))
+      const extras = { pulsSchnitt: akt.pulsSchnitt, pulsMax: akt.pulsMax, zonenMin: akt.zonenMin, trainingseffekt: akt.trainingseffekt, garminLast: akt.garminLast }
+      if (bekannt.has(akt.garminId)) {
+        // Schon übernommen: nur die Garmin-Werte auffrischen (z. B. Zonen, die früher noch fehlten)
+        const w = workouts.find((x) => x.garminId === akt.garminId)
+        if (w) await db.workouts.update(w.id, extras)
+        continue
+      }
       const vorhanden = passendesWorkout(akt, workouts)
       if (vorhanden) {
         // Eigene Angaben (Typ, Anstrengung, Notiz) bleiben, Garmin ergänzt Dauer, Strecke und Puls
@@ -287,12 +357,12 @@ export async function speichereGarmin(a: GarminAntwort): Promise<GarminErgebnis>
           garminId: akt.garminId,
           dauerMin: akt.dauerMin,
           distanzKm: vorhanden.distanzKm ?? akt.distanzKm,
-          pulsSchnitt: akt.pulsSchnitt,
+          ...extras,
         })
         vorhanden.garminId = akt.garminId
         erg.ergaenzteWorkouts++
       } else {
-        const neu: Workout = { id: `garmin:${akt.garminId}`, quelle: 'garmin', art: akt.art, start: akt.start, dauerMin: akt.dauerMin, distanzKm: akt.distanzKm, pulsSchnitt: akt.pulsSchnitt, garminId: akt.garminId, notiz: akt.name }
+        const neu: Workout = { id: `garmin:${akt.garminId}`, quelle: 'garmin', art: akt.art, start: akt.start, dauerMin: akt.dauerMin, distanzKm: akt.distanzKm, ...extras, garminId: akt.garminId, notiz: akt.name }
         await db.workouts.put(neu)
         workouts.push(neu)
         erg.neueWorkouts++
@@ -314,10 +384,13 @@ export function ergebnisText(e: GarminErgebnis): string {
 // ---------- Abgleich ----------
 
 let laeuft: Promise<GarminErgebnis> | null = null
+/** Läuft gerade ein Abgleich? (für die Anzeige "Garmin wird aktualisiert …") */
+export const garminLaeuft = () => laeuft !== null
 
 /** Holt die Daten über den Worker und speichert sie. Merkt sich Zeitpunkt bzw. Fehler. */
 export function garminAbgleich(jetzt = Date.now()): Promise<GarminErgebnis> {
-  laeuft ??= (async () => {
+  if (laeuft) return laeuft
+  laeuft = (async () => {
     const v = garminVerbindung()
     if (!v) throw new GarminFehler('Garmin ist noch nicht verbunden (Mehr → Einstellungen).')
     try {
@@ -330,11 +403,13 @@ export function garminAbgleich(jetzt = Date.now()): Promise<GarminErgebnis> {
     }
   })().finally(() => {
     laeuft = null
+    window.dispatchEvent(new Event('garmin-geaendert'))
   })
+  window.dispatchEvent(new Event('garmin-geaendert'))
   return laeuft
 }
 
-/** Beim Öffnen der App: leise abgleichen, wenn verbunden und der letzte Abgleich über 30 Minuten her ist. */
+/** Beim Öffnen der App: leise abgleichen, wenn verbunden und der letzte Abgleich über 5 Minuten her ist. */
 export function garminAutoAbgleich() {
   const v = garminVerbindung()
   if (!v || !navigator.onLine) return

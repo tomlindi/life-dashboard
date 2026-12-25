@@ -5,8 +5,11 @@
 import 'fake-indexeddb/auto' // muss als Erstes kommen: stellt "indexedDB" in Node bereit
 import { db, holeEinstellung } from '../../src/core/db'
 import { importiere, leseImportText, zusammenfassung } from '../../src/core/import'
-import { groessterVerlust, healthArt, inStandardEinheit, leseZahl, naechte, schlafIndex } from '../../src/core/health'
-import { erholung } from '../../src/core/erholung'
+import { groessterVerlust, healthArt, inStandardEinheit, leseZahl, nachtAusGarmin, naechte, schlafIndex } from '../../src/core/health'
+import { erholung, warnung } from '../../src/core/erholung'
+import { schlafenszeit, schnittUhrzeit, uhrAus } from '../../src/core/schlafenszeit'
+import { belastung, wochenBewertung } from '../../src/core/belastung'
+import { ladeNaechte } from '../../src/core/healthDaten'
 import { abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
 import { heute, tagPlus } from '../../src/core/datum'
@@ -370,7 +373,7 @@ console.log('\n16. Garmin direkt')
     ],
   }
   const tage = lieseTage(ROH)
-  pruefe('Tageswerte gelesen (Ruhepuls, Schritte, Energie, Stockwerke, Distanz, Body Battery, Stress, HRV)', tage, [{ tag: G, werte: { ruhepuls: 55, schritte: 8000, aktivEnergie: 300, stockwerke: 9, distanz: 6.4, bodyBattery: 88, stress: 25, hrv: 50 }, schlafMin: 450, schlafScore: 81 }])
+  pruefe('Tageswerte gelesen (Ruhepuls, Schritte, Energie, Stockwerke, Distanz, Body Battery, Stress, HRV)', tage, [{ tag: G, werte: { ruhepuls: 55, schritte: 8000, aktivEnergie: 300, stockwerke: 9, distanz: 6.4, bodyBattery: 88, bodyBatteryMin: 20, bodyBatteryJetzt: 40, stress: 25, hrv: 50 }, schlafMin: 450, schlafScore: 81 }])
   pruefe('Leere Antwort ergibt keine Tage', lieseTage({ tage: null, schlaf: [], hrv: undefined }), [])
   const akt = lieseAktivitaeten(ROH.aktivitaeten)
   pruefe('Aktivitäten: Laufen 30 min 5,01 km Puls 150, Kraft = Gym, Motorrad übersprungen', akt.map((a) => [a.art, a.dauerMin, a.distanzKm ?? null, a.pulsSchnitt ?? null]), [['Laufen', 30, 5.01, 150], ['Gym', 60, null, null]])
@@ -392,6 +395,62 @@ console.log('\n16. Garmin direkt')
   pruefe('Schlaf 7,5 h mit Garmin-Score 81', [(await db.schlaf.get(G))?.stunden, (await db.schlaf.get(G))?.garminScore, (await db.schlaf.get(G))?.quelle], [7.5, 81, 'garmin'])
   const e2 = await speichereGarmin(ROH)
   pruefe('Zweiter Abgleich: nichts doppelt', [e2.neueWorkouts, e2.ergaenzteWorkouts, (await db.workouts.filter((w) => !!w.garminId).count())], [0, 0, 2])
+}
+
+// ---------- 17. Garmin: Schlafphasen, Zeiten, Erholung, Warnung, Schlafenszeit, Belastung ----------
+console.log('\n17. Garmin-Schlaf, Erholung, Warnung, Schlafenszeit, Belastung')
+{
+  const T = tagPlus(H, -3)
+  const start = Date.parse(`${tagPlus(T, -1)}T22:30:00Z`)
+  const ROH = {
+    tage: [{ calendarDate: T, bodyBattery: { minValue: 15, maxValue: 90, latestValue: 33 } }],
+    schlaf: [{ calendarDate: T, sleepTimeSeconds: 27000, deepSleepSeconds: 5400, remSleepSeconds: 6000, lightSleepSeconds: 15600, awakeSleepSeconds: 900, napTimeSeconds: 1500, sleepStartTimestampGMT: start, sleepEndTimestampGMT: start + 28_800_000, sleepScores: { overall: { value: 84 } } }],
+    hrv: [{ calendarDate: T, lastNightAvg: 52, baseline: { balancedLow: 45, balancedUpper: 62 } }],
+    aktivitaeten: [{ activityId: 77, activityType: { typeKey: 'running' }, startTimeGMT: `${T} 17:00:00`, duration: 3000, averageHR: 155, maxHR: 181, hrTimeInZone_1: 300, hrTimeInZone_2: 900, hrTimeInZone_3: 1200, hrTimeInZone_4: 600, hrTimeInZone_5: 0, aerobicTrainingEffect: 3.4, activityTrainingLoad: 112.6, vO2MaxValue: 54 }],
+  }
+  const [t] = lieseTage(ROH)
+  pruefe('Phasen, Nickerchen, Zeiten', [t.tiefMin, t.remMin, t.leichtMin, t.wachMin, t.nickerchenMin, t.einschlafen, t.aufwachen], [90, 100, 260, 15, 25, new Date(start).toISOString(), new Date(start + 28_800_000).toISOString()])
+  pruefe('HRV-Normalbereich und Body Battery min/zuletzt', [t.werte.hrvNormUnten, t.werte.hrvNormOben, t.werte.bodyBatteryMin, t.werte.bodyBatteryJetzt], [45, 62, 15, 33])
+  const [akt] = lieseAktivitaeten(ROH.aktivitaeten)
+  pruefe('Aktivität: Zonen, Max-Puls, Trainingseffekt, Last, VO2max', [akt.zonenMin, akt.pulsMax, akt.trainingseffekt, akt.garminLast, akt.vo2max], [[5, 15, 20, 10, 0], 181, 3.4, 113, 54])
+  await speichereGarmin(ROH)
+  const s = await db.schlaf.get(T)
+  pruefe('Schlaf-Eintrag mit Phasen und Nickerchen gespeichert', [s?.tiefMin, s?.remMin, s?.nickerchenMin, s?.garminScore], [90, 100, 25, 84])
+  const nacht = (await ladeNaechte(T, T))[0]
+  pruefe('Garmin-Nacht für Schlafindex: Phasen da, Schlafzeit 450 min', [nacht?.datum, nacht?.hatPhasen, nacht?.schlafMin, nacht?.minuten.tief], [T, true, 450, 90])
+  const ohneZeit = nachtAusGarmin({ datum: T, stunden: 7.5, tiefMin: 90, remMin: 100, leichtMin: 260, wachMin: 15 })!
+  pruefe('Schlafindex ohne Einschlafzeit: Regelmäßigkeit fällt weg', schlafIndex(ohneZeit, 8, []).teile.map((x) => x.name), ['Dauer', 'Tief + REM', 'Wachzeit'])
+  pruefe('Ohne Phasen keine Garmin-Nacht', nachtAusGarmin({ datum: T, stunden: 7 }), null)
+
+  // Erholung mit HRV und Body Battery; ohne diese bleibt alles wie vorher
+  const puls28 = new Map(Array.from({ length: 29 }, (_, i) => [tagPlus(H, -i), 52] as [string, number]))
+  pruefe('Erholung ohne Extras unverändert (Schlaf 100, Puls normal) = 100', erholung(H, 100, puls28, new Map()).wert, 100)
+  const norm = new Map([[H, [45, 62] as [number, number]]])
+  pruefe('Erholung: HRV im Normalbereich + Battery 90 = 128 von 130 Punkten = 98', erholung(H, 100, puls28, new Map(), { hrv: new Map([[H, 50]]), hrvNorm: norm, bodyBattery: new Map([[H, 90]]) }).wert, 98)
+  pruefe('Erholung: HRV 25 % unter Normalbereich = 0 HRV-Punkte (80 von 110 = 73)', erholung(H, 100, puls28, new Map(), { hrv: new Map([[H, 33]]), hrvNorm: norm }).wert, 73)
+
+  // Warnung
+  const erhoeht = new Map(puls28)
+  erhoeht.set(H, 58)
+  erhoeht.set(tagPlus(H, -1), 58)
+  pruefe('Warnung: Ruhepuls 2 Tage +6', warnung(H, erhoeht)?.startsWith('Dein Ruhepuls ist seit 2 Tagen'), true)
+  pruefe('Keine Warnung bei normalem Puls', warnung(H, puls28), null)
+  const leicht = new Map(puls28)
+  leicht.set(H, 55)
+  pruefe('Warnung: Puls +3 und HRV unter normal', warnung(H, leicht, new Map([[H, 40]]), norm)?.startsWith('Ruhepuls erhöht'), true)
+
+  // Schlafenszeit: Sonntag -> Montag ist Schultag
+  const sonntag = '2026-12-27'
+  pruefe('Schlafenszeit So: Weckzeit Mo 06:30, Ziel 8 h -> 22:15', schlafenszeit(sonntag, { schule: '06:30', frei: '09:00' }, 8), { uhr: '22:15', weckzeit: '06:30', morgenSchule: true })
+  pruefe('Schlafenszeit Fr: Weckzeit Sa 09:00 -> 00:45', schlafenszeit('2026-12-25', { schule: '06:30', frei: '09:00' }, 8).uhr, '00:45')
+  pruefe('Ø Uhrzeit über Mitternacht (23:40 und 00:20 -> 00:00)', schnittUhrzeit([new Date(2026, 0, 1, 23, 40).toISOString(), new Date(2026, 0, 2, 0, 20).toISOString()]), '00:00')
+  pruefe('uhrAus(-30) = 23:30', uhrAus(-30), '23:30')
+
+  // Belastung
+  pruefe('Belastung: Zonen 5/15/20/10/0 = 5+30+60+40 = 135', belastung({ dauerMin: 50, zonenMin: [5, 15, 20, 10, 0] }), 135)
+  pruefe('Belastung: Ø Puls 150 (Zone 3) × 40 min = 120', belastung({ dauerMin: 40, pulsSchnitt: 150 }), 120)
+  pruefe('Belastung: Anstrengung 6 × 60 min = 180, ohne Angabe 150', [belastung({ dauerMin: 60, anstrengung: 6 }), belastung({ dauerMin: 60 })], [180, 150])
+  pruefe('Wochenbewertung: 1,5-fach = zu viel, 1,0 = genau richtig, ohne Vergleich = zu wenig Daten', [wochenBewertung(600, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [0, 0, 0, 300]).bewertung], ['zu viel', 'genau richtig', 'zu wenig Daten'])
 }
 
 console.log(fehler ? `\n✗ ${fehler} Prüfung(en) fehlgeschlagen` : '\n✓ Alle Prüfungen bestanden')

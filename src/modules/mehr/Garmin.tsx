@@ -98,7 +98,7 @@ export function GarminEinstellung() {
   return (
     <Karte titel="Garmin direkt" akzent={BLAU}>
       <p className="mb-3 text-[13px] leading-snug text-grau">
-        Holt Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte und deine Aktivitäten direkt von Garmin, über deinen Cloudflare Worker. Trag <b className="text-text">dieselbe Adresse und denselben Code wie in Athlete Reboot</b> ein. Abgeglichen wird beim Öffnen der App (höchstens alle 30 Minuten) oder per Knopf.
+        Holt Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte und deine Aktivitäten direkt von Garmin, über deinen Cloudflare Worker. Trag <b className="text-text">dieselbe Adresse und denselben Code wie in Athlete Reboot</b> ein. Abgeglichen wird automatisch beim Öffnen der App (höchstens alle 5 Minuten) oder per Knopf.
       </p>
       <label className="mb-1.5 block text-[13px] text-grau">Adresse des Workers</label>
       <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://garmin.name.workers.dev" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} className={feld} />

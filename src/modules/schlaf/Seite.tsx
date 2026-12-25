@@ -127,7 +127,7 @@ export default function SchlafSeite() {
             </Ring>
             <div>
               <p className="text-[15px]">{stundenText(letzteNacht.stunden)}</p>
-              {healthLetzte && (
+              {healthLetzte?.einschlafen && (
                 <p className="text-[13px] text-grau">
                   {uhrzeit(healthLetzte.einschlafen)}–{uhrzeit(healthLetzte.aufwachen)}
                 </p>

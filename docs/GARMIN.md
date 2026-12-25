@@ -11,7 +11,7 @@ Athlete Reboot** (Einrichtung: `docs/garmin.md` im Repository athlete-reboot). D
 2. **Adresse des Workers** (`https://….workers.dev`) und **Zugangscode** eintragen, genau wie in Athlete Reboot.
 3. **Verbinden**. Beim ersten Mal holt Life die letzten 4 Wochen.
 
-Danach gleicht Life beim Öffnen ab, wenn der letzte Abgleich über 30 Minuten her ist. Sofort geht es mit
+Danach gleicht Life beim Öffnen ab, wenn der letzte Abgleich über 5 Minuten her ist. Sofort geht es mit
 **„Mit Garmin abgleichen“** oben bei **Körper**. Im Hintergrund läuft nichts, echtes Live (Puls während des
 Trainings) gibt es auf diesem Weg nicht.
 
