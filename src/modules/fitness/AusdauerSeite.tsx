@@ -12,7 +12,7 @@ import Sheet from '../../core/ui/Sheet'
 import { Balken, Chips, Eingabe } from '../../core/ui/Formular'
 import { SPORTARTEN, pace, sportart } from './arten'
 import { LAUF_KEY, geschaffteMeter, laufMs, mengeText, naechste, pausiere, schalteWeiter, speichereLauf, uhrText, weiter, type AusdauerLauf } from './ausdauer'
-import { AUSDAUER, Kennzahlen, MITTEL, PlusMinus, useJetzt } from './Bausteine'
+import { FARBE, HAUPTKNOPF, KOPFLEISTE, Kennzahlen, MITTEL, PlusMinus, useJetzt } from './Bausteine'
 import { merkeTab } from './tabStand'
 
 const speichere = (l: AusdauerLauf) => setzeEinstellung(LAUF_KEY, l)
@@ -29,7 +29,7 @@ function Laufend({ lauf }: { lauf: AusdauerLauf }) {
   const [beenden, setBeenden] = useState<{ weiterlaufen: boolean } | null>(null)
   const [km, setKm] = useState('')
   const [anstrengung, setAnstrengung] = useState(6)
-  useAkzent(AUSDAUER)
+  useAkzent(FARBE)
 
   // Abgelaufene Zeit-Abschnitte weiterschalten, mit Ton
   useEffect(() => {
@@ -59,12 +59,12 @@ function Laufend({ lauf }: { lauf: AusdauerLauf }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-8 pt-2">
-      <header className="sticky top-2 z-20 flex items-center gap-3 rounded-3xl p-4" style={{ background: 'var(--color-hinweis)' }}>
+      <header className="sticky top-2 z-20 flex items-center gap-3 rounded-3xl p-4" style={KOPFLEISTE}>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[19px] font-bold">{lauf.name ?? lauf.art}</h1>
           <p className="text-[13px] text-grau">{lauf.pausiertSeit ? 'Pausiert' : 'Läuft'}</p>
         </div>
-        <button onClick={oeffneEnde} className="tippbar min-h-11 rounded-xl px-4 text-[15px] font-semibold text-white" style={{ background: AUSDAUER }}>
+        <button onClick={oeffneEnde} className="tippbar min-h-10 rounded-full px-4 text-[15px] font-semibold text-black" style={{ background: FARBE }}>
           Beenden
         </button>
       </header>
@@ -89,14 +89,14 @@ function Laufend({ lauf }: { lauf: AusdauerLauf }) {
               <p className="my-2 text-[60px] font-bold leading-none tabular-nums" style={{ color: phase.pause ? MITTEL : undefined }}>
                 {zeit ? uhrText(Math.ceil(phase.menge.wert - inPhase)) : mengeText(phase.menge)}
               </p>
-              {zeit && <Balken wert={inPhase / phase.menge.wert} farbe={phase.pause ? MITTEL : AUSDAUER} />}
+              {zeit && <Balken wert={inPhase / phase.menge.wert} farbe={phase.pause ? MITTEL : FARBE} />}
               <button
                 onClick={() => {
                   erlaubeTon()
                   void speichere(naechste(lauf))
                 }}
-                className={`tippbar mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-semibold ${zeit ? 'bg-karte2' : 'text-white'}`}
-                style={{ background: zeit ? undefined : AUSDAUER }}
+                className={`tippbar mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-semibold ${zeit ? 'bg-karte2' : 'text-black'}`}
+                style={{ background: zeit ? undefined : FARBE }}
               >
                 <SkipForward size={18} /> {zeit ? 'Überspringen' : 'Geschafft, weiter'}
               </button>
@@ -117,8 +117,8 @@ function Laufend({ lauf }: { lauf: AusdauerLauf }) {
             erlaubeTon()
             void speichere(lauf.pausiertSeit ? weiter(lauf) : pausiere(lauf))
           }}
-          className={`tippbar mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-semibold ${lauf.pausiertSeit ? 'text-white' : 'bg-karte2'}`}
-          style={{ background: lauf.pausiertSeit ? AUSDAUER : undefined }}
+          className={`tippbar mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-semibold ${lauf.pausiertSeit ? 'text-black' : 'bg-karte2'}`}
+          style={{ background: lauf.pausiertSeit ? FARBE : undefined }}
         >
           {lauf.pausiertSeit ? <Play size={18} /> : <Pause size={18} />} {lauf.pausiertSeit ? 'Weiter' : 'Pause'}
         </button>
@@ -148,8 +148,8 @@ function Laufend({ lauf }: { lauf: AusdauerLauf }) {
               await speichereLauf(lauf, { km: mitDistanz ? kmWert : undefined, anstrengung })
               navigate('/fitness', { replace: true })
             }}
-            className="tippbar min-h-14 rounded-2xl text-[17px] font-semibold text-white"
-            style={{ background: AUSDAUER }}
+            className={HAUPTKNOPF}
+            style={{ background: FARBE }}
           >
             Speichern
           </button>

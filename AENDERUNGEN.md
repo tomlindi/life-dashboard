@@ -8,6 +8,12 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.18.3 – 26.12.2026
+
+**Fitness im Stil der App.** Reiter, Karten, Titel, Umschalter und Knöpfe sehen jetzt aus wie in Schule und Schlaf, auch im laufenden Training, bei Plänen und der Stoppuhr. Das Wochenziel stellst du ganz unten im Reiter Training ein, „+ Eintragen“ steht bei „Zuletzt“ und im Verlauf.
+
+**Tipp weg.** „Tipp für heute“ ist von der Startseite verschwunden.
+
 ## 1.18.2 – 26.12.2026
 
 **Animation sauber.** Ringe, Balken und Zahlen starten zusammen und laufen im Gleichschritt: schnell los, sanft ans Ziel. Zahlen wackeln beim Zählen nicht mehr, Diagramme bewegen sich genauso.

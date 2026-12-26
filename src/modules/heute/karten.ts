@@ -7,7 +7,7 @@ import { useEinstellung } from '../../core/einstellungen'
 export const HEUTE_KARTEN = [
   { id: 'timer', name: 'Laufende Timer', info: 'nur wenn ein Timer läuft' },
   { id: 'hinweise', name: 'Hinweise', info: 'nur bei Geburtstagen und fälligem Backup' },
-  { id: 'ringe', name: 'Dein Tag', info: 'Erholung, Schlaf, Belastung und ein Tipp' },
+  { id: 'ringe', name: 'Dein Tag', info: 'Erholung, Schlaf und Belastung' },
   { id: 'widgets', name: 'Heute im Kalender' },
   { id: 'aufgaben', name: 'Aufgaben heute' },
   { id: 'klausur', name: 'Nächste Klausur', info: 'nur in den 14 Tagen davor' },

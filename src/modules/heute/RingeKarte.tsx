@@ -9,13 +9,12 @@ import Ring from '../../core/ui/Ring'
 import Zaehler from '../../core/ui/Zaehler'
 import { GarminStatus } from '../mehr/Garmin'
 import { useErholungHeute } from './erholungDaten'
-import { Tipp } from './Morgenbericht'
 import { SPANNE } from './karten'
 
 const LEER = '#8e8e93'
 
 export default function RingeKarte() {
-  const { erholung, schlaf, trainingHeute, tipp, warnung } = useErholungHeute()
+  const { erholung, schlaf, trainingHeute } = useErholungHeute()
   if (schlaf === null && !trainingHeute) return null
   const last = tagesBelastung(trainingHeute)
 
@@ -37,7 +36,6 @@ export default function RingeKarte() {
           </Link>
         ))}
       </div>
-      {tipp && <Tipp text={tipp} warnung={!!warnung} />}
       <GarminStatus klasse="mt-2 px-1" />
     </Karte>
   )

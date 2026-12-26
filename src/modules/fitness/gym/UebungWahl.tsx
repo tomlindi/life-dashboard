@@ -66,7 +66,7 @@ export default function UebungWahl({ offen, onZu, onWahl }: { offen: boolean; on
         if (liste.length === 0) return null
         return (
           <div key={g} className="mb-3">
-            <p className="mb-1 px-1 text-[12px] font-semibold uppercase tracking-wide text-grau">{g}</p>
+            <p className="mb-1 px-1 text-[13px] text-grau">{g}</p>
             <div className="overflow-hidden rounded-2xl bg-karte2">
               {liste.map((u, i) => (
                 <button key={u.id} onClick={() => waehle(u.id)} className={`tippbar flex min-h-12 w-full items-center px-4 text-left text-[16px] ${i > 0 ? 'border-t border-linie' : ''}`}>

@@ -43,7 +43,7 @@ export default function HeuteSeite() {
   /** Was zu jeder Karte gehört. */
   const KARTEN: Record<KartenId, () => ReactNode> = {
     ringe: () => <RingeKarte />,
-    morgen: () => <Morgenbericht mitTipp={!an('ringe')} />,
+    morgen: () => <Morgenbericht />,
     // Läuft der Fokus-Timer, zeigt ihn schon die Fokus-Kachel. Das Banner nur, wenn die Kacheln aus sind.
     timer: () => (
       <>

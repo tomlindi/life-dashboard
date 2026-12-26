@@ -7,6 +7,7 @@ import { db, type GymEinheit, type Uebung } from '../../core/db'
 import { tagPlus, tagVon, wochenStart, wocheVon } from '../../core/datum'
 import { kurzDatum, zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 import Sheet from '../../core/ui/Sheet'
 import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeitraum'
 import { sportart } from './arten'
@@ -43,7 +44,7 @@ export default function FortschrittTab({ daten }: { daten: FitnessDaten }) {
 
   return (
     <>
-      <Karte titel="Diese Woche">
+      <Karte titel="Diese Woche" akzent={FARBE}>
         <Kennzahlen
           werte={[
             { wert: String(jetzt.trainings), label: 'Trainings', zusatz: differenz(jetzt.trainings - vorher.trainings) },
@@ -54,7 +55,7 @@ export default function FortschrittTab({ daten }: { daten: FitnessDaten }) {
       </Karte>
 
       {ausdauer.length > 0 && (
-        <Karte titel="Ausdauer diese Woche">
+        <Karte titel="Ausdauer diese Woche" akzent={FARBE}>
           <ul>
             {[...new Set(ausdauer.map((w) => w.art))].map((art) => {
               const sp = sportart(art)
@@ -75,19 +76,19 @@ export default function FortschrittTab({ daten }: { daten: FitnessDaten }) {
       )}
 
       {index.length >= 2 && (
-        <Karte titel="Gesamtkraft" rechts={<span className="text-[17px] font-bold">{differenz(index[index.length - 1].wert, ' %')}</span>}>
+        <Karte titel="Gesamtkraft" akzent={FARBE} rechts={<span className="text-[17px] font-bold">{differenz(index[index.length - 1].wert, ' %')}</span>}>
           <ZeitraumWahl wert={zeitraum} onWahl={setZeitraum} />
           <Verlauf punkte={index} zeitraum={zeitraum} einheit="%" />
         </Karte>
       )}
 
       {trainiert.length > 0 && (
-        <Karte titel="Bestwerte">
+        <Karte titel="Bestwerte" akzent={FARBE}>
           <ul>
             {trainiert.map(({ u, bester }, i) => (
               <li key={u.id}>
                 <button onClick={() => setDetail(u)} className={`tippbar flex min-h-14 w-full items-center gap-2 text-left ${i > 0 ? 'border-t border-linie' : ''}`}>
-                  <span className="min-w-0 flex-1 text-[16px]">{u.name}</span>
+                  <span className="min-w-0 flex-1 text-[17px]">{u.name}</span>
                   <span className="shrink-0 text-[15px] font-semibold">{satzText(bester!.bester, bester!.messung)}</span>
                   <ChevronRight size={16} className="text-grau" />
                 </button>
@@ -128,7 +129,7 @@ function Verlauf({ punkte, zeitraum, einheit }: { punkte: { start: string; wert:
             formatter={(v) => [`${zahl(Number(v))} ${einheit}`, '']}
             separator=""
           />
-          <Line type="linear" dataKey="wert" stroke={FARBE} strokeWidth={3} dot={{ r: 3, fill: FARBE }} isAnimationActive={false} />
+          <Line type="linear" dataKey="wert" {...DIAGRAMM} stroke={FARBE} strokeWidth={3} dot={{ r: 3, fill: FARBE }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
