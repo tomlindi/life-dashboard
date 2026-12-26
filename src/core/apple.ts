@@ -117,7 +117,7 @@ export async function loescheErinnerung(a: Aufgabe) {
 export const SYNC_GESTARTET = 'lifeSyncGestartet'
 
 // ---------- Automatisches Backup beim Abgleich ----------
-// Ist es eingeschaltet (Mehr → Backup), bekommt "Life Sync" zusätzlich das komplette Backup und speichert es
+// Ist es eingeschaltet (Mehr → Einstellungen → Backup), bekommt "Life Sync" zusätzlich das komplette Backup und speichert es
 // in iCloud Drive als "Life Backup <Wochentag>.json" (eine Datei pro Wochentag, jede Woche überschrieben).
 // Das Backup ist zu groß für die Adresse, deshalb geht es über die Zwischenablage (input=clipboard).
 // Der Schalter liegt im localStorage, weil er beim Antippen sofort (ohne Datenbank-Wartezeit) bekannt sein muss.

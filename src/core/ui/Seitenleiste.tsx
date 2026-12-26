@@ -1,7 +1,7 @@
 // Die Seitenleiste am PC (ab 768 px Breite), links neben dem Inhalt. Am Handy gibt es stattdessen die Leiste unten (Dock.tsx).
 //   • Oben Logo und Name.
 //   • Übersicht, Kalender, Erinnerungen (mit der Zahl der heute fälligen Aufgaben).
-//   • "Bereiche": alle Bereiche mit farbigem Punkt (ausgeblendete fehlen, siehe Mehr → Bereiche anzeigen).
+//   • "Bereiche": alle Bereiche mit farbigem Punkt (ausgeblendete fehlen, siehe Mehr → Einstellungen → Bereiche anzeigen).
 //   • Unten Import, Backup und Einstellungen.
 // Die aktuelle Seite bekommt eine Pille in ihrer Akzentfarbe.
 import { Link, useLocation } from 'react-router-dom'

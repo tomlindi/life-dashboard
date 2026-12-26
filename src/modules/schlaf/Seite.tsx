@@ -11,6 +11,7 @@ import { useEinstellung } from '../../core/einstellungen'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Knopf, Label, Leer } from '../../core/ui/Formular'
 import SchlafVerlauf from './Verlauf'
@@ -119,7 +120,7 @@ export default function SchlafSeite() {
           <div className="flex items-center gap-5">
             <Ring fortschritt={letzteNacht.stunden / ziel} farbe={FARBE} groesse={112} dicke={14}>
               <div>
-                <p className="text-[24px] font-bold leading-none">{zahl(letzteNacht.stunden)}</p>
+                <p className="text-[24px] font-bold leading-none"><Zaehler wert={letzteNacht.stunden} stellen={1} /></p>
                 <p className="mt-0.5 text-[11px] text-grau">Stunden</p>
               </div>
             </Ring>

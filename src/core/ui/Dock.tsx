@@ -2,7 +2,7 @@
 //
 //   • Schwebende, abgerundete Glas-Leiste mit etwas Abstand zu den Rändern, immer sichtbar.
 //   • Die 4 festen Dock-Seiten (einstellbar unter Einstellungen → Dock-Seiten) und "Mehr", jeweils Symbol + Name.
-//     Bist du auf einer anderen Seite (z. B. Schlaf), steht sie zusätzlich ganz rechts.
+//     Bist du auf einer anderen Seite (z. B. Schlaf), leuchtet "Mehr" in der Farbe dieser Seite.
 //   • Die aktuelle Seite: Symbol in einer Pille in ihrer Akzentfarbe, Name fett.
 //
 // Außerdem hier: "‹ Zurück"-Knopf und Zurück-Wischen vom linken Bildschirmrand.
@@ -119,8 +119,8 @@ export function Dock({ farbe: farbeVonSeite }: { farbe?: string }) {
   const projektId = pathname.match(/^\/ziele\/projekt\/([^/]+)/)?.[1]
   const projektFarbe = useLiveQuery(async () => (projektId ? (await db.projekte.get(projektId))?.farbe : undefined), [projektId])
   const farbe = farbeVonSeite ?? projektFarbe ?? aktuell.farbe
-  // Aktuelle Seite gehört nicht zu den festen? Dann zusätzlich ganz rechts anzeigen.
-  const eintraege = tabs.some((t) => t.id === aktuell.id) ? tabs : [...tabs, aktuell]
+  // Aktuelle Seite gehört nicht zu den festen? Dann ist sie über "Mehr" erreichbar.
+  const aktivId = tabs.some((t) => t.id === aktuell.id) ? aktuell.id : MEHR.id
 
   return (
     <nav
@@ -137,8 +137,8 @@ export function Dock({ farbe: farbeVonSeite }: { farbe?: string }) {
       }}
     >
       <div className="flex items-stretch px-1" style={{ height: HOEHE }}>
-        {eintraege.map((s) => (
-          <Eintrag key={s.id} seite={s} aktiv={s.id === aktuell.id} farbe={s.id === aktuell.id ? farbe : s.farbe} />
+        {tabs.map((s) => (
+          <Eintrag key={s.id} seite={s} aktiv={s.id === aktivId} farbe={s.id === aktivId ? farbe : s.farbe} />
         ))}
       </div>
     </nav>

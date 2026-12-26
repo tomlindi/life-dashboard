@@ -1,4 +1,4 @@
-// Startseite "Heute": ein Raster aus 12 Spalten. Am Handy stehen die Karten untereinander (die vier Kacheln als 2×2),
+// Startseite "Heute": ein Raster aus 12 Spalten. Am Handy stehen die Karten untereinander (die drei Kacheln nebeneinander),
 // am Tablet zu zweit, am PC zu dritt nebeneinander (das Diagramm doppelt so breit). Jede Karte bringt ihre Breite
 // selbst mit (SPANNE in karten.ts), damit Karten ohne Inhalt keine Lücke hinterlassen.
 // Welche Karten in welcher Reihenfolge erscheinen, stellst du unter Einstellungen → Heute anpassen ein.
@@ -43,7 +43,7 @@ export default function HeuteSeite() {
   /** Was zu jeder Karte gehört. */
   const KARTEN: Record<KartenId, () => ReactNode> = {
     ringe: () => <RingeKarte />,
-    morgen: () => <Morgenbericht />,
+    morgen: () => <Morgenbericht mitTipp={!an('ringe')} />,
     // Läuft der Fokus-Timer, zeigt ihn schon die Fokus-Kachel. Das Banner nur, wenn die Kacheln aus sind.
     timer: () => (
       <>
@@ -68,7 +68,7 @@ export default function HeuteSeite() {
       </>
     ),
     schnell: () => <SchnellEintrag />,
-    rueckblick: () => <Wochenrueckblick />,
+    rueckblick: () => (new Date().getDay() === 0 ? <Wochenrueckblick /> : null), // nur sonntags,
     bereiche: () => (
       <div className={SPANNE.voll}>
         <h2 className="mb-3 mt-2 px-1 text-[22px] font-bold">Bereiche</h2>

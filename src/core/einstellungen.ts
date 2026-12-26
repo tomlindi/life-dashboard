@@ -10,7 +10,7 @@ export function useEinstellung<T>(key: string, standard: T): [T, (neu: T) => voi
   return [wert, (neu: T) => void setzeEinstellung(key, neu)]
 }
 
-/** IDs der Bereiche, die du in der App ausgeblendet hast (Mehr → Bereiche anzeigen). */
+/** IDs der Bereiche, die du in der App ausgeblendet hast (Mehr → Einstellungen → Bereiche anzeigen). */
 export const useAusgeblendet = () => useEinstellung<string[]>('ausgeblendeteBereiche', [])
 
 /** Tägliches Schrittziel, gemeinsam genutzt von Heute und Fitness. */

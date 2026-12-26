@@ -39,6 +39,7 @@ export default function Ring({ fortschritt, farbe, groesse = 96, dicke = 12, chi
           stroke={farbe}
           strokeWidth={dicke}
           strokeLinecap="round"
+          className="fuell-ring"
           strokeDasharray={`${umfang * anteil} ${umfang}`}
           style={{ transition: 'stroke-dasharray 0.6s ease' }}
         />

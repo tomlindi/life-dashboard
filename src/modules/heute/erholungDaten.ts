@@ -7,13 +7,14 @@ import { heute, tagPlus, tagVon } from '../../core/datum'
 import { belastung } from '../../core/belastung'
 import { erholung, warnung, type Erholung } from '../../core/erholung'
 import { useEinstellung } from '../../core/einstellungen'
-import { schlafIndex } from '../../core/health'
+import { groessterVerlust, schlafIndex } from '../../core/health'
 import { useHealthNaechte, useHealthTage } from '../../core/healthDaten'
 import { ohneDoppelte } from '../fitness/workouts'
 
 export interface ErholungHeute {
   erholung: Erholung | null // null = noch kein Schlaf von heute
   warnung: string | null
+  tipp: string | null // Warnung geht vor, sonst der größte Punktverlust der letzten Nacht, ohne Daten nichts
   schlaf: number | null // Schlafindex der Nacht, 0 bis 100
   trainingHeute: number // Belastungspunkte der Trainings von heute
   hrv?: number
@@ -40,10 +41,14 @@ export function useErholungHeute(): ErholungHeute {
 
   const nacht = naechte.find((n) => n.datum === h)
   const schlaf = nacht ? schlafIndex(nacht, ziel, naechte).wert : schlafHeute ? Math.min(100, (schlafHeute.stunden / ziel) * 100) : null
+  const warn = warnung(h, puls, werte.hrv, hrvNorm)
+  const verlust = nacht ? groessterVerlust(schlafIndex(nacht, ziel, naechte)) : null
+  const tipp = warn ?? (verlust?.tipp ? `Beim Schlaf (${verlust.name}): ${verlust.tipp}` : nacht ? 'Letzte Nacht war rundum gut. Weiter so.' : null)
   const extra = { hrv: werte.hrv, hrvNorm, bodyBattery: werte.bodyBattery }
   return {
     erholung: schlaf === null ? null : erholung(h, schlaf, puls, training, extra),
-    warnung: warnung(h, puls, werte.hrv, hrvNorm),
+    warnung: warn,
+    tipp,
     schlaf,
     trainingHeute: training.get(h) ?? 0,
     hrv: werte.hrv?.get(h),

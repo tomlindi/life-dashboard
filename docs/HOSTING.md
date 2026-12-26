@@ -45,7 +45,7 @@ Dann im Reiter **Actions** zuschauen: Nach ca. 1 Minute ist der Lauf grün. Die 
 2. Unten auf **Teilen** (Quadrat mit Pfeil) tippen.
 3. **„Zum Home-Bildschirm“** → Name „Life“ → **Hinzufügen**.
 4. Die App vom Homescreen starten. Sie läuft jetzt im Vollbild, ohne Safari-Leiste, und funktioniert auch offline.
-5. Gleich als Erstes: **Mehr → Backup & Daten → Backup erstellen** ausprobieren und in iCloud Drive sichern.
+5. Gleich als Erstes: **Mehr → Einstellungen → Backup & Daten → Backup erstellen** ausprobieren und in iCloud Drive sichern.
 
 ⚠️ **Wichtig zu wissen:**
 - Die Homescreen-App hat ihren **eigenen Speicher**, getrennt von Safari. Daten, die du in Safari eingibst, siehst du nicht in der App. Benutz deshalb immer die Homescreen-App.

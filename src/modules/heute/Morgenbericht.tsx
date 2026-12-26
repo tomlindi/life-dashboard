@@ -8,7 +8,7 @@ import { heute, tagPlus, uhrzeit } from '../../core/datum'
 import { minutenText } from '../../core/format'
 import { useEinstellung } from '../../core/einstellungen'
 import { erholungText } from '../../core/erholung'
-import { groessterVerlust, indexFarbe, schlafIndex } from '../../core/health'
+import { indexFarbe } from '../../core/health'
 import { useHealthNaechte } from '../../core/healthDaten'
 import { schlafenszeit, type FreieZeit } from '../../core/schlafenszeit'
 import Karte from '../../core/ui/Karte'
@@ -43,7 +43,20 @@ function Zeile({ symbol: Symbol, farbe, titel, wert, info, zu }: { symbol: Lucid
   )
 }
 
-export default function Morgenbericht() {
+/** Der Tipp für heute, orange bei einer Warnung. Steht in „Dein Tag“, ohne diese Karte im Morgenbericht. */
+export function Tipp({ text, warnung }: { text: string; warnung: boolean }) {
+  return (
+    <div className="mt-3 flex gap-3 rounded-2xl bg-karte2 p-3">
+      <Lightbulb size={20} color={warnung ? '#ff9f0a' : '#ffd60a'} className="shrink-0" />
+      <p className="min-w-0 text-[14px] leading-snug">
+        <span className="block text-[12px] text-grau">Tipp für heute</span>
+        {text}
+      </p>
+    </div>
+  )
+}
+
+export default function Morgenbericht({ mitTipp }: { mitTipp: boolean }) {
   const h = heute()
   const stunde = new Date().getHours()
   const titel = stunde < 11 ? 'Dein Morgen' : stunde < 18 ? 'Dein Tag' : 'Dein Abend'
@@ -54,7 +67,7 @@ export default function Morgenbericht() {
   const { sichtbar } = useKalenderFarben()
   const naechte = useHealthNaechte(60)
   const schlaf = useLiveQuery(() => db.schlaf.get(h), [h])
-  const { erholung, warnung } = useErholungHeute()
+  const { erholung, warnung, tipp } = useErholungHeute()
   // Ein Jahr zurück, damit auch mehrtägige Termine von früher mitzählen
   const termine = useLiveQuery(() => db.termine.where('start').below(new Date(`${tagPlus(h, 1)}T00:00:00`).toISOString()).and((t) => liegtAm(t, h)).sortBy('start'), [h]) ?? []
   const aufgaben = useLiveQuery(() => db.aufgaben.filter((a) => !a.erledigt && !!a.faellig && a.faellig <= h).toArray(), [h]) ?? []
@@ -82,9 +95,8 @@ export default function Morgenbericht() {
 
   const ueberfaellig = aufgaben.filter((a) => a.faellig! < h).length
 
-  // ---- Tipp: Warnung geht vor, sonst der größte Punktverlust der letzten Nacht ----
-  const verlust = nacht ? groessterVerlust(schlafIndex(nacht, ziel, naechte)) : null
-  const tipp = warnung ?? (verlust?.tipp ? `Beim Schlaf (${verlust.name}): ${verlust.tipp}` : nacht ? 'Letzte Nacht war rundum gut. Weiter so.' : null) // ohne Daten kein Tipp
+  const hatZeilen = schlafMin !== undefined || !!erholung || heutige.length > 0 || aufgaben.length > 0 || stunde >= 18
+  if (!hatZeilen && !(mitTipp && tipp)) return null // sonst stünde da nur die Überschrift
 
   return (
     <Karte className={SPANNE.breit} titel={titel} akzent={BLAU}>
@@ -109,15 +121,7 @@ export default function Morgenbericht() {
         {stunde >= 18 && <Zeile symbol={Moon} farbe="#bf5af2" titel="Schlafenszeit heute" wert={`${schlafenszeit(h, weckzeiten, ziel, freieZeiten).uhr} Uhr`} zu="/schlaf" />}
       </div>
 
-      {tipp && (
-      <div className="mt-2 flex gap-3 rounded-2xl bg-karte2 p-3">
-        <Lightbulb size={20} color={warnung ? '#ff9f0a' : '#ffd60a'} className="shrink-0" />
-        <p className="min-w-0 text-[14px] leading-snug">
-          <span className="block text-[12px] text-grau">Tipp für heute</span>
-          {tipp}
-        </p>
-      </div>
-      )}
+      {mitTipp && tipp && <Tipp text={tipp} warnung={!!warnung} />}
       <GarminStatus klasse="mt-2 px-1" />
     </Karte>
   )

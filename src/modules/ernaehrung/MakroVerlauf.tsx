@@ -119,7 +119,7 @@ export default function MakroVerlauf({ mahlzeiten, health }: { mahlzeiten: Mahlz
                     </span>
                   </div>
                   <div className="relative h-3 overflow-hidden rounded-full bg-karte2">
-                    <div className="h-full rounded-full" style={{ width: `${(Math.min(anteil, SKALA) / SKALA) * 100}%`, background: x.farbe }} />
+                    <div className="fuell-balken h-full rounded-full" style={{ width: `${(Math.min(anteil, SKALA) / SKALA) * 100}%`, background: x.farbe }} />
                     {/* Ziellinie bei 100 % */}
                     <div className="absolute inset-y-0 w-0.5 bg-text/80" style={{ left: `${(1 / SKALA) * 100}%` }} />
                   </div>

@@ -14,6 +14,7 @@ import { useEinstellung, useWasserziel } from '../../core/einstellungen'
 import { WasserzielStepper } from '../ernaehrung/health'
 import Darstellung from './Darstellung'
 import HeuteAnpassen from './HeuteAnpassen'
+import BereicheAnzeigen, { DatenLinks } from './BereicheAnzeigen'
 import SyncKnopf from '../kalender/SyncKnopf'
 import { autoBackupAn } from '../../core/apple'
 import { STANDARD_TERMINE_TAGE } from '../../core/import'
@@ -133,11 +134,13 @@ export default function EinstellungenSeite() {
 
   return (
     <Seite titel="Einstellungen">
+      <DatenLinks />
       <Darstellung />
       <AppleAbgleich />
       <GarminEinstellung />
       <HeuteAnpassen />
       <DockSeiten />
+      <BereicheAnzeigen />
       <KalenderFarbenEinstellung />
       <TermineZeitraum />
       <Wasserziel />

@@ -10,6 +10,7 @@ import { heute, tagVon, uhrzeit } from '../../core/datum'
 import { kurzDatum, relativ } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import Aufklapper from '../../core/ui/Aufklapper'
 import { ZurueckKnopf } from '../../core/ui/Dock'
 import { Leer } from '../../core/ui/Formular'
@@ -78,7 +79,7 @@ export default function ProjektSeite() {
       <div className="mb-4 flex items-center gap-4 px-1">
         <Ring fortschritt={f.anteil} farbe={farbe} groesse={104} dicke={13}>
           <div>
-            <p className="text-[22px] font-bold leading-none">{Math.round(f.anteil * 100)} %</p>
+            <p className="text-[22px] font-bold leading-none"><Zaehler wert={Math.round(f.anteil * 100)} /> %</p>
             <p className="mt-0.5 text-[11px] text-grau">
               {f.erledigt}/{f.alle}
             </p>

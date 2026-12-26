@@ -8,6 +8,7 @@ import type { Mahlzeit } from '../../core/db'
 import { zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import Sheet from '../../core/ui/Sheet'
 import { Knopf } from '../../core/ui/Formular'
 import { FARBE, NAEHRWERTE, alsText, alsZahl, hatNaehrwerte, summe, useErnaehrungsZiele, type Naehrwert, type Naehrwerte } from './naehrwerte'
@@ -34,7 +35,7 @@ export default function NaehrwertRinge({ mahlzeiten, health }: { mahlzeiten: Mah
           <div key={n.key} className="flex min-w-0 flex-col items-center">
             <Ring fortschritt={gegessen[n.key] / (ziele[n.key] || 1)} farbe={n.farbe} groesse={70} dicke={8}>
               <div className="leading-none">
-                <p className="text-[15px] font-semibold">{zahl(gegessen[n.key], 0)}</p>
+                <p className="text-[15px] font-semibold"><Zaehler wert={gegessen[n.key]} /></p>
                 <p className="mt-0.5 text-[10px] text-grau">{n.einheit}</p>
               </div>
             </Ring>

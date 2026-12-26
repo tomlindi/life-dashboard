@@ -22,6 +22,7 @@ import { STANDARD_ZEITEN, anhalten, beenden, naechstePhase, phaseFertig, restMs,
 import { istKlausurTermin, passtZuFach } from '../../src/modules/schule/klausuren'
 import { ganztaegigAm, liegtAm, tageDesTermins, tagNummer, zeitAm } from '../../src/modules/kalender/mehrtaegig'
 import { gruppiere, listenOrt, loescheAbschnitt, neuerAbschnitt } from '../../src/core/abschnitte'
+import { raeumeEinmalAuf } from '../../src/core/aufraeumen'
 import { HEUTE_KARTEN, vervollstaendige } from '../../src/modules/heute/karten'
 import { kommendeKlausuren, lernMinuten } from '../../src/modules/schule/lernzeit'
 import { backupDateiName } from '../../src/core/apple'
@@ -307,7 +308,13 @@ pruefe('Notiz: Titel, Vorschau, Checkliste 1 von 2', [notizTitel(notiz), vorscha
 // ---------- 13. Heute anpassen, Lernzeit, Backup-Name ----------
 console.log('\n13. Heute anpassen, Lernzeit, Backup-Name')
 const wahl = vervollstaendige([{ id: 'schnell', an: false }, { id: 'gibt-es-nicht' as never, an: true }, { id: 'widgets', an: true }])
-pruefe('Heute: Ringe und Garmin-Werte oben, dann die gespeicherte Reihenfolge, Unbekanntes weg, Rest hinten (Erholung und Bereiche anfangs aus)', [wahl.slice(0, 4), wahl.length, wahl.every((k) => ['schnell', 'erholung', 'bereiche'].includes(k.id) !== k.an)], [[{ id: 'ringe', an: true }, { id: 'garminwerte', an: true }, { id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
+pruefe('Heute: gespeicherte Reihenfolge zuerst, Unbekanntes weg, Rest hinten', [wahl.slice(0, 3), wahl.length], [[{ id: 'schnell', an: false }, { id: 'widgets', an: true }, { id: 'timer', an: true }], HEUTE_KARTEN.length])
+await db.einstellungen.bulkPut([{ key: 'heuteKarten', value: [{ id: 'puls', an: true }] }, { key: 'ausgeblendeteBereiche', value: ['geld', 'hobbys'] }])
+await raeumeEinmalAuf()
+const nachUmbau = [(await db.einstellungen.get('ausgeblendeteBereiche'))?.value, await db.einstellungen.get('heuteKarten')]
+await db.einstellungen.put({ key: 'ausgeblendeteBereiche', value: ['geld'] })
+await raeumeEinmalAuf()
+pruefe('Aufräumen: läuft genau einmal, eigene Wahl bleibt danach', [nachUmbau, (await db.einstellungen.get('ausgeblendeteBereiche'))?.value], [[['geld', 'hobbys', 'freunde', 'stimmung'], undefined], ['geld']])
 const mathe2 = { id: 'm2', name: 'Mathematik', farbe: '#0A84FF' }
 const wiwi = { id: 'w', name: 'Wirtschaft', farbe: '#30D158' }
 const kommend = kommendeKlausuren(
