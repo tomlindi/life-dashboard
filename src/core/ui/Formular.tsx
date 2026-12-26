@@ -2,6 +2,7 @@
 // Alle Bereiche benutzen sie, damit die App überall gleich aussieht.
 import type { InputHTMLAttributes, ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
+import FuellBalken from './FuellBalken'
 
 /** Auswahl als runde "Chips" (z. B. Klausur / Mündlich / Test). */
 export function Chips<T extends string>({
@@ -110,7 +111,7 @@ export function Haken({ an, farbe, onClick }: { an: boolean; farbe: string; onCl
 export function Balken({ wert, farbe }: { wert: number; farbe: string }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${farbe} 20%, transparent)` }}>
-      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(1, Math.max(0, wert)) * 100}%`, background: farbe }} />
+      <FuellBalken anteil={wert} farbe={farbe} />
     </div>
   )
 }

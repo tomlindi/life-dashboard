@@ -33,6 +33,8 @@ import {
   type FokusZeiten,
   type Lauf,
 } from './timer'
+import FuellBalken from '../../core/ui/FuellBalken'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 export const FARBE = '#ff9f0a'
 const PAUSE_FARBE = '#30d158'
@@ -314,7 +316,7 @@ export default function FokusSeite() {
             <BarChart data={sieben} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
               <XAxis dataKey="name" tick={{ fill: '#8e8e93', fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip cursor={false} itemStyle={{ color: 'var(--color-text)' }} contentStyle={{ background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }} formatter={(v) => [minutenText(Number(v)), 'Fokus']} labelFormatter={() => ''} />
-              <Bar dataKey="minuten" radius={[6, 6, 6, 6]} minPointSize={3}>
+              <Bar {...DIAGRAMM} dataKey="minuten" radius={[6, 6, 6, 6]} minPointSize={3}>
                 {sieben.map((d) => (
                   <Cell key={d.tag} fill={d.minuten === 0 ? 'var(--color-linie)' : d.tag === heute() ? FARBE : '#a35f00'} />
                 ))}
@@ -331,7 +333,7 @@ export default function FokusSeite() {
                 <div key={fach.id} className="flex items-center gap-2 text-[14px]">
                   <span className="w-24 shrink-0 truncate">{fach.name}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-karte2">
-                    <div className="h-full rounded-full" style={{ width: `${(minuten / maxFach) * 100}%`, background: fach.farbe }} />
+                    <FuellBalken anteil={minuten / maxFach} farbe={fach.farbe} />
                   </div>
                   <span className="w-20 shrink-0 text-right font-semibold tabular-nums">{minutenText(minuten)}</span>
                 </div>
@@ -380,7 +382,7 @@ export default function FokusSeite() {
           <Schalter an={iphoneTimer} onClick={() => setIphoneTimer(!iphoneTimer)} label="iPhone-Timer stellen" />
         </div>
         <p className="mt-2 text-[12px] leading-snug text-grau">
-          Eine Web-App kann bei gesperrtem iPhone nicht klingeln. Deshalb startet die App beim Pomodoro kurz den Kurzbefehl „{TIMER_KURZBEFEHL}“, der einen echten Timer stellt. Hältst du früher an oder beendest, läuft der iPhone-Timer weiter, weil Kurzbefehle einen Timer nicht stoppen können. Ohne Kurzbefehl geht es mit Mitteilungen: Mehr → Einstellungen → Ohne Kurzbefehle.
+          Eine Web-App kann bei gesperrtem iPhone nicht klingeln. Deshalb startet die App beim Pomodoro kurz den Kurzbefehl „{TIMER_KURZBEFEHL}“, der einen echten Timer stellt. Hältst du früher an oder beendest, läuft der iPhone-Timer weiter, weil Kurzbefehle einen Timer nicht stoppen können. Ohne Kurzbefehl geht es mit Mitteilungen: Mehr → Einstellungen → Kalender & Timer direkt.
         </p>
       </Karte>
       )}

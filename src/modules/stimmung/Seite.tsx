@@ -8,6 +8,7 @@ import { heute, langesDatum, letzteTage } from '../../core/datum'
 import { mittel, zahl } from '../../core/format'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#ac8e68'
 export const EMOJIS = ['😞', '😕', '😐', '🙂', '😄']
@@ -122,7 +123,7 @@ export default function StimmungSeite() {
                 formatter={(v) => [EMOJIS[Number(v) - 1], 'Stimmung']}
                 labelFormatter={() => ''}
               />
-              <Line type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={3} dot={{ r: 3, fill: FARBE }} connectNulls />
+              <Line {...DIAGRAMM} type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={3} dot={{ r: 3, fill: FARBE }} connectNulls />
             </LineChart>
           </ResponsiveContainer>
         </div>

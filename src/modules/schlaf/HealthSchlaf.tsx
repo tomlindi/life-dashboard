@@ -6,7 +6,9 @@ import { stundenText } from '../../core/format'
 import { SCHLAF_PHASEN, indexFarbe, schlafIndex, type Nacht } from '../../core/health'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import Herkunft from './Herkunft'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#5e5ce6'
 
@@ -17,7 +19,7 @@ export function SchlafIndexKarte({ nacht, alle, ziel, garmin }: { nacht: Nacht; 
     <Karte titel="Schlafindex" akzent={FARBE} rechts={<Herkunft garmin={garmin} health={!garmin} />}>
       <div className="flex items-center gap-5">
         <Ring fortschritt={index.wert / 100} farbe={farbe} groesse={96} dicke={12}>
-          <p className="text-[26px] font-bold leading-none">{index.wert}</p>
+          <p className="text-[26px] font-bold leading-none"><Zaehler wert={index.wert} /></p>
         </Ring>
         <ul className="min-w-0 flex-1 space-y-1">
           {index.teile.map((t) => (
@@ -64,7 +66,7 @@ export function PhasenKarte({ naechte, garminTage }: { naechte: Nacht[]; garminT
               labelFormatter={() => ''}
             />
             {stapel.map((p, i) => (
-              <Bar key={p.key} dataKey={p.key} stackId="nacht" fill={p.farbe} radius={i === stapel.length - 1 ? [4, 4, 0, 0] : 0} />
+              <Bar {...DIAGRAMM} key={p.key} dataKey={p.key} stackId="nacht" fill={p.farbe} radius={i === stapel.length - 1 ? [4, 4, 0, 0] : 0} />
             ))}
           </BarChart>
         </ResponsiveContainer>

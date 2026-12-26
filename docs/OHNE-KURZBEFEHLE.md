@@ -12,7 +12,7 @@ Ein eigener kleiner Cloudflare Worker (Ordner `worker/`) ersetzt zwei Aufgaben d
 
 ## Einrichten (einmal, geht am iPhone)
 
-1. **Life:** Mehr → Einstellungen → Ohne Kurzbefehle → **Code erzeugen und kopieren**. Kurz sicher ablegen.
+1. **Life:** Mehr → Einstellungen → Kalender & Timer direkt → **Code erzeugen und kopieren**. Kurz sicher ablegen.
 2. **Apple:** Auf account.apple.com unter „Anmeldung und Sicherheit“ → „App-spezifische Passwörter“ eins erstellen, z. B. „Life“.
    Nie das normale Apple-Passwort nehmen. Das app-spezifische kannst du dort jederzeit widerrufen.
 3. **Cloudflare:** In Life auf **Worker bei Cloudflare anlegen** tippen, anmelden (kostenloses Konto reicht) und eintragen:

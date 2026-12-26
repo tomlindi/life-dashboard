@@ -6,6 +6,7 @@ import { kurzDatum, mittel } from '../../core/format'
 import type { Nacht } from '../../core/health'
 import { minutenAus, schnittUhrzeit, uhrAus } from '../../core/schlafenszeit'
 import Karte from '../../core/ui/Karte'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#5e5ce6'
 const AB = 18 * 60 // Nullpunkt der y-Achse
@@ -88,7 +89,7 @@ export default function Schlafzeiten({ naechte }: { naechte: Nacht[] }) {
               formatter={(_, __, p) => [p.payload.text, 'Schlaf']}
               labelFormatter={(_, p) => (p?.[0]?.payload?.tag ? kurzDatum(p[0].payload.tag) : '')}
             />
-            <Bar dataKey="zeit" fill={FARBE} radius={5} />
+            <Bar {...DIAGRAMM} dataKey="zeit" fill={FARBE} radius={5} />
           </BarChart>
         </ResponsiveContainer>
       </div>

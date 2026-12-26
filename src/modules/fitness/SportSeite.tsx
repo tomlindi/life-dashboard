@@ -17,6 +17,7 @@ import WorkoutFormular from './WorkoutFormular'
 import WorkoutListe from './WorkoutListe'
 import { dauerGenau } from './workouts'
 import { useKalenderFarben } from '../kalender/farben'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -89,8 +90,8 @@ export default function SportSeite() {
       <Link to="/fitness" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: sp.farbe }}>
         <ChevronLeft size={22} /> Fitness
       </Link>
-      <h1 className="mb-4 flex items-center gap-3 text-[34px] font-bold" style={{ color: sp.farbe }}>
-        <sp.icon size={32} /> {art}
+      <h1 className="mb-4 flex items-center gap-3 text-[28px] font-bold" style={{ color: sp.farbe }}>
+        <sp.icon size={28} /> {art}
       </h1>
 
       <div className="flex flex-col gap-3">
@@ -105,7 +106,7 @@ export default function SportSeite() {
                 ? { label: 'Tore', wert: String(tore), sub: `${spiele.length} Spiele` }
                 : { label: 'Gesamt', wert: `${alle.length}×`, sub: `${summe(alle, 'dauerMin')} Min` },
           ].map((k) => (
-            <div key={k.label} className="rounded-2xl bg-karte p-3">
+            <div key={k.label} className="rounded-3xl bg-karte p-3">
               <p className="text-[11px] text-grau">{k.label}</p>
               <p className="text-[22px] font-bold" style={{ color: sp.farbe }}>
                 {k.wert}
@@ -249,7 +250,7 @@ export default function SportSeite() {
                   formatter={(v) => [sp.distanz ? `${zahl(Number(v))} km` : `${v} Min`, 'Woche']}
                   labelFormatter={() => ''}
                 />
-                <Bar dataKey="wert" radius={[6, 6, 6, 6]} minPointSize={3}>
+                <Bar {...DIAGRAMM} dataKey="wert" radius={[6, 6, 6, 6]} minPointSize={3}>
                   {diagramm.map((d) => (
                     <Cell key={d.start} fill={d.wert > 0 ? sp.farbe : 'var(--color-linie)'} />
                   ))}
@@ -319,7 +320,7 @@ export default function SportSeite() {
           </Karte>
         )}
 
-        <Karte titel={art === 'Laufen' ? 'Letzte Läufe' : 'Letzte Einheiten'}>
+        <Karte titel={art === 'Laufen' ? 'Letzte Läufe' : 'Letzte Einheiten'} akzent={sp.farbe}>
           <WorkoutListe workouts={alle} maxWochen={12} />
         </Karte>
       </div>

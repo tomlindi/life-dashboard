@@ -1,4 +1,4 @@
-// Karte "Nächste Klausur" auf der Startseite: wann (Pille mit Countdown), Fach und Thema, Datum mit Uhrzeit und Raum,
+// Karte "Nächste Klausur" auf der Startseite (nur in den 14 Tagen davor): wann (Pille mit Countdown), Fach und Thema, Datum mit Uhrzeit und Raum,
 // die Lernzeit aus dem Fokus-Timer (letzte 14 Tage) gegen dein Lernziel (Einstellungen → Lernziel pro Klausur),
 // dazu der Fachschnitt im aktuellen Halbjahr und die Abi-Prognose. "Jetzt lernen" wählt das Fach im Fokus-Timer und öffnet ihn.
 import { Link, useNavigate } from 'react-router-dom'
@@ -11,6 +11,7 @@ import { berechneHalbjahr } from '../schule/noten'
 import { abiPrognose, STANDARD_PRUEFUNGEN, type AbiPruefung } from '../schule/abi'
 import { LERN_TAGE, useLernziel, useNaechsteKlausur, waehleLernfach } from '../schule/lernzeit'
 import { SPANNE } from './karten'
+import FuellBalken from '../../core/ui/FuellBalken'
 
 const ORANGE = '#ff9f0a'
 const ROT = '#ff453a'
@@ -39,6 +40,7 @@ export default function NaechsteKlausur() {
   const fach = klausur.fach
   const farbe = fach?.farbe ?? ORANGE
   const tage = Math.round((Date.parse(klausur.datum + 'T12:00:00') - Date.parse(heute() + 'T12:00:00')) / 86400000)
+  if (tage > LERN_TAGE) return null // noch weit weg: steht unter Schule
   const dringend = tage <= 1
   // "Mathe · Analysis": Fach und Thema. Nennt das Thema das Fach schon ("Mathe-Klausur"), nur das Thema.
   const thema = klausur.titel.trim()
@@ -81,7 +83,7 @@ export default function NaechsteKlausur() {
         className="h-2 overflow-hidden rounded-full"
         style={{ background: `color-mix(in srgb, ${farbe} 20%, transparent)` }}
       >
-        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${anteil * 100}%`, background: farbe }} />
+        <FuellBalken anteil={anteil} farbe={farbe} />
       </div>
       <button type="button" onClick={lernen} className="tippbar mt-2 self-end text-[14px] font-semibold" style={{ color: lesbar(farbe) }}>
         Jetzt lernen ›

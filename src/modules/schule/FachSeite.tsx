@@ -11,6 +11,7 @@ import { kurzDatum, minutenText, relativ } from '../../core/format'
 import { useEinstellung } from '../../core/einstellungen'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import Aufklapper from '../../core/ui/Aufklapper'
 import { ZurueckKnopf } from '../../core/ui/Dock'
 import { Haken, Leer } from '../../core/ui/Formular'
@@ -104,7 +105,7 @@ export default function FachSeite() {
         </div>
         <Ring fortschritt={(gerundet ?? 0) / 15} farbe={gerundet !== null ? punkteFarbe(gerundet) : '#8e8e93'} groesse={96} dicke={11}>
           <div>
-            <p className="text-[24px] font-bold leading-none">{gerundet ?? '–'}</p>
+            <p className="text-[24px] font-bold leading-none">{gerundet === null ? '–' : <Zaehler wert={gerundet} />}</p>
             <p className="mt-0.5 text-[11px] text-grau">Punkte</p>
           </div>
         </Ring>

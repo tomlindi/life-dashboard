@@ -11,6 +11,7 @@ import { useEinstellung } from '../../core/einstellungen'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Knopf, Label, Leer } from '../../core/ui/Formular'
 import SchlafVerlauf from './Verlauf'
@@ -21,6 +22,7 @@ import Herkunft from './Herkunft'
 import Schlafenszeit from './Schlafenszeit'
 import Schlafzeiten from './Schlafzeiten'
 import { hatParameter } from '../../core/adresse'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#5e5ce6'
 
@@ -119,7 +121,7 @@ export default function SchlafSeite() {
           <div className="flex items-center gap-5">
             <Ring fortschritt={letzteNacht.stunden / ziel} farbe={FARBE} groesse={112} dicke={14}>
               <div>
-                <p className="text-[24px] font-bold leading-none">{zahl(letzteNacht.stunden)}</p>
+                <p className="text-[24px] font-bold leading-none"><Zaehler wert={letzteNacht.stunden} stellen={1} /></p>
                 <p className="mt-0.5 text-[11px] text-grau">Stunden</p>
               </div>
             </Ring>
@@ -164,7 +166,7 @@ export default function SchlafSeite() {
                 labelFormatter={() => ''}
               />
               <ReferenceLine y={ziel} stroke="#8e8e93" strokeDasharray="4 4" />
-              <Bar dataKey="stunden" radius={[5, 5, 5, 5]} minPointSize={3}>
+              <Bar {...DIAGRAMM} dataKey="stunden" radius={[5, 5, 5, 5]} minPointSize={3}>
                 {daten.map((d) => (
                   <Cell key={d.tag} fill={d.stunden === 0 ? 'var(--color-linie)' : d.stunden >= ziel ? FARBE : '#3a3990'} />
                 ))}

@@ -16,7 +16,8 @@ import { uebernimm, type ICloudTermin } from '../../src/core/icloud'
 import { leseBetrag } from '../../src/modules/geld/betrag'
 import { belastung, tagesBelastung, wochenBewertung } from '../../src/core/belastung'
 import { ladeNaechte } from '../../src/core/healthDaten'
-import { abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
+import { einfluesse, ruhepulsLage, wochenSchnitte, zonenSumme } from '../../src/core/koerper'
+import { liesePuls, lieseVo2, abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
 import { heute, tagPlus } from '../../src/core/datum'
 import type { Projekt } from '../../src/core/db'
@@ -24,6 +25,7 @@ import { STANDARD_ZEITEN, anhalten, beenden, naechstePhase, phaseFertig, restMs,
 import { istKlausurTermin, passtZuFach } from '../../src/modules/schule/klausuren'
 import { ganztaegigAm, liegtAm, tageDesTermins, tagNummer, zeitAm } from '../../src/modules/kalender/mehrtaegig'
 import { gruppiere, listenOrt, loescheAbschnitt, neuerAbschnitt } from '../../src/core/abschnitte'
+import { raeumeEinmalAuf } from '../../src/core/aufraeumen'
 import { HEUTE_KARTEN, vervollstaendige } from '../../src/modules/heute/karten'
 import { kommendeKlausuren, lernMinuten } from '../../src/modules/schule/lernzeit'
 import { backupDateiName, importierteTerminId } from '../../src/core/apple'
@@ -309,7 +311,13 @@ pruefe('Notiz: Titel, Vorschau, Checkliste 1 von 2', [notizTitel(notiz), vorscha
 // ---------- 13. Heute anpassen, Lernzeit, Backup-Name ----------
 console.log('\n13. Heute anpassen, Lernzeit, Backup-Name')
 const wahl = vervollstaendige([{ id: 'schnell', an: false }, { id: 'gibt-es-nicht' as never, an: true }, { id: 'widgets', an: true }])
-pruefe('Heute: Ringe und Garmin-Werte oben, dann die gespeicherte Reihenfolge, Unbekanntes weg, Rest hinten (Erholung und Bereiche anfangs aus)', [wahl.slice(0, 4), wahl.length, wahl.every((k) => ['schnell', 'erholung', 'bereiche'].includes(k.id) !== k.an)], [[{ id: 'ringe', an: true }, { id: 'garminwerte', an: true }, { id: 'schnell', an: false }, { id: 'widgets', an: true }], HEUTE_KARTEN.length, true])
+pruefe('Heute: gespeicherte Reihenfolge zuerst, Unbekanntes weg, Rest hinten', [wahl.slice(0, 3), wahl.length], [[{ id: 'schnell', an: false }, { id: 'widgets', an: true }, { id: 'timer', an: true }], HEUTE_KARTEN.length])
+await db.einstellungen.bulkPut([{ key: 'heuteKarten', value: [{ id: 'puls', an: true }] }, { key: 'ausgeblendeteBereiche', value: ['geld', 'hobbys'] }])
+await raeumeEinmalAuf()
+const nachUmbau = [(await db.einstellungen.get('ausgeblendeteBereiche'))?.value, await db.einstellungen.get('heuteKarten')]
+await db.einstellungen.put({ key: 'ausgeblendeteBereiche', value: ['geld'] })
+await raeumeEinmalAuf()
+pruefe('Aufräumen: läuft genau einmal, eigene Wahl bleibt danach', [nachUmbau, (await db.einstellungen.get('ausgeblendeteBereiche'))?.value], [[['geld', 'hobbys', 'freunde', 'stimmung'], undefined], ['geld']])
 const mathe2 = { id: 'm2', name: 'Mathematik', farbe: '#0A84FF' }
 const wiwi = { id: 'w', name: 'Wirtschaft', farbe: '#30D158' }
 const kommend = kommendeKlausuren(
@@ -410,6 +418,26 @@ console.log('\n16. Garmin direkt')
   pruefe('Schlaf 7,5 h mit Garmin-Score 81', [(await db.schlaf.get(G))?.stunden, (await db.schlaf.get(G))?.garminScore, (await db.schlaf.get(G))?.quelle], [7.5, 81, 'garmin'])
   const e2 = await speichereGarmin(ROH)
   pruefe('Zweiter Abgleich: nichts doppelt', [e2.neueWorkouts, e2.ergaenzteWorkouts, (await db.workouts.filter((w) => !!w.garminId).count())], [0, 0, 2])
+}
+
+// ---------- 16b. Körper: Pulskurve, VO2max, Ruhepuls, Einflüsse ----------
+console.log('\n16b. Körper')
+{
+  const t0 = Date.parse('2026-12-20T00:00:00Z')
+  const M = 60_000
+  const p = liesePuls({ minHeartRate: 48, maxHeartRate: 150, heartRateValueDescriptors: [{ key: 'timestamp', index: 0 }, { key: 'heartrate', index: 1 }], heartRateValues: [[t0, 50], [t0 + 2 * M, 54], [t0 + 8 * M, null], [t0 + 13 * M, 60]] })
+  pruefe('Pulskurve: 6-Minuten-Schnitt, Lücke bleibt Lücke', [p?.punkte.map((x) => x.puls), p?.min, p?.max], [[52, null, 60], 48, 150])
+  pruefe('Pulskurve: ohne Messung null', [liesePuls({ heartRateValues: null }), liesePuls(null), liesePuls({ heartRateValues: [[t0, null]] })], [null, null, null])
+  pruefe('VO2max: genauer Wert, Rad zählt nicht', [...lieseVo2([{ generic: { calendarDate: '2026-12-01', vo2MaxPreciseValue: 53.44, vo2MaxValue: 53 }, cycling: null }, { generic: null, cycling: { calendarDate: '2026-12-02', vo2MaxValue: 60 } }])], [['2026-12-01', 53.4]])
+  const rp = new Map(Array.from({ length: 10 }, (_, i) => [tagPlus(H, -i), i === 0 ? 50 : 54] as const))
+  pruefe('Ruhepuls gegen Schnitt', [ruhepulsLage(rp, H)?.abweichung, ruhepulsLage(new Map([[H, 50]]), H)?.schnitt, ruhepulsLage(new Map([[tagPlus(H, -9), 50]]), H)], [-4, null, null])
+  const tage = Array.from({ length: 30 }, (_, i) => tagPlus(H, -i))
+  const hrv = new Map(tage.map((t, i) => [t, i % 3 === 0 ? 70 : 50]))
+  const schlaf = new Map(tage.map((t, i) => [t, i % 3 === 0 ? 9 : i % 3 === 1 ? 7.5 : 6]))
+  pruefe('Einflüsse: lange gegen kurze Nacht, Training ohne Daten fehlt', einfluesse(hrv, schlaf, new Map()).map((e) => [e.frage, e.gruppen.map((g) => [g.wert, g.tage])]), [['Schlaf', [[70, 10], [50, 10]]]])
+  pruefe('Einflüsse: zu wenige Tage = nichts', einfluesse(new Map([...hrv].slice(0, 12)), schlaf, new Map()), [])
+  pruefe('Pulszonen summiert', zonenSumme([{ zonenMin: [1, 2, 3, 4, 5] }, {}, { zonenMin: [10, 0, 0, 0, 0.6] }]), [11, 2, 3, 4, 6])
+  pruefe('Wochenschnitt', wochenSchnitte([{ datum: 'a1', wert: 1 }, { datum: 'a2', wert: 2 }, { datum: 'b1', wert: 5 }], (t) => t[0]), [{ datum: 'a', wert: 1.5 }, { datum: 'b', wert: 5 }])
 }
 
 // ---------- 17. Garmin: Schlafphasen, Zeiten, Erholung, Warnung, Schlafenszeit, Belastung ----------

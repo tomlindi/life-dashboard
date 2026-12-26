@@ -11,6 +11,7 @@ import Suche from './core/ui/Suche'
 import { garminAutoAbgleich } from './core/garmin'
 import { heute } from './core/datum'
 import { icloudAutoAbgleich } from './core/icloud'
+import { raeumeEinmalAuf } from './core/aufraeumen'
 
 // "lazy": Die Mehr-Seite wird erst geladen, wenn man sie öffnet (hält den Start schnell)
 const MehrSeite = lazy(() => import('./modules/mehr/Seite'))
@@ -64,6 +65,7 @@ function Seiten() {
           <Route path="/kalender" element={<KalenderSeite />} />
           <Route path="/erinnerungen" element={<ErinnerungenSeite />} />
           <Route path="/einstellungen" element={<EinstellungenSeite />} />
+          <Route path="/einstellungen/:teil" element={<EinstellungenSeite />} />
         </Routes>
       </Suspense>
     </Sicherheitsnetz>
@@ -96,6 +98,7 @@ function Rahmen() {
 export default function App() {
   // Garmin und iCloud: beim Öffnen und beim Zurückkehren in die App abgleichen (höchstens alle 5 Minuten)
   useEffect(() => {
+    void raeumeEinmalAuf()
     const abgleich = () => {
       if (document.visibilityState !== 'visible') return
       garminAutoAbgleich()

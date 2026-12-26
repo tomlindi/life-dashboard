@@ -1,26 +1,26 @@
-// Seite "Einstellungen": Dock-Seiten, Kalenderfarben, Life-Sync-Zeitraum und Schlüssel für die Foto-Analyse in "Ernährung".
-// Standard ist Google Gemini (kostenlos). Claude (Anthropic) wird nur benutzt, wenn KEIN Gemini-Schlüssel da ist.
-// Alle Schlüssel liegen nur im localStorage dieses Geräts: nicht in der Datenbank, nicht im Backup, nicht im Code.
-import { useEffect, useState } from 'react'
-import { Eye, EyeOff, KeyRound, Minus, Plus } from 'lucide-react'
-import { STANDARD_MODELL, zuletztGenutztesModell, geminiModell, geminiSchluessel, setzeGeminiModell, setzeGeminiSchluessel, testeGemini, verfuegbareModelle } from '../../core/gemini'
-import { kiAnbieter, kiSchluessel, setzeKiSchluessel } from '../../core/ki'
-import { GarminEinstellung } from './Garmin'
-import OhneKurzbefehle from './OhneKurzbefehle'
-import Seite from '../../core/ui/Seite'
-import Karte from '../../core/ui/Karte'
-import KalenderFarbenEinstellung from '../kalender/KalenderFarbenEinstellung'
-import DockSeiten from './DockSeiten'
-import { useEinstellung, useWasserziel } from '../../core/einstellungen'
-import { WasserzielStepper } from '../ernaehrung/health'
-import Darstellung from './Darstellung'
-import HeuteAnpassen from './HeuteAnpassen'
-import SyncKnopf from '../kalender/SyncKnopf'
+// Seite "Einstellungen": eine kurze Liste, jeder Punkt öffnet seine eigene Unterseite (/einstellungen/<id>).
+// Neuer Punkt: unten in GRUPPEN eintragen. Direkt auf der Übersicht stehen nur Darstellung und Wasserziel.
+import type { ReactNode } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { BellRing, Camera, CalendarDays, ChevronRight, ClipboardPaste, HardDrive, House, LayoutGrid, Minus, Palette, PanelBottom, Plus, Watch, type LucideIcon } from 'lucide-react'
 import { autoBackupAn } from '../../core/apple'
+import { useAusgeblendet, useEinstellung, useWasserziel } from '../../core/einstellungen'
 import { useDienst } from '../../core/dienst'
 import { STANDARD_TERMINE_TAGE } from '../../core/import'
-
-const GRUEN = '#a3e635'
+import { kiAnbieter } from '../../core/ki'
+import Karte from '../../core/ui/Karte'
+import Seite from '../../core/ui/Seite'
+import { WasserzielStepper } from '../ernaehrung/health'
+import KalenderFarbenEinstellung from '../kalender/KalenderFarbenEinstellung'
+import SyncKnopf from '../kalender/SyncKnopf'
+import BereicheAnzeigen from './BereicheAnzeigen'
+import Darstellung from './Darstellung'
+import DockSeiten from './DockSeiten'
+import FotoAnalyse from './FotoAnalyse'
+import { GarminEinstellung, useGarminVerbindung } from './Garmin'
+import GarminWorker from './GarminWorker'
+import HeuteAnpassen from './HeuteAnpassen'
+import OhneKurzbefehle from './OhneKurzbefehle'
 
 /** Life Sync: für wie viele Tage der Kurzbefehl Termine holt (muss zum Kurzbefehl passen). */
 function TermineZeitraum() {
@@ -62,160 +62,91 @@ function AppleAbgleich() {
   )
 }
 
-/** Tagesziel Wasser (auch direkt in Ernährung → Wasser änderbar). */
-function Wasserziel() {
-  const [ziel, setZiel] = useWasserziel()
-  return (
-    <Karte titel="Wasserziel">
-      <div className="flex items-center justify-between">
-        <span className="text-[15px]">Pro Tag</span>
-        <WasserzielStepper ziel={ziel} setZiel={setZiel} />
-      </div>
-    </Karte>
-  )
+interface Punkt {
+  zu: string // Pfad, oder die ID einer Unterseite
+  name: string
+  icon: LucideIcon
+  farbe: string
+  inhalt?: () => ReactNode // fehlt bei eigenen Seiten (Import, Backup)
 }
 
-/** Passwortfeld mit Auge zum Anzeigen. */
-function SchluesselFeld({ wert, onAendern, platzhalter }: { wert: string; onAendern: (s: string) => void; platzhalter: string }) {
-  const [zeigen, setZeigen] = useState(false)
-  return (
-    <div className="mb-3 flex items-center rounded-2xl bg-karte2 px-3">
-      <KeyRound size={18} className="shrink-0 text-grau" />
-      <input
-        type={zeigen ? 'text' : 'password'}
-        value={wert}
-        onChange={(e) => onAendern(e.target.value)}
-        placeholder={platzhalter}
-        autoComplete="off"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        className="h-12 min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-grau"
-      />
-      <button onClick={() => setZeigen(!zeigen)} className="tippbar p-1 text-grau" aria-label={zeigen ? 'Schlüssel verbergen' : 'Schlüssel anzeigen'}>
-        {zeigen ? <EyeOff size={18} /> : <Eye size={18} />}
-      </button>
-    </div>
-  )
-}
+const GRUPPEN: { name: string; punkte: Punkt[] }[] = [
+  {
+    name: 'Aufbau',
+    punkte: [
+      { zu: 'heute', name: 'Heute anpassen', icon: House, farbe: '#0a84ff', inhalt: () => <HeuteAnpassen /> },
+      { zu: 'leiste', name: 'Leiste unten', icon: PanelBottom, farbe: '#5e5ce6', inhalt: () => <DockSeiten /> },
+      { zu: 'bereiche', name: 'Bereiche anzeigen', icon: LayoutGrid, farbe: '#30d158', inhalt: () => <BereicheAnzeigen /> },
+      { zu: 'kalenderfarben', name: 'Kalenderfarben', icon: Palette, farbe: '#ff453a', inhalt: () => <KalenderFarbenEinstellung /> },
+    ],
+  },
+  {
+    name: 'Verbindungen',
+    punkte: [
+      { zu: 'garmin', name: 'Garmin', icon: Watch, farbe: '#40c8e0', inhalt: () => (<><GarminEinstellung /><GarminWorker /></>) },
+      { zu: 'direkt', name: 'Kalender & Timer direkt', icon: BellRing, farbe: '#ff9f0a', inhalt: () => <OhneKurzbefehle /> },
+      { zu: 'apple', name: 'Kurzbefehl (Apple)', icon: CalendarDays, farbe: '#ff453a', inhalt: () => (<><AppleAbgleich /><TermineZeitraum /></>) },
+      { zu: 'foto', name: 'Foto-Analyse', icon: Camera, farbe: '#a3e635', inhalt: () => <FotoAnalyse /> },
+    ],
+  },
+  {
+    name: 'Daten',
+    punkte: [
+      { zu: '/backup', name: 'Backup & Daten', icon: HardDrive, farbe: '#8e8e93' },
+      { zu: '/import', name: 'Daten importieren', icon: ClipboardPaste, farbe: '#0a84ff' },
+    ],
+  },
+]
 
 export default function EinstellungenSeite() {
-  const [gemini, setGemini] = useState(geminiSchluessel())
-  const [modell, setModell] = useState(geminiModell())
-  const [claude, setClaude] = useState(kiSchluessel())
-  const [anbieter, setAnbieter] = useState(kiAnbieter())
-  const [meldung, setMeldung] = useState('')
-  const [testet, setTestet] = useState(false)
-  const [modelle, setModelle] = useState<string[]>([])
+  const { teil } = useParams()
+  const [wasser, setWasser] = useWasserziel()
+  const [ausgeblendet] = useAusgeblendet()
+  const garmin = useGarminVerbindung()
+  const direkt = useDienst()
 
-  // Vorschläge fürs Modell-Feld: was Google für diesen Schlüssel gerade anbietet
-  useEffect(() => {
-    if (geminiSchluessel()) verfuegbareModelle().then(setModelle)
-  }, [])
-
-  function speichereGemini() {
-    setzeGeminiSchluessel(gemini)
-    setzeGeminiModell(modell || STANDARD_MODELL)
-    setAnbieter(kiAnbieter())
-    setMeldung(gemini.trim() ? '✅ Gemini-Schlüssel gespeichert (nur auf diesem Gerät).' : 'Gemini-Schlüssel entfernt.')
+  if (teil) {
+    const punkt = GRUPPEN.flatMap((g) => g.punkte).find((p) => p.zu === teil)
+    return punkt?.inhalt ? <Seite titel={punkt.name}>{punkt.inhalt()}</Seite> : <Navigate to="/einstellungen" replace />
   }
 
-  async function testen() {
-    speichereGemini()
-    setTestet(true)
-    setMeldung('')
-    try {
-      await testeGemini()
-      setMeldung(`✅ Verbindung klappt (Modell: ${zuletztGenutztesModell()}).`)
-    } catch (e) {
-      setMeldung('⚠️ ' + (e as Error).message)
-    }
-    setModell(geminiModell()) // auch nach einem Fehler: ein abgeschaltetes Modell wurde evtl. automatisch zurückgesetzt
-    verfuegbareModelle().then(setModelle)
-    setTestet(false)
+  /** Kurzer Stand rechts in der Zeile. */
+  const stand: Record<string, string> = {
+    bereiche: ausgeblendet.length ? `${ausgeblendet.length} aus` : '',
+    garmin: garmin ? (garmin.letzterFehler ? 'Fehler' : 'verbunden') : 'aus',
+    direkt: direkt ? (direkt.letzterFehler ? 'Fehler' : 'verbunden') : 'aus',
+    foto: kiAnbieter() ? 'an' : 'aus',
   }
 
   return (
     <Seite titel="Einstellungen">
       <Darstellung />
-      <OhneKurzbefehle />
-      <AppleAbgleich />
-      <GarminEinstellung />
-      <HeuteAnpassen />
-      <DockSeiten />
-      <KalenderFarbenEinstellung />
-      <TermineZeitraum />
-      <Wasserziel />
-
-      <Karte titel="Foto-Analyse: Google Gemini (kostenlos)" akzent={GRUEN}>
-        <p className="mb-3 text-[13px] leading-snug text-grau">
-          Für die Foto-Analyse in „Ernährung“. Kostenlosen Schlüssel holen: auf{' '}
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="underline" style={{ color: GRUEN }}>
-            aistudio.google.com/apikey
-          </a>{' '}
-          mit deinem Google-Konto anmelden → „API-Schlüssel erstellen“ → kopieren → hier einfügen.
-        </p>
-        <SchluesselFeld wert={gemini} onAendern={setGemini} platzhalter="AIza…" />
-
-        <label className="mb-1.5 block text-[13px] text-grau">Modell</label>
-        <div className="mb-1 flex gap-2">
-          <input value={modell} onChange={(e) => setModell(e.target.value)} list="gemini-modelle" autoCapitalize="off" spellCheck={false} className="h-11 min-w-0 flex-1 rounded-2xl bg-karte2 px-3 text-[15px] outline-none" />
-          {modell !== STANDARD_MODELL && (
-            <button onClick={() => setModell(STANDARD_MODELL)} className="tippbar rounded-2xl bg-karte2 px-3 text-[13px] text-grau">
-              Standard
-            </button>
-          )}
-        </div>
-        <datalist id="gemini-modelle">
-          {[...new Set([STANDARD_MODELL, ...modelle])].map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-        <p className="mb-4 text-[12px] text-grau">
-          „{STANDARD_MODELL}“ zeigt automatisch immer auf das aktuelle Flash-Modell von Google. Ist es überlastet oder abgeschaltet, nimmt die App von selbst ein anderes verfügbares Modell.
-        </p>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button onClick={speichereGemini} className="tippbar min-h-12 rounded-2xl text-[15px] font-semibold text-black" style={{ background: GRUEN }}>
-            Speichern
-          </button>
-          <button onClick={testen} disabled={!gemini.trim() || testet} className="tippbar min-h-12 rounded-2xl bg-karte2 text-[15px] font-semibold disabled:opacity-40">
-            {testet ? 'Teste …' : 'Testen'}
-          </button>
-        </div>
-        {meldung && <p className="mt-3 whitespace-pre-line break-words text-[14px] leading-snug">{meldung}</p>}
-      </Karte>
-
-      <Karte titel="Alternative: Claude (Anthropic)">
-        <p className="mb-3 text-[13px] leading-snug text-grau">
-          Optional und kostenpflichtig (ein paar Cent pro Foto, Guthaben auf console.anthropic.com). Wird nur benutzt, wenn <b>kein</b> Gemini-Schlüssel eingetragen ist.
-        </p>
-        <SchluesselFeld wert={claude} onAendern={setClaude} platzhalter="sk-ant-…" />
-        <button
-          onClick={() => {
-            setzeKiSchluessel(claude)
-            setAnbieter(kiAnbieter())
-            setMeldung(claude.trim() ? '✅ Claude-Schlüssel gespeichert.' : 'Claude-Schlüssel entfernt.')
-          }}
-          className="tippbar min-h-11 w-full rounded-2xl bg-karte2 text-[15px] font-semibold"
-        >
-          Claude-Schlüssel speichern
-        </button>
-      </Karte>
-
-      <p className="px-1 text-[13px] text-grau">
-        Aktiv für die Foto-Analyse: <b className="text-text">{anbieter ?? 'keine KI (nur manuelle Eingabe)'}</b>
-      </p>
-
-      <Karte titel="Datenschutz">
-        <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-snug text-grau">
-          <li>Schlüssel liegen nur im Speicher dieses Geräts, nicht im Code, nicht auf GitHub und nicht in Backups. Auf einem neuen Gerät trägst du sie neu ein.</li>
-          <li>Für die Analyse wird nur das verkleinerte Foto (und dein Hinweis) verschickt, sonst keine Daten aus der App.</li>
-          <li>Im kostenlosen Gemini-Tarif darf Google eingeschickte Inhalte zur Verbesserung seiner Dienste nutzen. Fotografiere also nur dein Essen.</li>
-          <li>Ohne Schlüssel oder Internet funktioniert die manuelle Eingabe ganz normal weiter.</li>
-        </ul>
-      </Karte>
-
+      {GRUPPEN.map((g) => (
+        <section key={g.name}>
+          <h2 className="mb-2 mt-2 px-1 text-[13px] font-semibold text-grau">{g.name}</h2>
+          <div className="overflow-hidden rounded-3xl bg-karte">
+            {g.punkte.map((p, i) => (
+              <Link key={p.zu} to={p.zu.startsWith('/') ? p.zu : `/einstellungen/${p.zu}`} className={`tippbar flex min-h-14 items-center gap-3 px-4 ${i > 0 ? 'border-t border-linie' : ''}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: p.farbe + '33' }}>
+                  <p.icon size={20} color={p.farbe} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[16px]">{p.name}</span>
+                {stand[p.zu] && <span className="shrink-0 text-[13px]" style={{ color: stand[p.zu] === 'Fehler' ? '#ff9f0a' : 'var(--color-grau)' }}>{stand[p.zu]}</span>}
+                <ChevronRight size={18} className="shrink-0 text-grau" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+      <section>
+        <h2 className="mb-2 mt-2 px-1 text-[13px] font-semibold text-grau">Ziele</h2>
+        <Karte>
+          <div className="flex items-center justify-between">
+            <span className="text-[16px]">Wasser pro Tag</span>
+            <WasserzielStepper ziel={wasser} setZiel={setWasser} />
+          </div>
+        </Karte>
+      </section>
       <p className="pt-2 text-center text-[12px] text-grau">Life Dashboard · Version {__APP_VERSION__}</p>
     </Seite>
   )

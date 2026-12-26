@@ -8,6 +8,7 @@ import { kurzDatum, mittel, zahl } from '../../core/format'
 import { useHealthVerlauf } from '../../core/healthDaten'
 import Karte from '../../core/ui/Karte'
 import { istKlausurTermin } from '../schule/klausuren'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#FF9F0A'
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
@@ -88,7 +89,7 @@ export default function StressMusterKarte() {
             <XAxis dataKey="datum" tickFormatter={(t) => kurzDatum(String(t)).replace(/^\w+\.,\s*/, '')} minTickGap={40} {...achse} />
             <YAxis domain={['dataMin - 3', 'dataMax + 3']} tickCount={3} allowDecimals={false} {...achse} width={44} />
             <Tooltip contentStyle={tooltipStil} formatter={(v) => [zahl(Number(v), 0), 'Ø Stress']} labelFormatter={(t) => kurzDatum(String(t))} />
-            <Line type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={2} dot={false} />
+            <Line {...DIAGRAMM} type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

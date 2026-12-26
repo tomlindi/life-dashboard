@@ -40,10 +40,11 @@ export function useErholungHeute(): ErholungHeute {
 
   const nacht = naechte.find((n) => n.datum === h)
   const schlaf = nacht ? schlafIndex(nacht, ziel, naechte).wert : schlafHeute ? Math.min(100, (schlafHeute.stunden / ziel) * 100) : null
+  const warn = warnung(h, puls, werte.hrv, hrvNorm)
   const extra = { hrv: werte.hrv, hrvNorm, bodyBattery: werte.bodyBattery }
   return {
     erholung: schlaf === null ? null : erholung(h, schlaf, puls, training, extra),
-    warnung: warnung(h, puls, werte.hrv, hrvNorm),
+    warnung: warn,
     schlaf,
     trainingHeute: training.get(h) ?? 0,
     hrv: werte.hrv?.get(h),

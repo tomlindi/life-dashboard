@@ -5,6 +5,7 @@ import { erholungText } from '../../core/erholung'
 import { indexFarbe } from '../../core/health'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import { useErholungHeute } from './erholungDaten'
 import { SPANNE } from './karten'
 
@@ -26,7 +27,7 @@ export default function ErholungKarte() {
         <>
           <div className="flex items-center gap-4">
             <Ring fortschritt={e.wert / 100} farbe={indexFarbe(e.wert)} groesse={84} dicke={11}>
-              <p className="text-[24px] font-bold leading-none">{e.wert}</p>
+              <p className="text-[24px] font-bold leading-none"><Zaehler wert={e.wert} /></p>
             </Ring>
             <div className="min-w-0 flex-1">
               <p className="text-[17px] font-semibold">{erholungText(e.wert)}</p>

@@ -15,7 +15,7 @@
   "cloudflare": {
     "bindings": {
       "APP_CODE": {
-        "description": "Der Zugangscode aus Life (Mehr → Einstellungen → Ohne Kurzbefehle → Code erzeugen)."
+        "description": "Der Zugangscode aus Life (Mehr → Einstellungen → Kalender & Timer direkt → Code erzeugen)."
       },
       "ICLOUD_MAIL": {
         "description": "Die E-Mail-Adresse deines Apple Accounts."

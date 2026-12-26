@@ -7,6 +7,7 @@ import { kurzDatum, zahl } from '../../core/format'
 import { useHealthVerlauf } from '../../core/healthDaten'
 import Karte from '../../core/ui/Karte'
 import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeitraum'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#BF5AF2'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
@@ -68,7 +69,7 @@ export default function HrvKarte() {
                 formatter={(v) => [`${zahl(Number(v), 0)} ms`, 'HRV']}
                 labelFormatter={(_, p) => (p?.[0]?.payload?.datum ? kurzDatum(p[0].payload.datum) : '')}
               />
-              <Line type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={2.5} dot={daten.length <= 40 ? { r: 2.5, fill: FARBE } : false} />
+              <Line {...DIAGRAMM} type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={2.5} dot={daten.length <= 40 ? { r: 2.5, fill: FARBE } : false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

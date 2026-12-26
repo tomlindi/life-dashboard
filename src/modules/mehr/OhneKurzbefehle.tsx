@@ -1,4 +1,4 @@
-// Einstellungen → „Ohne Kurzbefehle“: Life-Worker verbinden, dann laufen der iCloud-Kalender und die
+// Einstellungen → „Kalender & Timer direkt“: Life-Worker verbinden, dann laufen der iCloud-Kalender und die
 // Mitteilungen des Fokus-Timers direkt. Anleitung: docs/OHNE-KURZBEFEHLE.md
 import { useState } from 'react'
 import { Check, Copy, ExternalLink } from 'lucide-react'
@@ -83,7 +83,7 @@ export default function OhneKurzbefehle() {
   const feld = 'mb-3 h-12 w-full rounded-2xl bg-karte2 px-3 text-[15px] outline-none placeholder:text-grau'
   const knopf = 'tippbar min-h-12 rounded-2xl text-[15px] font-semibold disabled:opacity-40'
   return (
-    <Karte titel="Ohne Kurzbefehle" akzent={BLAU}>
+    <Karte titel="Life-Worker" akzent={BLAU}>
       {v ? (
         <>
           <p className="text-[15px]">Kalender: {kalender.length ? kalender.map((k) => k.name).join(', ') : 'noch nicht abgeglichen'}</p>

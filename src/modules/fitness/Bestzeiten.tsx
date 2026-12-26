@@ -6,6 +6,7 @@ import { kurzDatum, zahl } from '../../core/format'
 import { useHealthVerlauf } from '../../core/healthDaten'
 import Karte from '../../core/ui/Karte'
 import { pace } from './arten'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 /** 1450 Sekunden -> "24:10", ab einer Stunde "1:02:05" */
 function zeit(sekunden: number): string {
@@ -89,7 +90,7 @@ export function PaceVerlauf({ laeufe, farbe }: { laeufe: Workout[]; farbe: strin
               formatter={(v, _, p) => [`${text(Number(v))} /km · ${zahl(p.payload.km)} km`, 'Pace']}
               labelFormatter={(_, p) => (p?.[0]?.payload?.tag ? kurzDatum(p[0].payload.tag) : '')}
             />
-            <Line type="monotone" dataKey="pace" stroke={farbe} strokeWidth={2.5} dot={daten.length <= 40 ? { r: 3, fill: farbe } : false} />
+            <Line {...DIAGRAMM} type="monotone" dataKey="pace" stroke={farbe} strokeWidth={2.5} dot={daten.length <= 40 ? { r: 3, fill: farbe } : false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

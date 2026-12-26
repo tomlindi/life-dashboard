@@ -1,11 +1,12 @@
 // Fitness → Verlauf: alle Einheiten als Liste oder im Monatskalender (mit Bewertung und Pausentagen).
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { db, type Workout } from '../../core/db'
 import { heute, tagString, tagVon } from '../../core/datum'
 import { kurzDatum } from '../../core/format'
 import Karte from '../../core/ui/Karte'
+import { PlusKnopf } from '../../core/ui/Formular'
 import { AUSDAUER, FARBE, GUT, MITTEL, Segment } from './Bausteine'
 import type { FitnessDaten } from './daten'
 import { WOCHENTAGE } from './programme'
@@ -17,24 +18,19 @@ const PAUSE = '#5e5ce6'
 export default function VerlaufTab({ daten, onEintragen }: { daten: FitnessDaten; onEintragen: () => void }) {
   const [ansicht, setAnsicht] = useState<'liste' | 'kalender'>('liste')
   const [wochen, setWochen] = useState(8)
-  return (
-    <>
-      <Segment label="Ansicht" optionen={[['liste', 'Liste'], ['kalender', 'Kalender']] as const} wert={ansicht} onWahl={setAnsicht} />
-      {ansicht === 'liste' ? (
-        <Karte>
-          <WorkoutListe workouts={daten.workouts} maxWochen={wochen} onMehr={() => setWochen(wochen + 12)} />
-        </Karte>
-      ) : (
-        <Kalender daten={daten} />
-      )}
-      <button onClick={onEintragen} className="tippbar min-h-12 rounded-2xl bg-karte text-[15px] font-semibold">
-        + Workout eintragen
-      </button>
-    </>
+  const wahl = <Segment label="Ansicht" optionen={[['liste', 'Liste'], ['kalender', 'Kalender']] as const} wert={ansicht} onWahl={setAnsicht} />
+  const plus = <PlusKnopf farbe={FARBE} onClick={onEintragen} label="Eintragen" />
+  return ansicht === 'liste' ? (
+    <Karte titel="Einheiten" akzent={FARBE} rechts={plus}>
+      {wahl}
+      <WorkoutListe workouts={daten.workouts} maxWochen={wochen} onMehr={() => setWochen(wochen + 12)} />
+    </Karte>
+  ) : (
+    <Kalender daten={daten} wahl={wahl} plus={plus} />
   )
 }
 
-function Kalender({ daten }: { daten: FitnessDaten }) {
+function Kalender({ daten, wahl, plus }: { daten: FitnessDaten; wahl: ReactNode; plus: ReactNode }) {
   const h = heute()
   const [monat, setMonat] = useState(h.slice(0, 7))
   const [gewaehlt, setGewaehlt] = useState(h)
@@ -60,7 +56,8 @@ function Kalender({ daten }: { daten: FitnessDaten }) {
   const pfeil = 'tippbar flex h-11 w-11 items-center justify-center rounded-full bg-karte2'
   return (
     <>
-      <Karte>
+      <Karte titel="Einheiten" akzent={FARBE} rechts={plus}>
+        {wahl}
         <div className="mb-3 flex items-center justify-between">
           <button className={pfeil} onClick={() => verschiebe(-1)} aria-label="Voriger Monat">
             <ChevronLeft size={20} />
@@ -103,7 +100,7 @@ function Kalender({ daten }: { daten: FitnessDaten }) {
           ))}
         </ul>
       </Karte>
-      <Karte titel={kurzDatum(gewaehlt)}>
+      <Karte titel={kurzDatum(gewaehlt)} akzent={FARBE}>
         {liste.length > 0 ? (
           <WorkoutListe workouts={liste} ohneKopf />
         ) : (

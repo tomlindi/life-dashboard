@@ -8,13 +8,41 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
-## 1.19.0 – 25.12.2026
+## 1.20.0 – 26.12.2026
 
-**Kalender ohne Kurzbefehl.** Life spricht direkt mit deinem iCloud-Kalender: Termine kommen beim Öffnen von selbst, Änderungen landen sofort bei Apple. Beim Anlegen wählst du den Kalender. Einrichten unter Mehr → Einstellungen → „Ohne Kurzbefehle“.
+**Kalender ohne Kurzbefehl.** Life spricht direkt mit deinem iCloud-Kalender: Termine kommen beim Öffnen von selbst, Änderungen landen sofort bei Apple. Beim Anlegen wählst du den Kalender. Einrichten unter Mehr → Einstellungen → „Kalender & Timer direkt“.
 
 **Mitteilung vom Fokus-Timer.** Am Ende einer Runde oder Pause meldet sich dein iPhone, auch gesperrt. Hältst du an oder beendest, kommt nichts.
 
 Beides läuft über einen eigenen Cloudflare Worker (docs/OHNE-KURZBEFEHLE.md). Ohne ihn bleibt alles wie bisher.
+
+## 1.19.0 – 26.12.2026
+
+**Körper neu.** Oben „Herz“ mit Ruhepuls im Vergleich zu deinem Schnitt und HRV. Neu sind die Pulskurve des Tages (mit Schlaf und Training, ‹ › für frühere Tage), Pulszonen pro Woche, der Ausdauer-Trend (VO2max und Ruhepuls, VO2max bis zu ein Jahr zurück) und „Was beeinflusst dich“ (HRV nach langen und kurzen Nächten, nach Pausen und harten Trainings). Karten stehen in Gruppen, die Kurve der Größe und leere Felder sind weg.
+
+**Pulskurve freischalten.** Der Garmin-Worker braucht dafür einmal ein Update: Einstellungen → Garmin → „Worker-Code kopieren“.
+
+**Einstellungen aufgeräumt.** Eine kurze Liste statt einer langen Seite, jeder Punkt öffnet seine eigene Seite.
+
+## 1.18.3 – 26.12.2026
+
+**Fitness im Stil der App.** Reiter, Karten, Titel, Umschalter und Knöpfe sehen jetzt aus wie in Schule und Schlaf, auch im laufenden Training, bei Plänen und der Stoppuhr. Das Wochenziel stellst du ganz unten im Reiter Training ein, „+ Eintragen“ steht bei „Zuletzt“ und im Verlauf.
+
+**Tipp weg.** „Tipp für heute“ ist von der Startseite verschwunden.
+
+## 1.18.2 – 26.12.2026
+
+**Animation sauber.** Ringe, Balken und Zahlen starten zusammen und laufen im Gleichschritt: schnell los, sanft ans Ziel. Zahlen wackeln beim Zählen nicht mehr, Diagramme bewegen sich genauso.
+
+## 1.18.1 – 26.12.2026
+
+**Heute aufgeräumt.** Jede Info steht nur noch einmal da: Ringe mit Tipp, Termine, Aufgaben, Klausur (in den 14 Tagen davor), Gewohnheiten, dann Schritte, Wasser und Fokus. Timer, Geburtstage und Backup-Hinweis erscheinen nur bei Bedarf, der Wochenrückblick sonntags. Alles andere ist aus und lässt sich unter Einstellungen → Heute anpassen einschalten. Eine eigene Reihenfolge von früher wird dabei einmal zurückgesetzt.
+
+**Mehr in Gruppen.** Gesundheit, Schule & Zukunft und Alltag passen jetzt auf einen Bildschirm. Import, Backup und „Bereiche anzeigen“ stehen in den Einstellungen. Hobbys, Freunde und Stimmung sind ausgeblendet, die Daten bleiben.
+
+**Von leer auf voll.** Ringe und Balken füllen sich beim Öffnen einer Seite, die Zahlen in den Ringen zählen mit hoch. Mit „Bewegung reduzieren“ am iPhone steht alles sofort da.
+
+**Leiste unten.** Immer fünf Knöpfe, nichts scheint mehr durch.
 
 ## 1.18.0 – 25.12.2026
 

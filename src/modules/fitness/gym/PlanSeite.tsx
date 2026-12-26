@@ -9,9 +9,9 @@ import Karte from '../../../core/ui/Karte'
 import UebungWahl from './UebungWahl'
 import { useStart } from '../daten'
 import { messungKurz } from './daten'
-import { PlusMinus } from '../Bausteine'
+import { lesbar, useAkzent } from '../../../core/darstellung'
+import { FARBE, HAUPTKNOPF, PlusMinus } from '../Bausteine'
 
-const FARBE = '#ff375f'
 const PAUSEN = [60, 90, 120, 150, 180, 240]
 
 const aendere = (id: string, fn: (p: GymPlan) => void) => db.gymPlaene.where('id').equals(id).modify(fn)
@@ -23,6 +23,7 @@ export default function PlanSeite() {
   const uebungen = useLiveQuery(() => db.uebungen.toArray(), []) ?? []
   const [wahlOffen, setWahlOffen] = useState(false)
   const start = useStart()
+  useAkzent(FARBE)
   const laufend = useLiveQuery(() => db.gymEinheiten.filter((e) => !e.ende).count(), [])
 
   if (plan === undefined) return null
@@ -38,15 +39,15 @@ export default function PlanSeite() {
   const name = (uebungId: string) => uebung(uebungId)?.name ?? 'Übung'
 
   return (
-    <div className="px-4 pb-10 pt-3">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-3">
       <Link to="/fitness" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: FARBE }}>
         <ChevronLeft size={22} /> Pläne
       </Link>
       <input
         defaultValue={plan.name}
         onBlur={(e) => aendere(id, (p) => void (p.name = e.target.value.trim() || p.name))}
-        className="w-full bg-transparent text-[30px] font-bold outline-none"
-        style={{ fontSize: 30 }}
+        className="w-full bg-transparent font-bold outline-none"
+        style={{ fontSize: 28, color: lesbar(FARBE) }}
       />
       <textarea
         defaultValue={plan.notiz ?? ''}
@@ -59,7 +60,7 @@ export default function PlanSeite() {
       <button
         onClick={() => start.gym(plan)}
         disabled={plan.uebungen.length === 0 || !!laufend}
-        className="tippbar mb-3 min-h-14 w-full rounded-2xl text-[17px] font-semibold text-black disabled:opacity-40"
+        className={`${HAUPTKNOPF} mb-3`}
         style={{ background: FARBE }}
       >
         Starten
@@ -69,7 +70,7 @@ export default function PlanSeite() {
         {plan.uebungen.map((u, i) => (
           <Karte key={u.id}>
             <div className="mb-2 flex items-center gap-1">
-              <h2 className="flex-1 text-[17px] font-bold">{name(u.uebungId)}</h2>
+              <h2 className="flex-1 text-[17px] font-semibold" style={{ color: lesbar(FARBE) }}>{name(u.uebungId)}</h2>
               <button disabled={i === 0} onClick={() => aendere(id, (p) => void p.uebungen.splice(i - 1, 0, p.uebungen.splice(i, 1)[0]))} className="tippbar flex h-9 w-9 items-center justify-center text-grau disabled:opacity-20" aria-label="Nach oben">
                 <ArrowUp size={18} />
               </button>
@@ -84,7 +85,7 @@ export default function PlanSeite() {
               {/* Sätze */}
               <div>
                 <p className="text-[11px] text-grau">Sätze</p>
-                <div className="flex items-center justify-center gap-1">
+                <div className="flex items-center justify-center gap-1 rounded-xl py-1">
                   <button onClick={() => aendere(id, (p) => void (p.uebungen[i].saetze = Math.max(1, u.saetze - 1)))} className="tippbar flex h-9 w-7 items-center justify-center text-grau" aria-label="Weniger Sätze">
                     <Minus size={14} />
                   </button>
@@ -100,7 +101,7 @@ export default function PlanSeite() {
                 <input
                   defaultValue={u.wdh}
                   onBlur={(e) => aendere(id, (p) => void (p.uebungen[i].wdh = e.target.value.trim() || '8-12'))}
-                  className="h-9 w-full rounded-lg bg-karte2 text-center font-semibold outline-none"
+                  className="h-11 w-full rounded-xl bg-karte2 text-center font-semibold outline-none"
                 />
               </label>
               {/* Startgewicht */}
@@ -114,7 +115,7 @@ export default function PlanSeite() {
                     const kg = parseFloat(e.target.value.replace(',', '.'))
                     aendere(id, (p) => void (p.uebungen[i].kg = Number.isFinite(kg) && kg > 0 ? kg : undefined))
                   }}
-                  className="h-9 w-full rounded-lg bg-karte2 text-center font-semibold outline-none placeholder:text-grau"
+                  className="h-11 w-full rounded-xl bg-karte2 text-center font-semibold outline-none placeholder:text-grau"
                 />
               </label>
               {/* Pause */}
@@ -122,7 +123,7 @@ export default function PlanSeite() {
                 <p className="text-[11px] text-grau">Pause</p>
                 <button
                   onClick={() => aendere(id, (p) => void (p.uebungen[i].pauseSek = PAUSEN[(PAUSEN.indexOf(u.pauseSek) + 1) % PAUSEN.length]))}
-                  className="tippbar h-9 w-full rounded-lg bg-karte2 font-semibold"
+                  className="tippbar h-11 w-full rounded-xl bg-karte2 font-semibold"
                 >
                   {Math.floor(u.pauseSek / 60)}:{String(u.pauseSek % 60).padStart(2, '0')}
                 </button>
@@ -140,7 +141,7 @@ export default function PlanSeite() {
               defaultValue={u.notiz ?? ''}
               onBlur={(e) => aendere(id, (p) => void (p.uebungen[i].notiz = e.target.value.trim() || undefined))}
               placeholder="Notiz / Technik-Hinweis"
-              className="mt-2 h-10 w-full rounded-xl bg-mulde px-3 text-[14px] outline-none placeholder:text-grau"
+              className="mt-2 h-11 w-full rounded-xl bg-karte2 px-3 text-[14px] outline-none placeholder:text-grau"
             />
           </Karte>
         ))}

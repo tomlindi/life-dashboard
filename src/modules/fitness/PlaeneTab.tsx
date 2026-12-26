@@ -8,6 +8,7 @@ import { teileDatei } from '../../core/backup'
 import { useEinstellung } from '../../core/einstellungen'
 import { leseZwischenablage } from '../../core/zwischenablage'
 import Karte from '../../core/ui/Karte'
+import { PlusKnopf } from '../../core/ui/Formular'
 import SortierListe from '../../core/ui/SortierListe'
 import { importiereAthlete, istAthleteBackup } from './athleteImport'
 import { neuerAusdauerPlan, planText } from './ausdauer'
@@ -45,39 +46,40 @@ export default function PlaeneTab({ daten }: { daten: FitnessDaten }) {
   const ausgeblendet = liste.filter((p) => p.ausgeblendet)
   return (
     <>
-      <Segment label="Planart" optionen={[['gym', 'Gym'], ['ausdauer', 'Ausdauer'], ['programme', 'Programme']] as const} wert={art} onWahl={setArt} />
+      <Karte titel="Deine Pläne" akzent={FARBE} rechts={art !== 'programme' && <PlusKnopf farbe={FARBE} onClick={neu} label="Plan" />}>
+        <Segment label="Planart" optionen={[['gym', 'Gym'], ['ausdauer', 'Ausdauer'], ['programme', 'Programme']] as const} wert={art} onWahl={setArt} />
+        {art === 'programme' ? (
+          <p className="text-[14px] text-grau">Ein Programm verteilt deine Pläne auf Wochentage und steigert sich von selbst.</p>
+        ) : liste.length === ausgeblendet.length ? (
+          <p className="text-[14px] text-grau">Noch keine Pläne.</p>
+        ) : (
+          // Gedrückt halten und ziehen ändert die Reihenfolge
+          <SortierListe
+            eintraege={liste.filter((p) => !p.ausgeblendet)}
+            schluessel={(p) => p.id}
+            onNeueReihenfolge={(neueListe) => void Promise.all(neueListe.map((p, i) => speichere(p.id, { sortierung: i + 1 })))}
+          >
+            {(p, zieht) => (
+              <button onClick={() => oeffne(p.id)} className={`tippbar flex min-h-16 w-full items-center gap-3 text-left ${zieht ? 'rounded-2xl bg-karte2 px-3' : ''}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[17px]">{p.name}</span>
+                  <span className="block truncate text-[13px] text-grau">
+                    {'uebungen' in p ? `${p.uebungen.length} Übungen · ${p.uebungen.reduce((n, u) => n + u.saetze, 0)} Sätze` : planText(p)}
+                  </span>
+                </span>
+                <ChevronRight size={16} className="text-grau" />
+              </button>
+            )}
+          </SortierListe>
+        )}
+      </Karte>
 
       {art === 'programme' ? (
         <Programme daten={daten} />
       ) : (
         <>
-          <button onClick={neu} className="tippbar min-h-12 rounded-2xl text-[15px] font-semibold text-black" style={{ background: FARBE }}>
-            + Neuer Plan
-          </button>
-          {liste.length > ausgeblendet.length && (
-            <Karte>
-              {/* Gedrückt halten und ziehen ändert die Reihenfolge */}
-              <SortierListe
-                eintraege={liste.filter((p) => !p.ausgeblendet)}
-                schluessel={(p) => p.id}
-                onNeueReihenfolge={(neueListe) => void Promise.all(neueListe.map((p, i) => speichere(p.id, { sortierung: i + 1 })))}
-              >
-                {(p, zieht) => (
-                  <button onClick={() => oeffne(p.id)} className={`tippbar flex min-h-16 w-full items-center gap-3 text-left ${zieht ? 'rounded-2xl bg-karte2 px-3' : ''}`}>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-semibold">{p.name}</span>
-                      <span className="block truncate text-[13px] text-grau">
-                        {'uebungen' in p ? `${p.uebungen.length} Übungen · ${p.uebungen.reduce((n, u) => n + u.saetze, 0)} Sätze` : planText(p)}
-                      </span>
-                    </span>
-                    <ChevronRight size={16} className="text-grau" />
-                  </button>
-                )}
-              </SortierListe>
-            </Karte>
-          )}
           {ausgeblendet.length > 0 && (
-            <Karte titel="Ausgeblendet">
+            <Karte titel="Ausgeblendet" akzent={FARBE}>
               <ul>
                 {ausgeblendet.map((p) => (
                   <li key={p.id} className="flex min-h-12 items-center gap-3">
@@ -124,7 +126,7 @@ function ImportExport() {
 
   const knopf = 'tippbar flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-karte2 text-[14px] font-semibold'
   return (
-    <Karte titel="Import und Export">
+    <Karte titel="Import und Export" akzent={FARBE}>
       <div className="grid grid-cols-2 gap-2">
         <button
           className={knopf}

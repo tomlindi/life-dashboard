@@ -43,3 +43,11 @@ export const module: Modul[] = [
  */
 export const STANDARD_TABS = ['heute', 'kalender', 'fitness', 'ziele']
 export const MAX_TABS = 4
+
+/** Gruppen auf der Seite "Mehr". Was in keiner Gruppe steht, erscheint dort unter "Weitere". */
+export const GRUPPEN: { name: string; ids: string[] }[] = [
+  { name: 'Gesundheit', ids: ['fitness', 'schlaf', 'koerper', 'ernaehrung', 'knie'] },
+  { name: 'Schule & Zukunft', ids: ['schule', 'studium', 'fokus', 'ziele'] },
+  { name: 'Alltag', ids: ['kalender', 'erinnerungen', 'notizen', 'gewohnheiten', 'geld'] },
+  { name: 'Privat', ids: ['freunde', 'hobbys', 'stimmung'] },
+]

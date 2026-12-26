@@ -7,12 +7,12 @@ import { Check, ChevronLeft, MoreHorizontal, Play, Trophy } from 'lucide-react'
 import { db, type EinheitUebung, type GymBewertung, type GymEinheit, type Messung, type Satz, type SatzTyp } from '../../../core/db'
 import { neueId } from '../../../core/datum'
 import { zahl } from '../../../core/format'
-import { useAkzent } from '../../../core/darstellung'
+import { lesbar, useAkzent } from '../../../core/darstellung'
 import { erlaubeTon, piep, vibriere } from '../../../core/ton'
 import Karte from '../../../core/ui/Karte'
 import Sheet from '../../../core/ui/Sheet'
 import { uhrText } from '../ausdauer'
-import { AUSDAUER, FARBE, GUT, Kennzahlen, MITTEL, WischZeile, useJetzt } from '../Bausteine'
+import { AUSDAUER, FARBE, GUT, HAUPTKNOPF, KOPFLEISTE, Kennzahlen, MITTEL, WischZeile, useJetzt } from '../Bausteine'
 import { arbeitssaetze, neueBestwerte } from '../fortschritt'
 import { merkeTab } from '../tabStand'
 import UebungWahl from './UebungWahl'
@@ -94,7 +94,7 @@ function ZahlFeld({ wert, platzhalter, label, onAendern }: { wert?: number; plat
         setText(e.target.value)
         onAendern(leseZahl(e.target.value))
       }}
-      className="h-11 w-full min-w-0 rounded-xl bg-mulde text-center font-semibold outline-none placeholder:font-normal placeholder:text-grau"
+      className="h-11 w-full min-w-0 rounded-xl bg-karte2 text-center font-semibold outline-none placeholder:font-normal placeholder:text-grau"
     />
   )
 }
@@ -124,7 +124,7 @@ function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: ()
     }
   }, [halten, haltRest, pauseEnde, pauseRest, id])
 
-  const knopf = 'tippbar relative min-h-11 rounded-xl bg-mulde px-3 text-[14px] font-semibold'
+  const knopf = 'tippbar relative min-h-10 rounded-full bg-karte2 px-4 text-[14px] font-semibold'
   const balken = halten
     ? { farbe: AUSDAUER, rest: haltRest, gesamt: halten.sek, titel: 'Halten' }
     : pauseEnde
@@ -132,7 +132,7 @@ function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: ()
       : null
 
   return (
-    <header className="sticky top-2 z-20 mb-3 overflow-hidden rounded-3xl" style={{ background: 'var(--color-hinweis)', boxShadow: 'var(--schatten-glas)' }}>
+    <header className="sticky top-2 z-20 mb-3 overflow-hidden rounded-3xl" style={KOPFLEISTE}>
       <div className="flex items-center gap-3 p-4">
         <Link to="/fitness" className="tippbar -ml-2 flex h-11 w-8 items-center justify-center" aria-label="Zurück zu Fitness">
           <ChevronLeft size={24} />
@@ -141,7 +141,7 @@ function Kopfleiste({ einheit, onBeenden }: { einheit: GymEinheit; onBeenden: ()
           <h1 className="truncate text-[19px] font-bold">{einheit.name}</h1>
           <p className="text-[13px] tabular-nums text-grau">{uhrText(Math.floor((jetzt - Date.parse(einheit.start)) / 1000))}</p>
         </div>
-        <button onClick={onBeenden} className="tippbar min-h-11 rounded-xl px-4 text-[15px] font-semibold text-black" style={{ background: FARBE }}>
+        <button onClick={onBeenden} className="tippbar min-h-10 rounded-full px-4 text-[15px] font-semibold text-black" style={{ background: FARBE }}>
           Beenden
         </button>
       </div>
@@ -254,7 +254,7 @@ function SatzZeile({ einheit, u, s, nr, vorher }: { einheit: GymEinheit; u: Einh
         <button
           onClick={() => satz((x) => void (x.typ = NAECHSTER_TYP[x.typ]))}
           aria-label={`Satz ${nr}, ${TYP_NAME[s.typ]}. Antippen ändert die Art.`}
-          className="tippbar h-11 rounded-xl bg-karte2 text-[15px] font-bold"
+          className="tippbar h-11 text-[17px] font-semibold"
           style={{ color: TYP_FARBE[s.typ] }}
         >
           {TYP_KUERZEL[s.typ] || nr}
@@ -273,7 +273,7 @@ function SatzZeile({ einheit, u, s, nr, vorher }: { einheit: GymEinheit; u: Einh
         <button
           onClick={countdown ? halte : abhaken}
           aria-label={countdown ? 'Countdown starten' : s.erledigt ? 'Satz als offen markieren' : 'Satz abhaken'}
-          className="tippbar flex h-11 w-11 items-center justify-center rounded-xl"
+          className="tippbar flex h-11 w-11 items-center justify-center rounded-full"
           style={{ background: s.erledigt ? GUT : countdown ? AUSDAUER : 'var(--color-leer)', color: s.erledigt ? '#000' : countdown ? '#fff' : 'var(--color-grau)' }}
         >
           {countdown ? <Play size={18} /> : <Check size={20} strokeWidth={3} />}
@@ -312,7 +312,7 @@ function UebungKarte({ einheit, u, index, name, alle, onTauschen }: { einheit: G
     <Karte>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px] font-semibold">{name}</h2>
+          <h2 className="text-[17px] font-semibold" style={{ color: lesbar(FARBE) }}>{name}</h2>
           <p className="text-[13px] text-grau">
             {u.ziel && `Ziel ${u.ziel}${u.messung ? ` ${messungKurz(u.messung)}` : ''} · `}Pause {uhrText(u.pauseSek)}
           </p>
@@ -359,7 +359,7 @@ function UebungKarte({ einheit, u, index, name, alle, onTauschen }: { einheit: G
             defaultValue={u.notiz ?? ''}
             onBlur={(e) => aendereUebung(id, u.id, (x) => void (x.notiz = e.target.value.trim() || undefined))}
             placeholder="Notiz, z. B. Sitzhöhe 4"
-            className="col-span-2 h-11 rounded-xl bg-mulde px-3 outline-none placeholder:text-grau"
+            className="col-span-2 h-11 rounded-xl bg-karte2 px-3 outline-none placeholder:text-grau"
           />
         </div>
       )}
@@ -379,7 +379,7 @@ function UebungKarte({ einheit, u, index, name, alle, onTauschen }: { einheit: G
         <button onClick={() => neuerSatz('normal')} className="tippbar min-h-11 pr-4 text-[15px] font-semibold" style={{ color: FARBE }}>
           + Satz
         </button>
-        <button onClick={() => neuerSatz('aufwaermen')} className="tippbar min-h-11 pl-4 text-[15px] font-semibold text-gelb">
+        <button onClick={() => neuerSatz('aufwaermen')} className="tippbar min-h-11 pl-4 text-[15px] text-grau">
           + Aufwärmsatz
         </button>
       </div>
@@ -465,7 +465,7 @@ export default function TrainingSeite() {
             aria-label="Name"
             onBlur={(e) => aendere(id, (x) => void (x.name = e.target.value.trim() || x.name))}
             className="w-full bg-transparent font-bold outline-none"
-            style={{ fontSize: 28 }}
+            style={{ fontSize: 28, color: lesbar(FARBE) }}
           />
           <p className="mb-3 text-[15px] text-grau">{new Date(einheit.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <Karte className="mb-3">
@@ -525,7 +525,7 @@ export default function TrainingSeite() {
                   await beendeTraining(id, ende?.bewertung)
                   navigate('/fitness', { replace: true })
                 }}
-                className="tippbar min-h-14 rounded-2xl text-[17px] font-semibold text-black"
+                className={HAUPTKNOPF}
                 style={{ background: FARBE }}
               >
                 Training speichern

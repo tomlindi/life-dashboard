@@ -1,23 +1,31 @@
 // Kleine Bausteine, die mehrere Fitness-Seiten benutzen.
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
+import { lesbar } from '../../core/darstellung'
 
 export const FARBE = '#ff375f'
 export const GUT = '#30d158'
 export const MITTEL = '#ff9f0a'
 export const AUSDAUER = '#0a84ff'
 
-/** Umschalter mit gleich breiten Teilen (z. B. Gym | Ausdauer). */
-export function Segment<T extends string>({ optionen, wert, onWahl, farbe, label }: { optionen: readonly (readonly [T, string])[]; wert: T; onWahl: (w: T) => void; farbe?: string; label: string }) {
+interface WahlProps<T extends string> {
+  optionen: readonly (readonly [T, string])[]
+  wert: T
+  onWahl: (w: T) => void
+  label: string
+}
+
+/** Reiter oben auf der Seite: einzelne Knöpfe, der gewählte in Akzentfarbe (wie die Halbjahre in Schule). */
+export function Reiter<T extends string>({ optionen, wert, onWahl, label }: WahlProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-2xl bg-karte2 p-1">
+    <div role="group" aria-label={label} className="flex gap-2">
       {optionen.map(([id, text]) => (
         <button
           key={id}
           onClick={() => onWahl(id)}
           aria-pressed={wert === id}
-          className={`tippbar min-h-11 min-w-0 flex-1 rounded-xl px-1 text-[14px] font-semibold ${wert === id ? '' : 'text-grau'}`}
-          style={{ background: wert === id ? (farbe ?? 'var(--color-segment)') : 'transparent', color: wert === id && farbe ? '#000' : undefined }}
+          className="tippbar min-h-11 min-w-0 flex-auto rounded-2xl px-1 text-[14px] font-semibold"
+          style={{ background: wert === id ? FARBE : 'var(--color-karte)', color: wert === id ? '#000' : 'var(--color-text)' }}
         >
           {text}
         </button>
@@ -25,6 +33,32 @@ export function Segment<T extends string>({ optionen, wert, onWahl, farbe, label
     </div>
   )
 }
+
+/** Umschalter innerhalb einer Karte, z. B. Gym | Ausdauer (sieht aus wie 1M | 3M | 6M in core/ui/Zeitraum.tsx). */
+export function Segment<T extends string>({ optionen, wert, onWahl, label }: WahlProps<T>) {
+  return (
+    <div role="group" aria-label={label} className="mb-3 flex gap-1 rounded-xl bg-karte2 p-1">
+      {optionen.map(([id, text]) => (
+        <button
+          key={id}
+          onClick={() => onWahl(id)}
+          aria-pressed={wert === id}
+          className="tippbar min-h-9 min-w-0 flex-1 rounded-lg text-[13px] font-semibold"
+          style={{ background: wert === id ? 'var(--color-segment)' : 'transparent' }}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Der eine große Knopf einer Seite (wie "Schlaf eintragen"). */
+export const HAUPTKNOPF = 'tippbar flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-[17px] font-semibold text-black disabled:opacity-30'
+/** Kleiner Knopf in einer Zeile: Akzentfarbe auf zartem Grund. */
+export const ZEILENKNOPF = { klasse: 'tippbar min-h-10 shrink-0 rounded-full px-4 text-[14px] font-semibold disabled:opacity-30', stil: { background: `color-mix(in srgb, ${FARBE} 22%, transparent)`, color: lesbar(FARBE) } }
+/** Feste Kopfleiste während eines Trainings: gleiches Glas wie die Leiste unten. */
+export const KOPFLEISTE = { background: 'var(--leiste)', border: '1px solid var(--leiste-rand)', boxShadow: 'var(--schatten-glas)' }
 
 /** − Wert + */
 export function PlusMinus({ label, text, onMinus, onPlus, minusAus, plusAus }: { label: string; text: string; onMinus: () => void; onPlus: () => void; minusAus?: boolean; plusAus?: boolean }) {

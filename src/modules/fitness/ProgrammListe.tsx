@@ -8,7 +8,8 @@ import { kurzDatum } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Schalter } from '../../core/ui/Formular'
-import { FARBE, GUT, PlusMinus, Segment } from './Bausteine'
+import { FARBE, GUT, PlusMinus, Segment, HAUPTKNOPF, ZEILENKNOPF } from './Bausteine'
+import { lesbar } from '../../core/darstellung'
 import { useStart, type FitnessDaten } from './daten'
 import { WOCHENTAGE, ausdauerPlanFuerWoche, gymPlanFuerWoche, laeuftProgramm, neuesProgramm, programmText, programmWoche, wochenTage } from './programme'
 
@@ -24,7 +25,7 @@ export default function Programme({ daten }: { daten: FitnessDaten }) {
           await db.programme.add(p)
           setOffen(p.id)
         }}
-        className="tippbar min-h-12 rounded-2xl text-[15px] font-semibold text-black"
+        className={HAUPTKNOPF}
         style={{ background: FARBE }}
       >
         + Neues Programm
@@ -48,7 +49,7 @@ function ProgrammKarte({ p, daten, onBearbeiten }: { p: Programm; daten: Fitness
     <Karte>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[17px] font-semibold">{p.name}</h2>
+          <h2 className="truncate text-[15px] font-semibold" style={{ color: lesbar(FARBE) }}>{p.name}</h2>
           <p className="text-[13px] text-grau">{programmText(p)}</p>
         </div>
         <button onClick={onBearbeiten} className="tippbar flex h-11 w-11 items-center justify-center rounded-full bg-karte2" aria-label={`${p.name} bearbeiten`}>
@@ -80,8 +81,8 @@ function ProgrammKarte({ p, daten, onBearbeiten }: { p: Programm; daten: Fitness
                       onClick={los}
                       disabled={belegt || !(gym ?? ausdauer)}
                       aria-label={`${name} ${t.stand === 'heute' ? 'starten' : 'nachholen'}`}
-                      className={`tippbar min-h-11 rounded-xl px-4 text-[14px] font-semibold disabled:opacity-30 ${t.stand === 'heute' ? 'text-black' : 'bg-karte2'}`}
-                      style={{ background: t.stand === 'heute' ? FARBE : undefined }}
+                      className={`${ZEILENKNOPF.klasse} ${t.stand === 'heute' ? '' : 'bg-karte2'}`}
+                      style={t.stand === 'heute' ? ZEILENKNOPF.stil : undefined}
                     >
                       {t.stand === 'heute' ? 'Starten' : 'Nachholen'}
                     </button>

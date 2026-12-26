@@ -206,7 +206,7 @@ export default function ZieleSeite() {
       <Karte>
         <Aufklapper titel="Termine zuordnen" anzahl={naechste14.length} farbe="#ff9f0a">
         {naechste14.length === 0 ? (
-          <Leer>Keine Termine in den nächsten 14 Tagen. Importiere deinen Kalender über „Mehr → Daten importieren“.</Leer>
+          <Leer>Keine Termine in den nächsten 14 Tagen. Importiere deinen Kalender über „Mehr → Einstellungen → Daten importieren“.</Leer>
         ) : (
           <ul>
             {naechste14.map((t, i) => (
@@ -254,7 +254,7 @@ export default function ZieleSeite() {
       <Karte>
         <Aufklapper titel="Erinnerungen zuordnen" anzahl={offeneErinnerungen.length} farbe="#0a84ff">
         {offeneErinnerungen.length === 0 ? (
-          <Leer>Keine offenen Aufgaben aus Erinnerungen (außer Schule). Hol sie mit „Life Sync einfügen“ unter „Mehr → Daten importieren“.</Leer>
+          <Leer>Keine offenen Aufgaben aus Erinnerungen (außer Schule). Hol sie mit „Life Sync einfügen“ unter „Mehr → Einstellungen → Daten importieren“.</Leer>
         ) : projekte.length === 0 ? (
           <Leer>Leg zuerst ein Projekt an, dann kannst du ihm hier Aufgaben aus Erinnerungen zuordnen.</Leer>
         ) : (

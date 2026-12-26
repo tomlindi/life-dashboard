@@ -58,7 +58,7 @@ export default function WorkoutListe({ workouts, maxWochen = 8, ohneKopf, onMehr
         const km = liste.reduce((s, w) => s + (w.distanzKm ?? 0), 0)
         return (
           <div key={woche} className="mb-3 last:mb-0">
-            {!ohneKopf && <p className="mb-1 flex justify-between text-[12px] font-semibold uppercase tracking-wide text-grau">
+            {!ohneKopf && <p className="mb-1 mt-4 flex justify-between text-[13px] text-grau">
               <span>{wochenTitel(woche)}</span>
               <span>
                 {liste.length}× · {liste.reduce((s, w) => s + w.dauerMin, 0)} Min{km > 0 ? ` · ${zahl(km)} km` : ''}
