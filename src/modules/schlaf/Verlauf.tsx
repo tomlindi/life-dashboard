@@ -8,6 +8,7 @@ import { tagPlus } from '../../core/datum'
 import { kurzDatum, mittel, stundenText, zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeitraum'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#5e5ce6'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
@@ -144,7 +145,7 @@ export default function SchlafVerlauf({ schlaf, ziel }: { schlaf: Schlaf[]; ziel
                   activeDot={{ r: 3 }}
                 />
                 {/* Trend (Ø 7 Tage): die kräftige Linie */}
-                <Line type="monotone" dataKey="trend" name="Ø 7 Tage" stroke={FARBE} strokeWidth={3} dot={false} activeDot={{ r: 4 }} />
+                <Line {...DIAGRAMM} type="monotone" dataKey="trend" name="Ø 7 Tage" stroke={FARBE} strokeWidth={3} dot={false} activeDot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

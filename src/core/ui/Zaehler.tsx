@@ -1,33 +1,23 @@
-// Eine Zahl, die beim Erscheinen von 0 auf ihren Wert hochzählt (gleichzeitig mit Ringen und Balken, siehe index.css: fuell-…).
-// Ändert sich der Wert später, zählt sie vom alten zum neuen. Mit "Bewegung reduzieren" am iPhone steht sie sofort da.
-import { useEffect, useRef, useState } from 'react'
-import { zahl } from '../format'
+// Eine Zahl, die beim Erscheinen von 0 auf ihren Wert hochzählt, im Gleichschritt mit Ringen und Balken (core/ui/fuellen.ts).
+// Der Platz für die fertige Zahl ist von Anfang an reserviert, damit beim Zählen nichts wackelt.
+import { useRef } from 'react'
+import { useFuellung } from './fuellen'
 
-const DAUER = 1000 // ms, wie .fuell-ring in index.css
-
-export default function Zaehler({ wert, stellen = 0, text = (n) => zahl(n, stellen) }: { wert: number; stellen?: number; text?: (n: number) => string }) {
-  const [anzeige, setAnzeige] = useState(0)
-  const stand = useRef(0) // was gerade zu sehen ist
-  useEffect(() => {
-    const von = stand.current
-    if (von === wert) return
-    const setze = (n: number) => {
-      stand.current = n
-      setAnzeige(n)
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setze(wert)
-    let bild = 0
-    let start: number | undefined
-    const schritt = (jetzt: number) => {
-      start ??= jetzt
-      const t = Math.min(1, (jetzt - start) / DAUER)
-      const faktor = 10 ** stellen
-      // Am Anfang schnell, am Ende sanft. Zwischenwerte gerundet, am Schluss genau der echte Wert.
-      setze(t === 1 ? wert : Math.round((von + (wert - von) * (1 - (1 - t) ** 3)) * faktor) / faktor)
-      if (t < 1) bild = requestAnimationFrame(schritt)
-    }
-    bild = requestAnimationFrame(schritt)
-    return () => cancelAnimationFrame(bild)
-  }, [wert, stellen])
-  return <span className="tabular-nums">{text(anzeige)}</span>
+export default function Zaehler({ wert, stellen = 0, text }: { wert: number; stellen?: number; text?: (n: number) => string }) {
+  const feld = useRef<HTMLSpanElement>(null)
+  const ende = text ? text(wert) : wert.toLocaleString('de-DE', { maximumFractionDigits: stellen })
+  // Immer so viele Nachkommastellen wie am Ende, sonst springt die Breite (11 → 11,1)
+  const komma = ende.includes(',') ? ende.length - ende.indexOf(',') - 1 : 0
+  const format = text ?? ((n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: komma, maximumFractionDigits: komma }))
+  useFuellung(wert, (n) => {
+    if (feld.current) feld.current.textContent = n === wert ? ende : format(n)
+  })
+  return (
+    <span className="relative inline-block tabular-nums">
+      <span className="invisible" aria-hidden>
+        {ende}
+      </span>
+      <span ref={feld} className="absolute inset-0 whitespace-nowrap text-center" />
+    </span>
+  )
 }

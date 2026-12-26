@@ -11,6 +11,7 @@ import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import { Balken, Leer, LoeschKnopf, PlusKnopf } from '../../core/ui/Formular'
 import { BuchungFormular, SparzielFormular } from './Formulare'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#64d2ff'
 const GRUEN = '#30d158'
@@ -89,7 +90,7 @@ export default function GeldSeite() {
                 formatter={(v) => [euro(Number(v)), 'Ausgaben']}
                 labelFormatter={() => ''}
               />
-              <Bar dataKey="betrag" fill={ROT} radius={[6, 6, 6, 6]} minPointSize={3} />
+              <Bar {...DIAGRAMM} dataKey="betrag" fill={ROT} radius={[6, 6, 6, 6]} minPointSize={3} />
             </BarChart>
           </ResponsiveContainer>
         </div>

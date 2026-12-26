@@ -5,6 +5,7 @@ import { heute, kurzerWochentag, letzteTage } from '../../core/datum'
 import { kurzDatum, zahl } from '../../core/format'
 import { useHealthTage } from '../../core/healthDaten'
 import Karte from '../../core/ui/Karte'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#0A84FF'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
@@ -48,7 +49,7 @@ export default function BodyBatteryKarte() {
               formatter={(v) => [Array.isArray(v) ? `${v[0]} bis ${v[1]}` : String(v), 'Body Battery']}
               labelFormatter={(t) => kurzDatum(String(t))}
             />
-            <Bar dataKey="spanne" radius={5} maxBarSize={14} minPointSize={4}>
+            <Bar {...DIAGRAMM} dataKey="spanne" radius={5} maxBarSize={14} minPointSize={4}>
               {daten.map((d) => (
                 <Cell key={d.tag} fill={FARBE} fillOpacity={d.tag === heute() ? 1 : 0.45} />
               ))}

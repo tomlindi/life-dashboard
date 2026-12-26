@@ -150,28 +150,3 @@ a:focus-visible {
   transform: scale(0.96);
   opacity: 0.8;
 }
-
-/* Von leer auf voll: Ringe und Balken füllen sich beim Erscheinen. Das Ziel ist jeweils der echte Wert am Element,
-   deshalb gibt es nur "from". Die Zahlen dazu zählt core/ui/Zaehler.tsx hoch (gleiche Dauer). */
-@keyframes fuell-ring {
-  from {
-    stroke-dasharray: 0 1000;
-  }
-}
-@keyframes fuell-balken {
-  from {
-    width: 0;
-  }
-}
-.fuell-ring {
-  animation: fuell-ring 1s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.fuell-balken {
-  animation: fuell-balken 1s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fuell-ring,
-  .fuell-balken {
-    animation: none;
-  }
-}

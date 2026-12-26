@@ -15,6 +15,7 @@ import Ring from '../../core/ui/Ring'
 import Aufklapper from '../../core/ui/Aufklapper'
 import { Chips, Haken, Leer, LoeschKnopf, SchnellEingabe, Schalter } from '../../core/ui/Formular'
 import { aendereTag, FARBE, ladeMeilensteinVorlage, rehaStreak, SCHWELLUNG, seitOp, KEIN_OP_DATUM, tageZwischen } from './reha'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
 const tooltipStil = { background: 'var(--color-hinweis)', border: 'none', borderRadius: 12, color: 'var(--color-text)', fontSize: 13 }
@@ -165,7 +166,7 @@ function VerlaufKarte({ opDatum }: { opDatum: string }) {
               <XAxis dataKey="x" type="number" domain={['dataMin', 'dataMax']} tickCount={5} tickFormatter={(x) => `Tag ${x}`} {...achse} />
               <YAxis domain={art === 'Schmerz' ? [0, 10] : ['auto', 'auto']} {...achse} width={44} />
               <Tooltip contentStyle={tooltipStil} formatter={(v) => [`${v}${einheit}`, art]} labelFormatter={(_, p) => (p?.[0]?.payload?.datum ? kurzDatum(p[0].payload.datum) : '')} />
-              <Line type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={3} dot={{ r: 3, fill: FARBE }} />
+              <Line {...DIAGRAMM} type="monotone" dataKey="wert" stroke={FARBE} strokeWidth={3} dot={{ r: 3, fill: FARBE }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

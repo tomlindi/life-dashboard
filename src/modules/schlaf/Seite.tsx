@@ -22,6 +22,7 @@ import Herkunft from './Herkunft'
 import Schlafenszeit from './Schlafenszeit'
 import Schlafzeiten from './Schlafzeiten'
 import { hatParameter } from '../../core/adresse'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#5e5ce6'
 
@@ -165,7 +166,7 @@ export default function SchlafSeite() {
                 labelFormatter={() => ''}
               />
               <ReferenceLine y={ziel} stroke="#8e8e93" strokeDasharray="4 4" />
-              <Bar dataKey="stunden" radius={[5, 5, 5, 5]} minPointSize={3}>
+              <Bar {...DIAGRAMM} dataKey="stunden" radius={[5, 5, 5, 5]} minPointSize={3}>
                 {daten.map((d) => (
                   <Cell key={d.tag} fill={d.stunden === 0 ? 'var(--color-linie)' : d.stunden >= ziel ? FARBE : '#3a3990'} />
                 ))}

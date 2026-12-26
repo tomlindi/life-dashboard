@@ -19,6 +19,7 @@ import { GarminKnopf } from '../mehr/Garmin'
 import BodyBatteryKarte from './BodyBatteryKarte'
 import HrvKarte from './HrvKarte'
 import StressMusterKarte from './StressMusterKarte'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#40c8e0'
 const achse = { tick: { fill: '#8e8e93', fontSize: 11 }, axisLine: false, tickLine: false } as const
@@ -87,7 +88,7 @@ function VerlaufKarte({ titel, einheit, werte, farbe }: { titel: string; einheit
                 formatter={(v) => [`${zahl(Number(v))} ${einheit}`, titel]}
                 labelFormatter={(_, p) => (p?.[0]?.payload?.datum ? kurzDatum(p[0].payload.datum) : '')}
               />
-              <Line type="monotone" dataKey="wert" stroke={farbe} strokeWidth={3} dot={daten.length <= 40 ? { r: 3, fill: farbe } : false} />
+              <Line {...DIAGRAMM} type="monotone" dataKey="wert" stroke={farbe} strokeWidth={3} dot={daten.length <= 40 ? { r: 3, fill: farbe } : false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

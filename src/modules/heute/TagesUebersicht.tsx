@@ -11,6 +11,7 @@ import { heute, kurzerWochentag, letzteTage, tagPlus, tagVon, wochenStart } from
 import { kurzDatum, zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import { SPANNE } from './karten'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const ROSA = '#ff375f'
 const GRUEN = '#30d158'
@@ -117,7 +118,7 @@ export function Aktivitaet() {
               labelFormatter={(_, p) => p?.[0]?.payload?.titel ?? ''}
             />
             <ReferenceLine y={schrittziel} stroke="#8e8e93" strokeDasharray="4 4" />
-            <Bar dataKey="wert" radius={[4, 4, 4, 4]} minPointSize={2}>
+            <Bar {...DIAGRAMM} dataKey="wert" radius={[4, 4, 4, 4]} minPointSize={2}>
               {daten.map((d) => (
                 <Cell key={d.schluessel} fill={ROSA} fillOpacity={d.wert !== null && d.wert >= schrittziel ? 1 : 0.6} />
               ))}
