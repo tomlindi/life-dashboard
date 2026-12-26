@@ -5,6 +5,7 @@ import type { Workout } from '../../core/db'
 import { heute, tagPlus, tagVon, wochenStart, wocheVon } from '../../core/datum'
 import { kurzDatum } from '../../core/format'
 import Karte from '../../core/ui/Karte'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBEN: Record<Bewertung, string> = { 'zu wenig': '#64d2ff', 'genau richtig': '#30d158', 'zu viel': '#ff453a', 'zu wenig Daten': '#8e8e93' }
 
@@ -40,7 +41,7 @@ export default function Belastung({ workouts }: { workouts: Workout[] }) {
               formatter={(v) => [`${Number(v).toLocaleString('de-DE')} Punkte`, 'Belastung']}
               labelFormatter={(_, p) => (p?.[0]?.payload?.start ? `Woche ab ${kurzDatum(p[0].payload.start)}` : '')}
             />
-            <Bar dataKey="punkte" radius={[6, 6, 6, 6]} minPointSize={3}>
+            <Bar {...DIAGRAMM} dataKey="punkte" radius={[6, 6, 6, 6]} minPointSize={3}>
               {daten.map((d) => (
                 <Cell key={d.start} fill={d.start === ws ? FARBEN[bewertung] : 'var(--color-leer)'} />
               ))}

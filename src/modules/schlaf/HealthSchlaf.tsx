@@ -8,6 +8,7 @@ import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
 import Zaehler from '../../core/ui/Zaehler'
 import Herkunft from './Herkunft'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const FARBE = '#5e5ce6'
 
@@ -65,7 +66,7 @@ export function PhasenKarte({ naechte, garminTage }: { naechte: Nacht[]; garminT
               labelFormatter={() => ''}
             />
             {stapel.map((p, i) => (
-              <Bar key={p.key} dataKey={p.key} stackId="nacht" fill={p.farbe} radius={i === stapel.length - 1 ? [4, 4, 0, 0] : 0} />
+              <Bar {...DIAGRAMM} key={p.key} dataKey={p.key} stackId="nacht" fill={p.farbe} radius={i === stapel.length - 1 ? [4, 4, 0, 0] : 0} />
             ))}
           </BarChart>
         </ResponsiveContainer>

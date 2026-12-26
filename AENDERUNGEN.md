@@ -8,6 +8,10 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.18.2 – 26.12.2026
+
+**Animation sauber.** Ringe, Balken und Zahlen starten zusammen und laufen im Gleichschritt: schnell los, sanft ans Ziel. Zahlen wackeln beim Zählen nicht mehr, Diagramme bewegen sich genauso.
+
 ## 1.18.1 – 26.12.2026
 
 **Heute aufgeräumt.** Jede Info steht nur noch einmal da: Ringe mit Tipp, Termine, Aufgaben, Klausur (in den 14 Tagen davor), Gewohnheiten, dann Schritte, Wasser und Fokus. Timer, Geburtstage und Backup-Hinweis erscheinen nur bei Bedarf, der Wochenrückblick sonntags. Alles andere ist aus und lässt sich unter Einstellungen → Heute anpassen einschalten. Eine eigene Reihenfolge von früher wird dabei einmal zurückgesetzt.

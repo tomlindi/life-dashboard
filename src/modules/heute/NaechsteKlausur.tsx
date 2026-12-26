@@ -11,6 +11,7 @@ import { berechneHalbjahr } from '../schule/noten'
 import { abiPrognose, STANDARD_PRUEFUNGEN, type AbiPruefung } from '../schule/abi'
 import { LERN_TAGE, useLernziel, useNaechsteKlausur, waehleLernfach } from '../schule/lernzeit'
 import { SPANNE } from './karten'
+import FuellBalken from '../../core/ui/FuellBalken'
 
 const ORANGE = '#ff9f0a'
 const ROT = '#ff453a'
@@ -82,7 +83,7 @@ export default function NaechsteKlausur() {
         className="h-2 overflow-hidden rounded-full"
         style={{ background: `color-mix(in srgb, ${farbe} 20%, transparent)` }}
       >
-        <div className="fuell-balken h-full rounded-full transition-all duration-500" style={{ width: `${anteil * 100}%`, background: farbe }} />
+        <FuellBalken anteil={anteil} farbe={farbe} />
       </div>
       <button type="button" onClick={lernen} className="tippbar mt-2 self-end text-[14px] font-semibold" style={{ color: lesbar(farbe) }}>
         Jetzt lernen ›

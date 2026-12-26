@@ -17,6 +17,7 @@ import WorkoutFormular from './WorkoutFormular'
 import WorkoutListe from './WorkoutListe'
 import { dauerGenau } from './workouts'
 import { useKalenderFarben } from '../kalender/farben'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -249,7 +250,7 @@ export default function SportSeite() {
                   formatter={(v) => [sp.distanz ? `${zahl(Number(v))} km` : `${v} Min`, 'Woche']}
                   labelFormatter={() => ''}
                 />
-                <Bar dataKey="wert" radius={[6, 6, 6, 6]} minPointSize={3}>
+                <Bar {...DIAGRAMM} dataKey="wert" radius={[6, 6, 6, 6]} minPointSize={3}>
                   {diagramm.map((d) => (
                     <Cell key={d.start} fill={d.wert > 0 ? sp.farbe : 'var(--color-linie)'} />
                   ))}

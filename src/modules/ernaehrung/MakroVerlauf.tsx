@@ -13,6 +13,8 @@ import { zahl } from '../../core/format'
 import Karte from '../../core/ui/Karte'
 import { Chips } from '../../core/ui/Formular'
 import { FARBE, NAEHRWERTE, TREFFER_REGEL, hatNaehrwerte, summe, useErnaehrungsZiele, zielGetroffen, type Naehrwert, type Naehrwerte } from './naehrwerte'
+import FuellBalken from '../../core/ui/FuellBalken'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 const ANSICHTEN = ['Monat', 'Jahr'] as const
 type Ansicht = (typeof ANSICHTEN)[number]
@@ -119,7 +121,7 @@ export default function MakroVerlauf({ mahlzeiten, health }: { mahlzeiten: Mahlz
                     </span>
                   </div>
                   <div className="relative h-3 overflow-hidden rounded-full bg-karte2">
-                    <div className="fuell-balken h-full rounded-full" style={{ width: `${(Math.min(anteil, SKALA) / SKALA) * 100}%`, background: x.farbe }} />
+                    <FuellBalken anteil={anteil / SKALA} farbe={x.farbe} />
                     {/* Ziellinie bei 100 % */}
                     <div className="absolute inset-y-0 w-0.5 bg-text/80" style={{ left: `${(1 / SKALA) * 100}%` }} />
                   </div>
@@ -158,7 +160,7 @@ export default function MakroVerlauf({ mahlzeiten, health }: { mahlzeiten: Mahlz
                   labelFormatter={(l) => (ansicht === 'Monat' ? `${l}. ${MONATE[monat - 1]}` : String(l))}
                 />
                 <ReferenceLine y={ziele[gewaehlt]} stroke="#8e8e93" strokeDasharray="4 4" ifOverflow="extendDomain" />
-                <Bar dataKey="wert" radius={[4, 4, 4, 4]}>
+                <Bar {...DIAGRAMM} dataKey="wert" radius={[4, 4, 4, 4]}>
                   {daten.map((d) => (
                     // Getroffen = volle Farbe, sonst blasser
                     <Cell key={d.name} fill={n.farbe} fillOpacity={d.wert != null && zielGetroffen(gewaehlt, d.wert, ziele[gewaehlt]) ? 1 : 0.4} />

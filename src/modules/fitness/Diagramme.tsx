@@ -11,6 +11,7 @@ import { ZeitraumWahl, zeitraumAb, type ZeitraumLabel } from '../../core/ui/Zeit
 import { useSchrittziel } from '../../core/einstellungen'
 import { useHealthTage } from '../../core/healthDaten'
 import HealthSymbol from '../../core/ui/HealthSymbol'
+import { DIAGRAMM } from '../../core/ui/diagramm'
 
 /** Gemeinsames Aussehen der Diagramme: dezente Achse, dunkler Tooltip. */
 const achse = { tick: { fill: '#8e8e93', fontSize: 12 }, axisLine: false, tickLine: false } as const
@@ -32,7 +33,7 @@ export function WorkoutDiagramm() {
           <BarChart data={daten} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <XAxis dataKey="name" {...achse} />
             <Tooltip cursor={false} itemStyle={{ color: 'var(--color-text)' }} contentStyle={tooltipStil} formatter={(v) => [`${v} Min`, 'Training']} labelFormatter={() => ''} />
-            <Bar dataKey="minuten" radius={[6, 6, 6, 6]} fill="#ff375f" minPointSize={3}>
+            <Bar {...DIAGRAMM} dataKey="minuten" radius={[6, 6, 6, 6]} fill="#ff375f" minPointSize={3}>
               {daten.map((d) => (
                 <Cell key={d.tag} fill={d.minuten > 0 ? '#ff375f' : 'var(--color-linie)'} />
               ))}
@@ -107,7 +108,7 @@ export function GewichtKarte() {
                   formatter={(v) => [`${zahl(Number(v))} kg`, 'Gewicht']}
                   labelFormatter={(_, p) => (p?.[0]?.payload?.datum ? kurzDatum(p[0].payload.datum) : '')}
                 />
-                <Line type="monotone" dataKey="kg" stroke="#64d2ff" strokeWidth={3} dot={daten.length <= 40 ? { r: 3, fill: '#64d2ff' } : false} />
+                <Line {...DIAGRAMM} type="monotone" dataKey="kg" stroke="#64d2ff" strokeWidth={3} dot={daten.length <= 40 ? { r: 3, fill: '#64d2ff' } : false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -171,7 +172,7 @@ export function SchritteDiagramm() {
             <XAxis dataKey="name" {...achse} />
             <Tooltip cursor={false} itemStyle={{ color: 'var(--color-text)' }} contentStyle={tooltipStil} formatter={(v) => [Number(v).toLocaleString('de-DE'), 'Schritte']} labelFormatter={() => ''} />
             <ReferenceLine y={schrittziel} stroke="#8e8e93" strokeDasharray="4 4" />
-            <Bar dataKey="schritte" radius={[6, 6, 6, 6]} minPointSize={3}>
+            <Bar {...DIAGRAMM} dataKey="schritte" radius={[6, 6, 6, 6]} minPointSize={3}>
               {daten.map((d) => (
                 // Heute und Tage über dem Ziel kräftig, die anderen etwas dunkler
                 <Cell key={d.tag} fill={d.schritte >= schrittziel || d.tag === heute() ? '#30d158' : '#1f7a3a'} />
