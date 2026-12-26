@@ -44,7 +44,7 @@ Was die App dabei automatisch erledigt:
 | **Schlaf** | Einzelne Phasen werden pro Nacht zusammengerechnet. Überlappungen (Uhr + iPhone) zählen nur einmal, „Im Bett“ und „Wach“ zählen nicht. Die Nacht zählt für den Tag, an dem du aufwachst. Alternativ geht auch `{ "datum": "...", "stunden": "7,5" }`. |
 | **Workouts** | Englische und deutsche Namen werden übersetzt (z. B. „Traditional Strength Training“ wird „Gym“, „Running“ wird „Laufen“). Die Dauer wird aus Start und Ende berechnet. Strava-Aktivitäten, die Strava an Health schickt, sind automatisch dabei. |
 | **Duplikate** | Jeder Eintrag bekommt eine feste ID (Workout: Startzeit, Termin: Titel + Startzeit, Aufgabe: Titel, Schritte/Schlaf/Gewicht: Datum). Beim erneuten Import wird **aktualisiert statt doppelt angelegt**. |
-| **Abgleich** | Jeder Import gilt als **vollständiger Stand** für heute 00:00 bis heute + N Tage (N stellst du unter **Mehr → Einstellungen → Life Sync: Termine** ein, Standard 14). Importierte Termine in diesem Zeitraum, die fehlen, werden gelöscht (auch verschobene: Erkennung = Titel + Start + Kalender). Selbst angelegte und vergangene Termine bleiben. Enthält der Import keinen Termin oder eine unlesbare Zeile, wird zur Sicherheit nichts gelöscht. Aufgaben, die in Erinnerungen nicht mehr offen sind, werden in der App abgehakt. |
+| **Abgleich** | Jeder Import gilt als **vollständiger Stand** für heute 00:00 bis heute + N Tage (N stellst du unter **Mehr → Einstellungen → Apple Kalender & Erinnerungen** ein, Standard 14). Importierte Termine in diesem Zeitraum, die fehlen, werden gelöscht (auch verschobene: Erkennung = Titel + Start + Kalender). Selbst angelegte und vergangene Termine bleiben. Enthält der Import keinen Termin oder eine unlesbare Zeile, wird zur Sicherheit nichts gelöscht. Aufgaben, die in Erinnerungen nicht mehr offen sind, werden in der App abgehakt. |
 
 ---
 
@@ -112,7 +112,7 @@ Im Textfeld innerhalb der Wiederholung tippst du auf **„Variable auswählen“
 
 1. **„Kalenderereignisse suchen“**
    - Wichtig: Der Zeitraum muss **um 00:00 heute** beginnen, nicht „ab jetzt“. Sonst fehlen Termine, die heute schon angefangen haben, und die App würde sie löschen. So geht es: Vorher **„Datum anpassen“** → **„Anfang von Tag“** auf **Aktuelles Datum** anwenden, und hier filtern: **Startdatum** *ist nach* [angepasstes Datum] und **Startdatum** *ist vor* [angepasstes Datum + 14 Tage].
-   - Die Anzahl Tage muss zur Einstellung in der App passen (**Mehr → Einstellungen → Life Sync: Termine**).
+   - Die Anzahl Tage muss zur Einstellung in der App passen (**Mehr → Einstellungen → Apple Kalender & Erinnerungen**).
    - Keinen Kalender-Filter setzen, dann werden **alle Kalender** genommen
    - Sortieren nach: Startdatum
 2. **„Wiederholen mit jedem“** → zuerst Aktion **„Text ersetzen“**: in **Wiederholungsobjekt › Titel** ersetze `"` durch `'`. Damit gehen Anführungszeichen im Titel nicht kaputt. Dann **„Text“**:
@@ -252,7 +252,7 @@ Termine und Aufgaben zusammen, **ein JSON-Objekt pro Zeile**. Das Feld `"typ"` s
 - Auch erlaubt: ein Array `[…]` oder Objekte direkt hintereinander. Leere Zeilen werden ignoriert. Ist eine Zeile kaputt, zeigt Life genau diese Zeile an.
 
 ### Ablauf im Alltag
-1. In Life auf Heute oben rechts auf **↻** tippen (oder Einstellungen → Apple-Abgleich → **„Mit Apple abgleichen“**). Die Kurzbefehle-App öffnet sich und erledigt alles.
+1. In Life auf Heute oben rechts auf **↻** tippen (oder Einstellungen → Apple Kalender & Erinnerungen → **„Mit Apple abgleichen“**). Die Kurzbefehle-App öffnet sich und erledigt alles.
 2. Oben links auf **„◀ Life“** tippen (oder zurückwischen).
 3. Life zeigt **„Jetzt die aktuellen Apple-Daten übernehmen“** → **Importieren** → **Einfügen** (oder unter *Mehr → Einstellungen → Daten importieren* → **„Life Sync einfügen“**). Danach steht da, wie viele Termine und Aufgaben übernommen wurden.
 

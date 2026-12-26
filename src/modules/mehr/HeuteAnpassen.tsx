@@ -10,7 +10,7 @@ export default function HeuteAnpassen() {
   const an = karten.filter((k) => k.an).length
 
   return (
-    <Karte titel="Heute anpassen" rechts={<span className="text-[13px] text-grau">{an} von {karten.length} an</span>}>
+    <Karte titel="Karten" rechts={<span className="text-[13px] text-grau">{an} von {karten.length} an</span>}>
       <SortierListe eintraege={karten} schluessel={(k) => k.id} onNeueReihenfolge={setKarten}>
         {(k, zieht) => {
           const info = HEUTE_KARTEN.find((h) => h.id === k.id)!

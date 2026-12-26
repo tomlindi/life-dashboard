@@ -19,7 +19,7 @@ export default function DockSeiten() {
   const speichere = (neu: DockSeite[]) => setIds(neu.map((s) => s.id))
 
   return (
-    <Karte titel="Dock-Seiten" rechts={<span className="text-[13px] text-grau">{gewaehlt.length} von {MAX_TABS}</span>}>
+    <Karte titel="Seiten" rechts={<span className="text-[13px] text-grau">{gewaehlt.length} von {MAX_TABS}</span>}>
       <SortierListe eintraege={gewaehlt} schluessel={(s) => s.id} onNeueReihenfolge={speichere}>
         {(s, zieht) => (
           <div className={`flex min-h-12 items-center gap-3 rounded-xl px-1 ${zieht ? 'bg-karte2' : ''}`}>
@@ -44,7 +44,7 @@ export default function DockSeiten() {
 
       {uebrig.length > 0 && (
         <>
-          <p className="mb-1 mt-3 text-[13px] text-grau">{voll ? 'Das Dock ist voll. Entferne zuerst eine Seite.' : 'Hinzufügen:'}</p>
+          <p className="mb-1 mt-3 text-[13px] text-grau">{voll ? 'Die Leiste ist voll. Entferne zuerst eine Seite.' : 'Hinzufügen:'}</p>
           <div className="flex flex-wrap gap-2">
             {uebrig.map((s) => (
               <button

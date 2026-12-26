@@ -8,6 +8,14 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.19.0 – 26.12.2026
+
+**Körper neu.** Oben „Herz“ mit Ruhepuls im Vergleich zu deinem Schnitt und HRV. Neu sind die Pulskurve des Tages (mit Schlaf und Training, ‹ › für frühere Tage), Pulszonen pro Woche, der Ausdauer-Trend (VO2max und Ruhepuls, VO2max bis zu ein Jahr zurück) und „Was beeinflusst dich“ (HRV nach langen und kurzen Nächten, nach Pausen und harten Trainings). Karten stehen in Gruppen, die Kurve der Größe und leere Felder sind weg.
+
+**Pulskurve freischalten.** Der Garmin-Worker braucht dafür einmal ein Update: Einstellungen → Garmin → „Worker-Code kopieren“.
+
+**Einstellungen aufgeräumt.** Eine kurze Liste statt einer langen Seite, jeder Punkt öffnet seine eigene Seite.
+
 ## 1.18.3 – 26.12.2026
 
 **Fitness im Stil der App.** Reiter, Karten, Titel, Umschalter und Knöpfe sehen jetzt aus wie in Schule und Schlaf, auch im laufenden Training, bei Plänen und der Stoppuhr. Das Wochenziel stellst du ganz unten im Reiter Training ein, „+ Eintragen“ steht bei „Zuletzt“ und im Verlauf.

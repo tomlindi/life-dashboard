@@ -116,7 +116,7 @@ export function GarminEinstellung() {
 
   const feld = 'mb-3 h-12 w-full rounded-2xl bg-karte2 px-3 text-[15px] outline-none placeholder:text-grau'
   return (
-    <Karte titel="Garmin direkt" akzent={BLAU}>
+    <Karte titel="Verbindung" akzent={BLAU}>
       <p className="mb-3 text-[13px] leading-snug text-grau">
         Holt Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte und deine Aktivitäten direkt von Garmin, über deinen Cloudflare Worker. Trag <b className="text-text">dieselbe Adresse und denselben Code wie in Athlete Reboot</b> ein. Abgeglichen wird automatisch beim Öffnen der App (höchstens alle 5 Minuten) oder per Knopf.
       </p>
@@ -148,7 +148,7 @@ export function GarminEinstellung() {
           {v.letzterFehler && <span className="block text-[#ff453a]">⚠️ {v.letzterFehler}</span>}
         </p>
       )}
-      <p className="mt-3 text-[12px] leading-snug text-grau">Fehlt etwas: zuerst Garmin Connect öffnen und die Uhr synchronisieren lassen, dann „Mit Garmin abgleichen“ (bei Körper).</p>
+      <p className="mt-3 text-[12px] leading-snug text-grau">Fehlt etwas: zuerst Garmin Connect öffnen und die Uhr synchronisieren lassen, dann „Mit Garmin abgleichen“ (unten bei Körper).</p>
     </Karte>
   )
 }
