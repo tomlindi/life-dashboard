@@ -9,7 +9,8 @@ import Karte from '../../core/ui/Karte'
 import { Chips } from '../../core/ui/Formular'
 import { SPORTARTEN, sportart } from './arten'
 import { abschnittText, planText } from './ausdauer'
-import { FARBE, PlusMinus } from './Bausteine'
+import { FARBE, PlusMinus, HAUPTKNOPF } from './Bausteine'
+import { lesbar, useAkzent } from '../../core/darstellung'
 import { useLauf, useStart } from './daten'
 import { zahlText } from './gym/daten'
 
@@ -65,6 +66,7 @@ export default function AusdauerPlanSeite() {
   const navigate = useNavigate()
   const start = useStart()
   const [lauf] = useLauf()
+  useAkzent(FARBE)
   const plan = useLiveQuery(async () => (await db.ausdauerPlaene.get(id)) ?? null, [id])
   if (plan === undefined) return null
   if (plan === null)
@@ -88,14 +90,14 @@ export default function AusdauerPlanSeite() {
         aria-label="Name"
         onBlur={(e) => aendere((p) => void (p.name = e.target.value.trim() || p.name))}
         className="w-full bg-transparent font-bold outline-none"
-        style={{ fontSize: 28 }}
+        style={{ fontSize: 28, color: lesbar(FARBE) }}
       />
       <p className="mb-3 text-[14px] text-grau">{planText(plan)}</p>
       <div className="flex flex-col gap-3">
         <button
           onClick={() => start.ausdauer(plan.art, plan)}
           disabled={!!lauf || !plan.abschnitte.length}
-          className="tippbar min-h-14 rounded-2xl text-[17px] font-semibold text-black disabled:opacity-40"
+          className={HAUPTKNOPF}
           style={{ background: FARBE }}
         >
           Starten
@@ -112,7 +114,8 @@ export default function AusdauerPlanSeite() {
                   defaultValue={a.name}
                   aria-label="Name des Abschnitts"
                   onBlur={(e) => abschnitt(i, { name: e.target.value.trim() || a.name })}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[17px] font-bold outline-none"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[17px] font-semibold outline-none"
+                  style={{ color: lesbar(FARBE) }}
                 />
                 <button className={symbol} disabled={i === 0} onClick={() => aendere((p) => void p.abschnitte.splice(i - 1, 0, p.abschnitte.splice(i, 1)[0]))} aria-label={`${a.name} nach oben`}>
                   <ArrowUp size={18} />

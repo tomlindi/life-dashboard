@@ -1,8 +1,8 @@
-// Karte "Morgenbericht" ganz oben auf Heute: letzte Nacht, Erholung, Termine, Aufgaben und ein Tipp.
+// Karte "Morgenbericht" ganz oben auf Heute: letzte Nacht, Erholung, Termine und Aufgaben.
 // Abends zusätzlich die empfohlene Schlafenszeit. Zeilen ohne Daten fallen weg.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
-import { BatteryCharging, BedDouble, CalendarDays, ChevronRight, Lightbulb, ListTodo, Moon, type LucideIcon } from 'lucide-react'
+import { BatteryCharging, BedDouble, CalendarDays, ChevronRight, ListTodo, Moon, type LucideIcon } from 'lucide-react'
 import { db } from '../../core/db'
 import { heute, tagPlus, uhrzeit } from '../../core/datum'
 import { minutenText } from '../../core/format'
@@ -43,20 +43,7 @@ function Zeile({ symbol: Symbol, farbe, titel, wert, info, zu }: { symbol: Lucid
   )
 }
 
-/** Der Tipp für heute, orange bei einer Warnung. Steht in „Dein Tag“, ohne diese Karte im Morgenbericht. */
-export function Tipp({ text, warnung }: { text: string; warnung: boolean }) {
-  return (
-    <div className="mt-3 flex gap-3 rounded-2xl bg-karte2 p-3">
-      <Lightbulb size={20} color={warnung ? '#ff9f0a' : '#ffd60a'} className="shrink-0" />
-      <p className="min-w-0 text-[14px] leading-snug">
-        <span className="block text-[12px] text-grau">Tipp für heute</span>
-        {text}
-      </p>
-    </div>
-  )
-}
-
-export default function Morgenbericht({ mitTipp }: { mitTipp: boolean }) {
+export default function Morgenbericht() {
   const h = heute()
   const stunde = new Date().getHours()
   const titel = stunde < 11 ? 'Dein Morgen' : stunde < 18 ? 'Dein Tag' : 'Dein Abend'
@@ -67,7 +54,7 @@ export default function Morgenbericht({ mitTipp }: { mitTipp: boolean }) {
   const { sichtbar } = useKalenderFarben()
   const naechte = useHealthNaechte(60)
   const schlaf = useLiveQuery(() => db.schlaf.get(h), [h])
-  const { erholung, warnung, tipp } = useErholungHeute()
+  const { erholung } = useErholungHeute()
   // Ein Jahr zurück, damit auch mehrtägige Termine von früher mitzählen
   const termine = useLiveQuery(() => db.termine.where('start').below(new Date(`${tagPlus(h, 1)}T00:00:00`).toISOString()).and((t) => liegtAm(t, h)).sortBy('start'), [h]) ?? []
   const aufgaben = useLiveQuery(() => db.aufgaben.filter((a) => !a.erledigt && !!a.faellig && a.faellig <= h).toArray(), [h]) ?? []
@@ -96,7 +83,7 @@ export default function Morgenbericht({ mitTipp }: { mitTipp: boolean }) {
   const ueberfaellig = aufgaben.filter((a) => a.faellig! < h).length
 
   const hatZeilen = schlafMin !== undefined || !!erholung || heutige.length > 0 || aufgaben.length > 0 || stunde >= 18
-  if (!hatZeilen && !(mitTipp && tipp)) return null // sonst stünde da nur die Überschrift
+  if (!hatZeilen) return null // sonst stünde da nur die Überschrift
 
   return (
     <Karte className={SPANNE.breit} titel={titel} akzent={BLAU}>
@@ -121,7 +108,6 @@ export default function Morgenbericht({ mitTipp }: { mitTipp: boolean }) {
         {stunde >= 18 && <Zeile symbol={Moon} farbe="#bf5af2" titel="Schlafenszeit heute" wert={`${schlafenszeit(h, weckzeiten, ziel, freieZeiten).uhr} Uhr`} zu="/schlaf" />}
       </div>
 
-      {mitTipp && tipp && <Tipp text={tipp} warnung={!!warnung} />}
       <GarminStatus klasse="mt-2 px-1" />
     </Karte>
   )

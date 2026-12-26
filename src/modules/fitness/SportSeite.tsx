@@ -90,8 +90,8 @@ export default function SportSeite() {
       <Link to="/fitness" className="tippbar mb-2 inline-flex min-h-10 items-center text-[17px]" style={{ color: sp.farbe }}>
         <ChevronLeft size={22} /> Fitness
       </Link>
-      <h1 className="mb-4 flex items-center gap-3 text-[34px] font-bold" style={{ color: sp.farbe }}>
-        <sp.icon size={32} /> {art}
+      <h1 className="mb-4 flex items-center gap-3 text-[28px] font-bold" style={{ color: sp.farbe }}>
+        <sp.icon size={28} /> {art}
       </h1>
 
       <div className="flex flex-col gap-3">
@@ -106,7 +106,7 @@ export default function SportSeite() {
                 ? { label: 'Tore', wert: String(tore), sub: `${spiele.length} Spiele` }
                 : { label: 'Gesamt', wert: `${alle.length}×`, sub: `${summe(alle, 'dauerMin')} Min` },
           ].map((k) => (
-            <div key={k.label} className="rounded-2xl bg-karte p-3">
+            <div key={k.label} className="rounded-3xl bg-karte p-3">
               <p className="text-[11px] text-grau">{k.label}</p>
               <p className="text-[22px] font-bold" style={{ color: sp.farbe }}>
                 {k.wert}
@@ -320,7 +320,7 @@ export default function SportSeite() {
           </Karte>
         )}
 
-        <Karte titel={art === 'Laufen' ? 'Letzte Läufe' : 'Letzte Einheiten'}>
+        <Karte titel={art === 'Laufen' ? 'Letzte Läufe' : 'Letzte Einheiten'} akzent={sp.farbe}>
           <WorkoutListe workouts={alle} maxWochen={12} />
         </Karte>
       </div>
