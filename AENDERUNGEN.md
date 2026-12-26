@@ -8,6 +8,19 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.22.0 – 26.12.2026
+
+**Alles bewegt sich.** Eine gemeinsame Feder wie bei iOS steckt jetzt in der ganzen App.
+
+- **Kalender:** Jahr und Monat zoomen ineinander, die Zahlen der Woche wandern in die Tagesansicht. Tage, Wochen, Monate und Jahre kleben beim Wischen am Finger. Neue Termine ploppen auf.
+- **Fenster** fahren hoch und wieder runter und lassen sich mit dem Finger wegziehen.
+- **Leiste und Umschalter:** Die farbige Fläche gleitet zur neuen Stelle.
+- **Seiten** kommen von rechts, beim Zurückgehen von links, die Karten kurz nacheinander. Neue Seiten fangen oben an, beim Zurückgehen stehst du wieder dort, wo du warst.
+- Knöpfe geben sofort nach und federn zurück.
+- Mehrtägige Termine zeigen auf Heute „Tag 5 von 16“ statt Stunden.
+
+Mit „Bewegung reduzieren“ in iOS ist alles aus.
+
 ## 1.21.0 – 26.12.2026
 
 **Kalender neu, in drei Ebenen: Jahr, Monat, Tag.** Oben links geht es immer eine Ebene zurück.

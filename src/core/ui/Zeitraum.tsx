@@ -21,15 +21,28 @@ export function zeitraumAb(label: ZeitraumLabel): string {
   return tage === Infinity ? '' : tagPlus(heute(), -tage)
 }
 
+/** Die helle Fläche im Umschalter, gleitet zur gewählten Stelle. Der Umschalter braucht "relative", gap-1 und p-1. */
+export function Gleiter({ anzahl, stelle }: { anzahl: number; stelle: number }) {
+  if (stelle < 0) return null
+  return (
+    <span className="pointer-events-none absolute inset-1" aria-hidden>
+      <span
+        className="gleiter block h-full rounded-lg"
+        style={{ width: `calc((100% - ${(anzahl - 1) * 4}px) / ${anzahl})`, transform: `translateX(calc(${stelle} * (100% + 4px)))`, background: 'var(--color-segment)', boxShadow: '0 1px 4px rgb(0 0 0 / 0.12)' }}
+      />
+    </span>
+  )
+}
+
 export function ZeitraumWahl({ wert, onWahl }: { wert: ZeitraumLabel; onWahl: (z: ZeitraumLabel) => void }) {
   return (
-    <div className="mb-3 flex gap-1 rounded-xl bg-karte2 p-1">
+    <div className="relative mb-3 flex gap-1 rounded-xl bg-karte2 p-1">
+      <Gleiter anzahl={ZEITRAEUME.length} stelle={ZEITRAEUME.findIndex((z) => z.label === wert)} />
       {ZEITRAEUME.map((z) => (
         <button
           key={z.label}
           onClick={() => onWahl(z.label)}
-          className="tippbar min-h-8 flex-1 rounded-lg text-[13px] font-semibold"
-          style={{ background: wert === z.label ? 'var(--color-segment)' : 'transparent' }}
+          className="tippbar relative min-h-8 flex-1 rounded-lg text-[13px] font-semibold"
         >
           {z.label}
         </button>

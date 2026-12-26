@@ -11,6 +11,7 @@ import { heute, tagVon } from '../datum'
 import { kurzDatum } from '../format'
 import { lesbar } from '../darstellung'
 import { SHEET_GLAS } from './Sheet'
+import { useAbgang } from './bewegung'
 import { ALLE_SEITEN, seiteZu } from './Dock'
 
 // ---------- Offen-Zustand ----------
@@ -133,6 +134,9 @@ function Fenster() {
   const [eingabe, setEingabe] = useState('')
   const [gewaehlt, setGewaehlt] = useState(0)
   const liste = useRef<HTMLDivElement>(null)
+  const huelle = useRef<HTMLDivElement>(null)
+  const fenster = useRef<HTMLDivElement>(null)
+  useAbgang(huelle, fenster, 'fenster')
   const daten = useLiveQuery(ladeAlles, [])
   const treffer = useMemo(() => (daten ? suche(daten, eingabe) : []), [daten, eingabe])
 
@@ -162,16 +166,18 @@ function Fenster() {
   return (
     // Der dunkle Schleier: Antippen schließt das Fenster
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-3 md:px-6 md:pt-[12vh]"
+      ref={huelle}
+      className="schleier fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-3 md:px-6 md:pt-[12vh]"
       style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}
       onClick={() => setzeOffen(false)}
     >
       <div
+        ref={fenster}
         role="dialog"
         aria-modal="true"
         aria-label="Suche"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[min(640px,calc(100%-12px))] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
+        className="fenster flex max-h-[min(640px,calc(100%-12px))] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
         style={SHEET_GLAS}
       >
         <div className="flex shrink-0 items-center gap-2.5 border-b border-linie px-4">

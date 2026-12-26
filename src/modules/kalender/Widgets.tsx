@@ -9,7 +9,7 @@ import { lesbar } from '../../core/darstellung'
 import Karte from '../../core/ui/Karte'
 import { SPANNE } from '../heute/karten'
 import { ROT, kalenderName, useKalenderFarben } from './farben'
-import { ganztaegigAm, letzterTag, liegtAm, zeitAm } from './mehrtaegig'
+import { ganztaegigAm, letzterTag, liegtAm, tagNummer, zeitAm } from './mehrtaegig'
 
 const MAX = 4 // mehr Termine als Zeile "+2 weitere"
 
@@ -62,7 +62,7 @@ export function HeuteImKalender() {
             const z = ganztaegigAm(t, tag) ? null : zeitAm(t, tag)
             return (
               <Link key={t.id} to={`/kalender?tag=${tag}`} className="tippbar flex items-stretch gap-3 rounded-2xl bg-text/5 px-3 py-2.5">
-                <span className="w-[52px] shrink-0 text-[13px] leading-[1.4] text-grau">
+                <span className="w-[60px] shrink-0 text-[13px] leading-[1.4] text-grau">
                   {z ? (
                     <>
                       {z.von}
@@ -80,7 +80,7 @@ export function HeuteImKalender() {
                 <span className="w-1 shrink-0 rounded-full" style={{ background: farbe(t.kalender) }} />
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-semibold">{t.titel}</span>
-                  <span className="block truncate text-[13px] text-grau">{t.ort || dauerText(t) || kalenderName(t.kalender)}</span>
+                  <span className="block truncate text-[13px] text-grau">{t.ort || (z ? dauerText(t) : tagNummer(t, tag)) || kalenderName(t.kalender)}</span>
                 </span>
               </Link>
             )

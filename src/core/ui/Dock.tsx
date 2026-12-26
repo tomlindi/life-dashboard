@@ -86,18 +86,12 @@ function Eintrag({ seite, aktiv, farbe }: { seite: DockSeite; aktiv: boolean; fa
       to={seite.pfad}
       aria-label={seite.name}
       aria-current={aktiv ? 'page' : undefined}
-      className="tippbar flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1"
+      className="tippbar relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1"
       style={{ color: aktiv ? 'var(--color-text)' : 'var(--color-grau)' }}
     >
       <span
-        className="flex h-8 items-center justify-center rounded-full"
-        style={{
-          width: aktiv ? 52 : 32,
-          // Farbige Pille in der Akzentfarbe der Seite (wie bei WhatsApp), mit Federeffekt
-          background: aktiv ? `color-mix(in srgb, ${farbe} 22%, transparent)` : 'transparent',
-          color: aktiv ? lesbar(farbe) : undefined,
-          transition: 'width 300ms cubic-bezier(0.34, 1.36, 0.64, 1), background 200ms ease-out',
-        }}
+        className={`flex h-8 items-center justify-center ${aktiv ? 'huepf' : ''}`}
+        style={{ color: aktiv ? lesbar(farbe) : undefined, transition: 'color 250ms ease' }}
       >
         <seite.icon size={22} strokeWidth={aktiv ? 2.4 : 1.9} />
       </span>
@@ -136,7 +130,13 @@ export function Dock({ farbe: farbeVonSeite }: { farbe?: string }) {
         boxShadow: 'var(--schatten-glas)',
       }}
     >
-      <div className="flex items-stretch px-1" style={{ height: HOEHE }}>
+      <div className="relative flex items-stretch px-1" style={{ height: HOEHE }}>
+        {/* Farbige Pille hinter dem aktuellen Symbol, gleitet mit einer Feder zur neuen Seite */}
+        <div className="pointer-events-none absolute inset-x-1 inset-y-0" aria-hidden>
+          <div className="gleiter flex h-full justify-center" style={{ width: `${100 / tabs.length}%`, transform: `translateX(${Math.max(0, tabs.findIndex((t) => t.id === aktivId)) * 100}%)` }}>
+            <span className="h-8 w-[52px] rounded-full" style={{ marginTop: 8.5, background: `color-mix(in srgb, ${farbe} 22%, transparent)`, transition: 'background 300ms ease' }} />
+          </div>
+        </div>
         {tabs.map((s) => (
           <Eintrag key={s.id} seite={s} aktiv={s.id === aktivId} farbe={s.id === aktivId ? farbe : s.farbe} />
         ))}

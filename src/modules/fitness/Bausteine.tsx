@@ -1,4 +1,5 @@
 // Kleine Bausteine, die mehrere Fitness-Seiten benutzen.
+import { Gleiter } from '../../core/ui/Zeitraum'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { lesbar } from '../../core/darstellung'
@@ -24,7 +25,7 @@ export function Reiter<T extends string>({ optionen, wert, onWahl, label }: Wahl
           key={id}
           onClick={() => onWahl(id)}
           aria-pressed={wert === id}
-          className="tippbar min-h-11 min-w-0 flex-auto rounded-2xl px-1 text-[14px] font-semibold"
+          className="tippbar farbwechsel min-h-11 min-w-0 flex-auto rounded-2xl px-1 text-[14px] font-semibold"
           style={{ background: wert === id ? FARBE : 'var(--color-karte)', color: wert === id ? '#000' : 'var(--color-text)' }}
         >
           {text}
@@ -37,14 +38,14 @@ export function Reiter<T extends string>({ optionen, wert, onWahl, label }: Wahl
 /** Umschalter innerhalb einer Karte, z. B. Gym | Ausdauer (sieht aus wie 1M | 3M | 6M in core/ui/Zeitraum.tsx). */
 export function Segment<T extends string>({ optionen, wert, onWahl, label }: WahlProps<T>) {
   return (
-    <div role="group" aria-label={label} className="mb-3 flex gap-1 rounded-xl bg-karte2 p-1">
+    <div role="group" aria-label={label} className="relative mb-3 flex gap-1 rounded-xl bg-karte2 p-1">
+      <Gleiter anzahl={optionen.length} stelle={optionen.findIndex(([id]) => id === wert)} />
       {optionen.map(([id, text]) => (
         <button
           key={id}
           onClick={() => onWahl(id)}
           aria-pressed={wert === id}
-          className="tippbar min-h-9 min-w-0 flex-1 rounded-lg text-[13px] font-semibold"
-          style={{ background: wert === id ? 'var(--color-segment)' : 'transparent' }}
+          className="tippbar relative min-h-9 min-w-0 flex-1 rounded-lg text-[13px] font-semibold"
         >
           {text}
         </button>

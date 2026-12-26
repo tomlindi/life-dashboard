@@ -37,7 +37,7 @@ export default function Seite({ titel, untertitel, farbe, rechts, aktionen, oben
         {rechts && <div className="mb-1 shrink-0">{rechts}</div>}
         {aktionen && <div className="flex w-full items-center gap-2.5 md:ml-auto md:w-auto">{aktionen}</div>}
       </header>
-      <div className={breit ? '' : 'flex flex-col gap-3'}>{children}</div>
+      <div className={breit ? '' : 'auftritt flex flex-col gap-3'}>{children}</div>
     </div>
   )
 }
