@@ -38,6 +38,8 @@ export default defineConfig({
       },
       workbox: {
         // Alle diese Dateien werden fürs Offline-Arbeiten zwischengespeichert
+        // Mitteilungen anzeigen (public/push.js)
+        importScripts: ['push.js'],
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
       },
     }),

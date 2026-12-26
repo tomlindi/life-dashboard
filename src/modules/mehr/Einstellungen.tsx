@@ -2,9 +2,10 @@
 // Neuer Punkt: unten in GRUPPEN eintragen. Direkt auf der Übersicht stehen nur Darstellung und Wasserziel.
 import type { ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { Camera, CalendarDays, ChevronRight, ClipboardPaste, HardDrive, House, LayoutGrid, Minus, Palette, PanelBottom, Plus, Watch, type LucideIcon } from 'lucide-react'
+import { BellRing, Camera, CalendarDays, ChevronRight, ClipboardPaste, HardDrive, House, LayoutGrid, Minus, Palette, PanelBottom, Plus, Watch, type LucideIcon } from 'lucide-react'
 import { autoBackupAn } from '../../core/apple'
 import { useAusgeblendet, useEinstellung, useWasserziel } from '../../core/einstellungen'
+import { useDienst } from '../../core/dienst'
 import { STANDARD_TERMINE_TAGE } from '../../core/import'
 import { kiAnbieter } from '../../core/ki'
 import Karte from '../../core/ui/Karte'
@@ -19,6 +20,7 @@ import FotoAnalyse from './FotoAnalyse'
 import { GarminEinstellung, useGarminVerbindung } from './Garmin'
 import GarminWorker from './GarminWorker'
 import HeuteAnpassen from './HeuteAnpassen'
+import OhneKurzbefehle from './OhneKurzbefehle'
 
 /** Life Sync: für wie viele Tage der Kurzbefehl Termine holt (muss zum Kurzbefehl passen). */
 function TermineZeitraum() {
@@ -47,12 +49,14 @@ function TermineZeitraum() {
 /** Abgleich mit Apple Kalender & Erinnerungen (Kurzbefehl "Life Sync"). Auf Heute gibt es zusätzlich das kleine ↻. */
 function AppleAbgleich() {
   const [letzter] = useEinstellung<string | null>('letzterAbgleich', null)
+  const direkt = useDienst() !== null
   return (
     <Karte titel="Apple-Abgleich">
       <SyncKnopf />
       <p className="mt-2 text-[13px] leading-snug text-grau">
-        Letzter Abgleich: {letzter ? new Date(letzter).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch nie'}. Schneller geht es mit dem kleinen ↻ oben auf Heute.
+        Letzter Abgleich: {letzter ? new Date(letzter).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch nie'}. {!direkt && 'Schneller geht es mit dem kleinen ↻ oben auf Heute.'}
         {autoBackupAn() ? ' Dabei wird automatisch ein Backup gesichert.' : ''}
+        {direkt && ' Termine laufen direkt über iCloud. Den Kurzbefehl brauchst du nur noch für Erinnerungen, Apple Health und das automatische Backup.'}
       </p>
     </Karte>
   )
@@ -80,7 +84,8 @@ const GRUPPEN: { name: string; punkte: Punkt[] }[] = [
     name: 'Verbindungen',
     punkte: [
       { zu: 'garmin', name: 'Garmin', icon: Watch, farbe: '#40c8e0', inhalt: () => (<><GarminEinstellung /><GarminWorker /></>) },
-      { zu: 'apple', name: 'Apple Kalender & Erinnerungen', icon: CalendarDays, farbe: '#ff453a', inhalt: () => (<><AppleAbgleich /><TermineZeitraum /></>) },
+      { zu: 'direkt', name: 'Kalender & Timer direkt', icon: BellRing, farbe: '#ff9f0a', inhalt: () => <OhneKurzbefehle /> },
+      { zu: 'apple', name: 'Kurzbefehl (Apple)', icon: CalendarDays, farbe: '#ff453a', inhalt: () => (<><AppleAbgleich /><TermineZeitraum /></>) },
       { zu: 'foto', name: 'Foto-Analyse', icon: Camera, farbe: '#a3e635', inhalt: () => <FotoAnalyse /> },
     ],
   },
@@ -98,6 +103,7 @@ export default function EinstellungenSeite() {
   const [wasser, setWasser] = useWasserziel()
   const [ausgeblendet] = useAusgeblendet()
   const garmin = useGarminVerbindung()
+  const direkt = useDienst()
 
   if (teil) {
     const punkt = GRUPPEN.flatMap((g) => g.punkte).find((p) => p.zu === teil)
@@ -108,6 +114,7 @@ export default function EinstellungenSeite() {
   const stand: Record<string, string> = {
     bereiche: ausgeblendet.length ? `${ausgeblendet.length} aus` : '',
     garmin: garmin ? (garmin.letzterFehler ? 'Fehler' : 'verbunden') : 'aus',
+    direkt: direkt ? (direkt.letzterFehler ? 'Fehler' : 'verbunden') : 'aus',
     foto: kiAnbieter() ? 'an' : 'aus',
   }
 

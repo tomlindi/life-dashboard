@@ -1,0 +1,28 @@
+{
+  "name": "life-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Verbindet das Life Dashboard mit dem iCloud-Kalender und schickt Mitteilungen für den Fokus-Timer.",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "npm install --prefix test --silent && node test/test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "APP_CODE": {
+        "description": "Der Zugangscode aus Life (Mehr → Einstellungen → Kalender & Timer direkt → Code erzeugen)."
+      },
+      "ICLOUD_MAIL": {
+        "description": "Die E-Mail-Adresse deines Apple Accounts."
+      },
+      "ICLOUD_PASSWORT": {
+        "description": "Ein **app-spezifisches** Passwort von account.apple.com, nicht dein normales Apple-Passwort."
+      }
+    }
+  }
+}

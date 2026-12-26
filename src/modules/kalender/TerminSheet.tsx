@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react'
 import { Clock } from 'lucide-react'
 import type { Termin } from '../../core/db'
 import { tagPlus, tagString } from '../../core/datum'
-import { loescheTermin, speichereTermin } from '../../core/apple'
+import { loescheTermin, speichereTermin } from '../../core/termine'
+import { ICLOUD_KALENDER, ICLOUD_ZIEL, type ICloudKalender } from '../../core/icloud'
+import { useDienst } from '../../core/dienst'
+import { useEinstellung } from '../../core/einstellungen'
 import Sheet from '../../core/ui/Sheet'
 import { Eingabe, Label } from '../../core/ui/Formular'
 import { ROT } from './farben'
@@ -22,9 +25,18 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
   const [start, setStart] = useState('')
   const [ende, setEnde] = useState('')
   const [notiz, setNotiz] = useState('')
+  const [fehler, setFehler] = useState('')
+  // Direkt mit iCloud verbunden: Kalender für neue Termine wählen, fremde Termine nur ansehen
+  const [alleKalender] = useEinstellung<ICloudKalender[]>(ICLOUD_KALENDER, [])
+  const icloud = useDienst() ? alleKalender : []
+  const schreibbar = icloud.filter((k) => k.schreibbar)
+  const [zielName, setZielName] = useEinstellung<string | null>(ICLOUD_ZIEL, null)
+  const ziel = schreibbar.find((k) => k.name === zielName) ?? schreibbar[0]
+  const nurLesen = icloud.length > 0 && !!termin && termin.quelle === 'kalender' && (!termin.icloud || icloud.find((k) => k.name === termin.kalender)?.schreibbar === false)
 
   useEffect(() => {
     if (!offen) return
+    setFehler('')
     if (termin) {
       setTitel(termin.titel)
       setOrt(termin.ort ?? '')
@@ -46,19 +58,20 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
 
   // Ganztägig zählt nur der Tag, sonst auch die Uhrzeit
   const endeZuFrueh = !!start && !!ende && (ganztaegig ? ende.slice(0, 10) < start.slice(0, 10) : ende < start)
-  const gueltig = titel.trim() !== '' && start.length >= 16 && !endeZuFrueh
+  const gueltig = titel.trim() !== '' && start.length >= 16 && !endeZuFrueh && !nurLesen
 
   async function sichern() {
     if (!gueltig) return
     const startTag = start.slice(0, 10)
     const endeTag = (ende || start).slice(0, 10)
+    try {
     await speichereTermin(
       {
         titel: titel.trim(),
         ort: ort.trim() || undefined,
         notiz: notiz.trim() || undefined,
         ganztaegig: ganztaegig || undefined,
-        kalender: termin?.kalender,
+        kalender: termin ? termin.kalender : ziel?.name,
         zielId: termin?.zielId,
         projektId: termin?.projektId,
         start: new Date(ganztaegig ? `${startTag}T00:00:00` : start).toISOString(),
@@ -66,6 +79,9 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
       },
       termin,
     )
+    } catch (e) {
+      return setFehler((e as Error).message)
+    }
     onZu()
   }
 
@@ -101,9 +117,23 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
 
       {endeZuFrueh && <p className="-mt-2 mb-4 text-[14px]" style={{ color: ROT }}>Das Ende liegt vor dem Beginn.</p>}
 
+      {!termin && schreibbar.length > 1 && (
+        <label className="mb-4 block">
+          <span className="mb-1.5 block text-[13px] text-grau">Kalender</span>
+          <select value={ziel?.name} onChange={(e) => setZielName(e.target.value)} className="h-12 w-full rounded-2xl bg-karte2 px-4 outline-none">
+            {schreibbar.map((k) => (
+              <option key={k.pfad}>{k.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <Label>Notizen</Label>
       <textarea value={notiz} onChange={(e) => setNotiz(e.target.value)} rows={3} className="mb-4 w-full resize-none rounded-2xl bg-karte2 p-3 outline-none" />
 
+      {nurLesen && <p className="mb-3 text-[14px] text-grau">{termin?.icloud ? 'Dieser Kalender ist schreibgeschützt.' : 'Dieser Termin liegt nicht in iCloud. Ändern geht nur in der Kalender-App.'}</p>}
+      {!nurLesen && termin?.icloud?.vorkommen && <p className="mb-3 text-[14px] text-grau">Gehört zu einer Serie. Geändert oder gelöscht wird nur dieser eine Termin.</p>}
+      {fehler && <p className="mb-3 text-[14px]" style={{ color: ROT }}>{fehler}</p>}
       {termin?.kalender && <p className="mb-3 text-[13px] text-grau">Kalender: {termin.kalender}</p>}
       {termin?.sync && (
         <p className="mb-3 flex items-center gap-1.5 text-[13px] text-[#ffd60a]">
@@ -112,10 +142,10 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
       )}
 
       <div className="flex gap-2">
-        {termin && (
+        {termin && !(nurLesen && termin.icloud) && (
           <button
             onClick={async () => {
-              if (!confirm(`„${termin.titel}“ löschen? (Wird beim nächsten Abgleich auch in Apple Kalender gelöscht.)`)) return
+              if (!confirm(`„${termin.titel}“ löschen? ${nurLesen ? '(Nur in Life, im Apple Kalender bleibt er.)' : icloud.length ? '(Auch in Apple Kalender.)' : '(Wird beim nächsten Abgleich auch in Apple Kalender gelöscht.)'}`)) return
               await loescheTermin(termin)
               onZu()
             }}

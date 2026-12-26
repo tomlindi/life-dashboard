@@ -1,0 +1,7 @@
+{
+  "name": "life-worker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "durable_objects": { "bindings": [{ "name": "WECKER", "class_name": "Wecker" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Wecker"] }]
+}

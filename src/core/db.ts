@@ -53,6 +53,7 @@ export interface Termin {
   zielId?: string // optional: gehört zu einem Ziel (kommt im Bereich "Ziele")
   projektId?: string
   sync?: 'ausstehend' // in Life geändert, aber noch nicht an Apple gesendet/bestätigt
+  icloud?: { pfad: string; vorkommen?: string } // direkt aus iCloud (core/icloud.ts): Datei und bei Serien das Vorkommen
 }
 
 export interface Aufgabe {

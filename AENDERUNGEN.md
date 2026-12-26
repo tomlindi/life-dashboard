@@ -8,6 +8,14 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.20.0 – 26.12.2026
+
+**Kalender ohne Kurzbefehl.** Life spricht direkt mit deinem iCloud-Kalender: Termine kommen beim Öffnen von selbst, Änderungen landen sofort bei Apple. Beim Anlegen wählst du den Kalender. Einrichten unter Mehr → Einstellungen → „Kalender & Timer direkt“.
+
+**Mitteilung vom Fokus-Timer.** Am Ende einer Runde oder Pause meldet sich dein iPhone, auch gesperrt. Hältst du an oder beendest, kommt nichts.
+
+Beides läuft über einen eigenen Cloudflare Worker (docs/OHNE-KURZBEFEHLE.md). Ohne ihn bleibt alles wie bisher.
+
 ## 1.19.0 – 26.12.2026
 
 **Körper neu.** Oben „Herz“ mit Ruhepuls im Vergleich zu deinem Schnitt und HRV. Neu sind die Pulskurve des Tages (mit Schlaf und Training, ‹ › für frühere Tage), Pulszonen pro Woche, der Ausdauer-Trend (VO2max und Ruhepuls, VO2max bis zu ein Jahr zurück) und „Was beeinflusst dich“ (HRV nach langen und kurzen Nächten, nach Pausen und harten Trainings). Karten stehen in Gruppen, die Kurve der Größe und leere Felder sind weg.
