@@ -64,6 +64,7 @@ function Seiten() {
           <Route path="/kalender" element={<KalenderSeite />} />
           <Route path="/erinnerungen" element={<ErinnerungenSeite />} />
           <Route path="/einstellungen" element={<EinstellungenSeite />} />
+          <Route path="/einstellungen/:teil" element={<EinstellungenSeite />} />
         </Routes>
       </Suspense>
     </Sicherheitsnetz>

@@ -11,7 +11,7 @@ export default function KalenderFarbenEinstellung() {
   const [offen, setOffen] = useState<string | null>(null)
 
   return (
-    <Karte titel="Kalenderfarben" akzent="#ff453a">
+    <Karte titel="Kalender" akzent="#ff453a">
       {namen.length === 0 ? (
         <Leer>Noch keine Kalender. Sie erscheinen hier nach dem ersten Import.</Leer>
       ) : (

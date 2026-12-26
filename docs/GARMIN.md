@@ -3,16 +3,17 @@
 Life holt Schlaf, Schlafwert, HRV, Ruhepuls, Body Battery, Stress, Schritte, aktive Energie, Stockwerke,
 Distanz und deine Aktivitäten direkt von Garmin. Dafür nutzt Life **denselben Cloudflare Worker wie
 Athlete Reboot** (Einrichtung: `docs/garmin.md` im Repository athlete-reboot). Der Worker erlaubt Anfragen von
-`https://tomlindi.github.io`, also auch von Life. Am Worker muss nichts geändert werden.
+`https://tomlindi.github.io`, also auch von Life. Für die **Pulskurve** (ab Life 1.19) muss der Worker einmal aktualisiert werden: Code aus `worker-garmin/garmin-worker.js`
+(in Life: Einstellungen → Garmin → „Worker-Code kopieren“) bei Cloudflare einfügen. Er kann alles wie vorher, dazu `/puls`.
 
 **Weg der Daten:** Uhr → Garmin Connect am Handy → Garmin-Server → dein Worker → Life
 
-1. In Life: **Mehr → Einstellungen → Garmin direkt**.
+1. In Life: **Mehr → Einstellungen → Garmin**.
 2. **Adresse des Workers** (`https://….workers.dev`) und **Zugangscode** eintragen, genau wie in Athlete Reboot.
 3. **Verbinden**. Beim ersten Mal holt Life die letzten 4 Wochen.
 
 Danach gleicht Life beim Öffnen ab, wenn der letzte Abgleich über 5 Minuten her ist. Sofort geht es mit
-**„Mit Garmin abgleichen“** oben bei **Körper**. Im Hintergrund läuft nichts, echtes Live (Puls während des
+**„Mit Garmin abgleichen“** unten bei **Körper**. Im Hintergrund läuft nichts, echtes Live (Puls während des
 Trainings) gibt es auf diesem Weg nicht.
 
 Was wohin kommt:

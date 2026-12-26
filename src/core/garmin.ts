@@ -71,6 +71,7 @@ export interface GarminAntwort {
   schlaf?: unknown
   hrv?: unknown
   aktivitaeten?: unknown
+  vo2max?: unknown
   probleme?: string[]
 }
 
@@ -305,6 +306,70 @@ function healthZeile(tag: string, art: HealthArt, wert: number): HealthWert {
   }
 }
 
+/** VO2max (Laufen) pro Tag. Garmin verpackt sie als { generic: { calendarDate, vo2MaxPreciseValue } }. */
+export function lieseVo2(o: unknown, aus = new Map<string, number>()): Map<string, number> {
+  if (Array.isArray(o)) o.forEach((x) => lieseVo2(x, aus))
+  else if (istObjekt(o)) {
+    const g = o.generic
+    if (istObjekt(g) && typeof g.calendarDate === 'string') {
+      const wert = positiv(zahlBei(g, 'vo2MaxPreciseValue', 'vo2MaxValue'))
+      if (wert) aus.set(g.calendarDate.slice(0, 10), Math.round(wert * 10) / 10)
+    } else if (!('cycling' in o)) Object.values(o).forEach((x) => lieseVo2(x, aus))
+  }
+  return aus
+}
+
+// ---------- Pulskurve eines Tages ----------
+
+export interface PulsTag {
+  punkte: { zeit: number; puls: number | null }[] // zeit in ms, null = Uhr nicht getragen
+  min?: number
+  max?: number
+}
+
+/** Der Worker ist noch der alte und kennt /puls nicht. */
+export class WorkerVeraltet extends GarminFehler {}
+
+/** Garmins Antwort -> Punkte, auf 6 Minuten gemittelt (Garmin misst etwa alle 2). Ohne Messung: null. */
+export function liesePuls(roh: unknown): PulsTag | null {
+  if (!istObjekt(roh) || !Array.isArray(roh.heartRateValues)) return null
+  // Welche Spalte was ist, sagt Garmin selbst dazu. Üblich ist [Zeit, Puls].
+  const spalte = (name: string, sonst: number) => {
+    const d = Array.isArray(roh.heartRateValueDescriptors) ? roh.heartRateValueDescriptors.find((x) => istObjekt(x) && String(x.key).toLowerCase() === name) : undefined
+    return istObjekt(d) && typeof d.index === 'number' ? d.index : sonst
+  }
+  const [z, p] = [spalte('timestamp', 0), spalte('heartrate', 1)]
+  const messungen = roh.heartRateValues.filter((v): v is unknown[] => Array.isArray(v) && typeof v[z] === 'number' && typeof v[p] === 'number' && (v[p] as number) > 0).map((v) => [v[z] as number, v[p] as number] as const)
+  if (!messungen.length) return null
+  const FACH = 6 * 60_000
+  const faecher = new Map<number, number[]>()
+  for (const [zeit, puls] of messungen) faecher.set(Math.floor(zeit / FACH), [...(faecher.get(Math.floor(zeit / FACH)) ?? []), puls])
+  const nr = [...faecher.keys()]
+  const [von, bis] = [Math.min(...nr), Math.max(...nr)]
+  const punkte = Array.from({ length: bis - von + 1 }, (_, i) => {
+    const w = faecher.get(von + i)
+    return { zeit: (von + i) * FACH, puls: w ? Math.round(w.reduce((a, b) => a + b, 0) / w.length) : null }
+  })
+  const alle = messungen.map((m) => m[1])
+  return { punkte, min: positiv(zahlBei(roh, 'minHeartRate')) ?? Math.min(...alle), max: positiv(zahlBei(roh, 'maxHeartRate')) ?? Math.max(...alle) }
+}
+
+/** Holt die Pulskurve eines Tages direkt über den Worker. Gespeichert wird nichts. */
+export async function holePuls(v: GarminVerbindung, tag: string): Promise<PulsTag | null> {
+  let antwort: Response
+  try {
+    antwort = await fetch(`${v.url}/puls?date=${tag}`, { headers: { Authorization: `Bearer ${v.code}` } })
+  } catch {
+    throw new GarminFehler('Gerade keine Verbindung zum Worker.')
+  }
+  const daten: unknown = await antwort.json().catch(() => null)
+  const fehler = istObjekt(daten) ? String(daten.fehler ?? '') : ''
+  if (antwort.status === 404 && fehler === 'unbekannt') throw new WorkerVeraltet('Dein Worker kennt die Pulskurve noch nicht.')
+  if (!antwort.ok || !istObjekt(daten)) throw new GarminFehler(FEHLER[fehler] ?? `Die Pulskurve kam nicht an (Fehler ${antwort.status}).`)
+  if (daten.problem) throw new GarminFehler(`Garmin gibt die Pulskurve gerade nicht her (${String(daten.problem)}).`)
+  return liesePuls(daten.puls)
+}
+
 export async function speichereGarmin(a: GarminAntwort): Promise<GarminErgebnis> {
   const tage = lieseTage(a)
   const aktivitaeten = lieseAktivitaeten(a.aktivitaeten)
@@ -337,6 +402,8 @@ export async function speichereGarmin(a: GarminAntwort): Promise<GarminErgebnis>
         if (alt) await db.schlaf.update(t.tag, { nickerchenMin: t.nickerchenMin })
       }
     }
+
+    await db.health.bulkPut([...lieseVo2(a.vo2max)].map(([tag, wert]) => healthZeile(tag, 'vo2max', wert)))
 
     const workouts = await db.workouts.toArray()
     const bekannt = new Set(workouts.map((w) => w.garminId).filter(Boolean))

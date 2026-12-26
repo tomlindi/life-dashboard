@@ -74,7 +74,7 @@ export default function KiEinrichten({ offen, onZu, onGespeichert }: Props) {
           Schlüssel löschen
         </button>
       )}
-      <Link to="/einstellungen" onClick={onZu} className="tippbar mt-2 block text-center text-[13px] text-grau">
+      <Link to="/einstellungen/foto" onClick={onZu} className="tippbar mt-2 block text-center text-[13px] text-grau">
         Modell wählen, testen oder Claude statt Gemini nutzen → Einstellungen
       </Link>
     </Sheet>
