@@ -8,6 +8,10 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.20.1 – 26.12.2026
+
+**Kein Streifen mehr unten.** Auf dem iPhone füllt Life jetzt den ganzen Bildschirm, die Leiste sitzt wieder richtig (Fehler in iOS 26).
+
 ## 1.20.0 – 26.12.2026
 
 **Kalender ohne Kurzbefehl.** Life spricht direkt mit deinem iCloud-Kalender: Termine kommen beim Öffnen von selbst, Änderungen landen sofort bei Apple. Beim Anlegen wählst du den Kalender. Einrichten unter Mehr → Einstellungen → „Kalender & Timer direkt“.
