@@ -89,6 +89,14 @@ body,
 #root {
   height: 100%;
 }
+/* iOS 26 (WebKit-Fehler 301108): In der App vom Home-Bildschirm ist die Seite anfangs um die Höhe der Statusleiste zu kurz,
+   unten bleibt ein Streifen frei und die Leiste sitzt zu hoch. Ist die Seite so hoch wie der Bildschirm, gibt iOS ihr
+   den ganzen Platz, auch für alles mit "fixed". min(): sobald das passiert ist, wächst sie nicht darüber hinaus. */
+@media (display-mode: standalone) {
+  html {
+    height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
+}
 html {
   background: var(--color-grund);
   color: var(--color-text);
