@@ -95,7 +95,7 @@ function eintraege(d: Daten) {
   // Termine: kommende zuerst (nächster oben), dann vergangene (jüngster oben)
   const kommend = d.termine.filter((x) => tagVon(x.start) >= tag).sort((a, b) => a.start.localeCompare(b.start))
   const vergangen = d.termine.filter((x) => tagVon(x.start) < tag).sort((a, b) => b.start.localeCompare(a.start))
-  for (const x of [...kommend, ...vergangen]) neu(`termin-${x.id}`, x.titel, 'Termin', '/kalender', tagVon(x.start), `${x.ort ?? ''} ${x.notiz ?? ''}`)
+  for (const x of [...kommend, ...vergangen]) neu(`termin-${x.id}`, x.titel, 'Termin', `/kalender?tag=${tagVon(x.start)}`, tagVon(x.start), `${x.ort ?? ''} ${x.notiz ?? ''}`)
   for (const n of [...d.notizen].sort((a, b) => (b.geaendert ?? b.erstellt).localeCompare(a.geaendert ?? a.erstellt)))
     neu(`notiz-${n.id}`, notizTitel(n.text), 'Notiz', `/notizen?notiz=${n.id}`, undefined, n.text)
   for (const f of d.freunde) neu(`freund-${f.id}`, f.name, 'Freund', '/freunde')

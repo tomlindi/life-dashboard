@@ -16,6 +16,7 @@ import { uebernimm, type ICloudTermin } from '../../src/core/icloud'
 import { leseBetrag } from '../../src/modules/geld/betrag'
 import { belastung, tagesBelastung, wochenBewertung } from '../../src/core/belastung'
 import { ladeNaechte } from '../../src/core/healthDaten'
+import { bloecke, monatPlus, spuren, wocheMit, wochenImMonat } from '../../src/modules/kalender/raster'
 import { einfluesse, ruhepulsLage, wochenSchnitte, zonenSumme } from '../../src/core/koerper'
 import { liesePuls, lieseVo2, abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
@@ -438,6 +439,25 @@ console.log('\n16b. Körper')
   pruefe('Einflüsse: zu wenige Tage = nichts', einfluesse(new Map([...hrv].slice(0, 12)), schlaf, new Map()), [])
   pruefe('Pulszonen summiert', zonenSumme([{ zonenMin: [1, 2, 3, 4, 5] }, {}, { zonenMin: [10, 0, 0, 0, 0.6] }]), [11, 2, 3, 4, 6])
   pruefe('Wochenschnitt', wochenSchnitte([{ datum: 'a1', wert: 1 }, { datum: 'a2', wert: 2 }, { datum: 'b1', wert: 5 }], (t) => t[0]), [{ datum: 'a', wert: 1.5 }, { datum: 'b', wert: 5 }])
+}
+
+// ---------- 16c. Kalender-Raster ----------
+console.log('\n16c. Kalender-Raster')
+{
+  const l = (tag: string, uhr: string) => new Date(`${tag}T${uhr}:00`).toISOString()
+  const T = (id: string, a: string, au: string, b?: string, bu?: string, ganztaegig?: boolean) => ({ id, start: l(a, au), ende: b ? l(b, bu!) : undefined, ganztaegig })
+  pruefe('Monat: Wochen beginnen montags, Februar 2027 hat genau 4', [wochenImMonat({ jahr: 2027, monat: 1 }).length, wochenImMonat({ jahr: 2026, monat: 11 })[0]], [4, [null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']])
+  pruefe('Monat blättern über das Jahr', [monatPlus({ jahr: 2026, monat: 11 }, 1), monatPlus({ jahr: 2026, monat: 0 }, -1), monatPlus({ jahr: 2026, monat: 5 }, -18)], [{ jahr: 2027, monat: 0 }, { jahr: 2025, monat: 11 }, { jahr: 2024, monat: 11 }])
+  const w = wocheMit('2026-12-26')
+  const urlaub = T('u', '2026-12-19', '00:00', '2026-12-24', '00:00', true)
+  const s1 = spuren(w, [T('a', '2026-12-22', '10:00', '2026-12-22', '11:00'), urlaub, T('b', '2026-12-22', '08:00', '2026-12-22', '09:00')], 4)
+  pruefe('Balken läuft durch, steht oben, dann nach Uhrzeit', s1.teile.map((x) => [x.t.id, x.von, x.breite, x.spur]), [['u', 0, 3, 0], ['b', 1, 1, 1], ['a', 1, 1, 2]])
+  const viele = Array.from({ length: 6 }, (_, i) => T(`v${i}`, '2026-12-25', `1${i}:00`, '2026-12-25', `1${i}:30`))
+  const s2 = spuren(w, viele, 4)
+  pruefe('Zu voll: 3 sichtbar, +3', [s2.teile.length, s2.mehr], [3, [0, 0, 0, 0, 3, 0, 0]])
+  pruefe('Genau voll: alle sichtbar', [spuren(w, viele.slice(0, 4), 4).teile.length, spuren(w, viele.slice(0, 4), 4).mehr[4]], [4, 0])
+  const b = bloecke('2026-12-25', [T('x', '2026-12-25', '10:00', '2026-12-25', '12:00'), T('y', '2026-12-25', '11:00', '2026-12-25', '13:00'), T('z', '2026-12-25', '12:00', '2026-12-25', '13:00'), T('q', '2026-12-25', '15:00', '2026-12-25', '15:10'), T('n', '2026-12-24', '22:00', '2026-12-25', '02:00'), T('m', '2026-12-25', '23:00', '2026-12-26', '00:00'), urlaub])
+  pruefe('Stundenraster: überschneidende nebeneinander, über Mitternacht, kurze mindestens 25 min', b.map((x) => [x.t.id, x.von, x.bis, x.spalte, x.spalten]), [['n', 0, 120, 0, 1], ['x', 600, 720, 0, 2], ['y', 660, 780, 1, 2], ['z', 720, 780, 0, 2], ['q', 900, 925, 0, 1], ['m', 1380, 1440, 0, 1]])
 }
 
 // ---------- 17. Garmin: Schlafphasen, Zeiten, Erholung, Warnung, Schlafenszeit, Belastung ----------

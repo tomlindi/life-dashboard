@@ -18,7 +18,7 @@ const lokal = (iso: string) => {
   return `${tagString(d)}T${zwei(d.getHours())}:${zwei(d.getMinutes())}`
 }
 
-export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boolean; onZu: () => void; termin?: Termin; tag: string }) {
+export default function TerminSheet({ offen, onZu, termin, tag, minute }: { offen: boolean; onZu: () => void; termin?: Termin; tag: string; minute?: number }) {
   const [titel, setTitel] = useState('')
   const [ort, setOrt] = useState('')
   const [ganztaegig, setGanztaegig] = useState(false)
@@ -45,16 +45,17 @@ export default function TerminSheet({ offen, onZu, termin, tag }: { offen: boole
       setEnde(lokal(termin.ende ?? new Date(Date.parse(termin.start) + 3600000).toISOString()))
       setNotiz(termin.notiz ?? '')
     } else {
-      // Neuer Termin: nächste volle Stunde am gewählten Tag, 1 Stunde lang
-      const stunde = Math.min(22, new Date().getHours() + 1)
+      // Neuer Termin: gewünschte Uhrzeit (Minuten seit Mitternacht), sonst die nächste volle Stunde, 1 Stunde lang
+      const ab = minute ?? Math.min(22, new Date().getHours() + 1) * 60
+      const uhr = (m: number) => `${zwei(Math.floor(m / 60))}:${zwei(m % 60)}`
       setTitel('')
       setOrt('')
       setGanztaegig(false)
-      setStart(`${tag}T${zwei(stunde)}:00`)
-      setEnde(`${tag}T${zwei(stunde + 1)}:00`)
+      setStart(`${tag}T${uhr(ab)}`)
+      setEnde(`${tag}T${uhr(Math.min(ab + 60, 24 * 60 - 1))}`)
       setNotiz('')
     }
-  }, [offen, termin, tag])
+  }, [offen, termin, tag, minute])
 
   // Ganztägig zählt nur der Tag, sonst auch die Uhrzeit
   const endeZuFrueh = !!start && !!ende && (ganztaegig ? ende.slice(0, 10) < start.slice(0, 10) : ende < start)
