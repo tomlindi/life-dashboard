@@ -27,9 +27,9 @@ export default function Aufklapper({ titel, anzahl, standardOffen = false, farbe
           {titel}
           {anzahl !== undefined && ` (${anzahl})`}
         </span>
-        <ChevronRight size={klein ? 16 : 18} className="shrink-0 text-grau" style={{ transform: offen ? 'rotate(90deg)' : 'none', transition: 'transform 250ms ease' }} />
+        <ChevronRight size={klein ? 16 : 18} className="shrink-0 text-grau" style={{ transform: offen ? 'rotate(90deg)' : 'none', transition: 'transform var(--feder-zeit) var(--feder)' }} />
       </button>
-      <div className="grid" style={{ gridTemplateRows: offen ? '1fr' : '0fr', transition: 'grid-template-rows 250ms ease' }}>
+      <div className="grid" style={{ gridTemplateRows: offen ? '1fr' : '0fr', transition: 'grid-template-rows var(--feder-zeit) var(--feder)' }}>
         {/* overflow-hidden + min-h-0: der Inhalt wird beim Zuklappen sauber abgeschnitten */}
         <div className="min-h-0 overflow-hidden" style={{ opacity: offen ? 1 : 0, transition: 'opacity 250ms ease' }}>
           {children}

@@ -6,12 +6,12 @@ import { monatsId, wochenImMonat, type Monat } from './raster'
 export default function JahresAnsicht({ jahr, belegt, onMonat }: { jahr: number; belegt: ReadonlySet<string>; onMonat: (m: Monat) => void }) {
   const h = heute()
   return (
-    <div className="grid grid-cols-3 gap-x-4 gap-y-5 pt-3 md:grid-cols-4 md:gap-x-8 md:gap-y-8">
+    <div className="einblenden grid grid-cols-3 gap-x-4 gap-y-5 pt-3 md:grid-cols-4 md:gap-x-8 md:gap-y-8">
       {Array.from({ length: 12 }, (_, monat) => {
         const m = { jahr, monat }
         const name = new Date(jahr, monat, 1).toLocaleDateString('de-DE', { month: 'long' })
         return (
-          <button key={monat} onClick={() => onMonat(m)} aria-label={`${name} ${jahr}`} className="tippbar flex flex-col text-left">
+          <button key={monat} data-klein={monatsId(m)} onClick={() => onMonat(m)} aria-label={`${name} ${jahr}`} className="tippbar flex flex-col text-left">
             <span className="mb-1 text-[17px] font-semibold md:text-[20px]" style={{ color: h.startsWith(monatsId(m)) ? ROT : undefined }}>
               {new Date(jahr, monat, 1).toLocaleDateString('de-DE', { month: 'short' }).replace('.', '')}
             </span>

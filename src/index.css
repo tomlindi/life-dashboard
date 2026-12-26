@@ -150,11 +150,186 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-/* Sanfte Druck-Animation für alles Antippbare */
+/* BEWEGUNG
+   Eine Feder für alles (gleiche Rechnung wie in core/ui/bewegung.ts): --feder kommt weich an, --feder-huepf schwingt leicht über.
+   Am Ende abschalten, wenn iOS auf "Bewegung reduzieren" steht. */
+:root {
+  --feder: linear(0, 0.056, 0.177, 0.315, 0.448, 0.566, 0.664, 0.743, 0.806, 0.855, 0.892, 0.92, 0.942, 0.957, 0.969, 0.977, 0.984, 0.988, 0.992, 0.994, 0.996, 0.997, 0.998, 0.998, 1);
+  --feder-huepf: linear(0, 0.08, 0.259, 0.465, 0.655, 0.81, 0.922, 0.994, 1.035, 1.052, 1.054, 1.047, 1.036, 1.025, 1.015, 1.008, 1.003, 0.999, 0.998, 0.997, 0.997, 0.998, 0.998, 0.999, 1);
+  --feder-zeit: 520ms;
+}
+
+/* Alles Antippbare gibt unter dem Finger sofort nach und federt beim Loslassen zurück */
 .tippbar {
-  transition: transform 0.12s ease, opacity 0.12s ease;
+  transition:
+    transform 480ms var(--feder-huepf),
+    opacity 250ms ease;
 }
 .tippbar:active {
   transform: scale(0.96);
   opacity: 0.8;
+  transition-duration: 90ms;
+}
+.farbwechsel {
+  transition:
+    transform 480ms var(--feder-huepf),
+    opacity 250ms ease,
+    background-color 250ms ease,
+    color 250ms ease;
+}
+/* Wandernde Flächen: Pille in der Leiste, Umschalter */
+.gleiter {
+  transition: transform 480ms var(--feder-huepf);
+}
+.huepf {
+  animation: huepf 480ms var(--feder-huepf) backwards;
+}
+@keyframes huepf {
+  from {
+    transform: scale(0.78);
+  }
+}
+
+/* Seitenwechsel. Nur "from": am Ende bleibt kein transform zurück, das würde feste Elemente verschieben */
+.seite-tiefer {
+  animation: von-rechts var(--feder-zeit) var(--feder) backwards;
+}
+.seite-zurueck {
+  animation: von-links var(--feder-zeit) var(--feder) backwards;
+}
+.seite-neben {
+  animation: einblenden 220ms ease-out backwards;
+}
+@keyframes von-rechts {
+  from {
+    transform: translateX(56px);
+    opacity: 0;
+  }
+}
+@keyframes von-links {
+  from {
+    transform: translateX(-36px);
+    opacity: 0;
+  }
+}
+@keyframes einblenden {
+  from {
+    opacity: 0;
+  }
+}
+/* Karten kommen kurz nacheinander herein */
+.auftritt > * {
+  animation: aufsteigen 560ms var(--feder) backwards;
+}
+.auftritt > :nth-child(2) { animation-delay: 35ms; }
+.auftritt > :nth-child(3) { animation-delay: 70ms; }
+.auftritt > :nth-child(4) { animation-delay: 105ms; }
+.auftritt > :nth-child(5) { animation-delay: 140ms; }
+.auftritt > :nth-child(n + 6) { animation-delay: 170ms; }
+@keyframes aufsteigen {
+  from {
+    transform: translateY(18px) scale(0.985);
+    opacity: 0;
+  }
+}
+
+/* Fenster: fährt von unten hoch, am PC und bei der Suche wächst es leicht auf. Schließen macht bewegung.ts */
+.schleier {
+  animation: schleier 280ms ease-out backwards;
+}
+@keyframes schleier {
+  from {
+    background-color: transparent;
+  }
+}
+.blatt {
+  animation: hochfahren 560ms var(--feder) backwards;
+}
+@keyframes hochfahren {
+  from {
+    transform: translateY(100%);
+  }
+}
+.fenster {
+  animation: aufwachsen 380ms var(--feder) backwards;
+}
+@media (min-width: 768px) {
+  .blatt {
+    animation: aufwachsen 380ms var(--feder) backwards;
+  }
+}
+@keyframes aufwachsen {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+[data-abgang],
+[data-abgang] * {
+  animation: none !important;
+}
+
+/* Kalender: neuer Termin ploppt auf, Überschrift wechselt weich */
+.auftauchen {
+  animation: auftauchen 480ms var(--feder-huepf) backwards;
+}
+@keyframes auftauchen {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+.einblenden {
+  animation: einblenden 260ms ease-out backwards;
+}
+
+/* Übergang zwischen Jahr, Monat und Tag (uebergang() in bewegung.ts): der Hintergrund bleibt stehen,
+   benannte Teile wandern an ihren Platz. Antippen geht währenddessen weiter. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--feder);
+}
+::view-transition-group(inhalt) {
+  overflow: clip;
+}
+::view-transition-old(inhalt),
+::view-transition-new(inhalt) {
+  animation: none;
+  mix-blend-mode: normal;
+  transform-origin: 0 0;
+}
+/* Die wandernden Zahlen liegen über dem Kopf, die Leiste über allem */
+::view-transition-group(zahl0),
+::view-transition-group(zahl1),
+::view-transition-group(zahl2),
+::view-transition-group(zahl3),
+::view-transition-group(zahl4),
+::view-transition-group(zahl5),
+::view-transition-group(zahl6) {
+  z-index: 2;
+}
+::view-transition-group(leiste) {
+  z-index: 3;
+}
+::view-transition-old(kopf),
+::view-transition-new(kopf) {
+  animation-duration: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

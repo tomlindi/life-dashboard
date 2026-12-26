@@ -1,11 +1,11 @@
 // Das Grundgerüst der App: Seiten-Bereich, am Handy unten die schwebende Leiste (Dock), am PC links die Seitenleiste.
 // Wie Dock und Seitenleiste funktionieren, steht in core/ui/Dock.tsx und core/ui/Seitenleiste.tsx.
-import { Suspense, lazy, useEffect, useState } from 'react'
-import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { module } from './modules'
 import HeuteSeite from './modules/heute/Seite'
 import Sicherheitsnetz from './core/ui/Sicherheitsnetz'
-import { Dock, useZurueckWischen } from './core/ui/Dock'
+import { Dock, useIstUebersicht, useZurueckWischen } from './core/ui/Dock'
 import Seitenleiste from './core/ui/Seitenleiste'
 import Suche from './core/ui/Suche'
 import { garminAutoAbgleich } from './core/garmin'
@@ -43,30 +43,75 @@ function useTageswechsel() {
   return tag
 }
 
+/**
+ * Seitenwechsel: neue Seiten fangen oben an, beim Zurückgehen stehst du wieder dort, wo du warst.
+ * Liefert, wie die Seite hereinkommt: tiefer (von rechts), zurück (von links) oder daneben (Leiste unten).
+ */
+function useSeitenwechsel() {
+  const ort = useLocation()
+  const art = useNavigationType()
+  const uebersicht = useIstUebersicht(ort.pathname)
+  const erste = useRef(true)
+  const staende = useRef(new Map<string, number>())
+  const wechsel = useRef({ pfad: '', klasse: '' })
+  if (wechsel.current.pfad !== ort.pathname) {
+    wechsel.current = { pfad: ort.pathname, klasse: erste.current ? '' : art === 'POP' ? 'seite-zurueck' : uebersicht ? 'seite-neben' : 'seite-tiefer' }
+  }
+  useLayoutEffect(() => {
+    erste.current = false
+    const main = document.querySelector('main')
+    if (!main) return
+    const key = `${ort.key}|${ort.pathname}`
+    const stand = art === 'POP' ? staende.current.get(key) : undefined
+    let bild = 0
+    // Der Inhalt kommt aus der Datenbank und wächst noch: kurz auf der Stelle halten
+    const bis = performance.now() + 600
+    const hin = () => {
+      main.scrollTop = stand!
+      if (performance.now() < bis) bild = requestAnimationFrame(hin)
+    }
+    if (stand && ort.pathname !== '/kalender') hin()
+    const merke = () => staende.current.set(key, main.scrollTop)
+    const halt = () => cancelAnimationFrame(bild)
+    main.addEventListener('scroll', merke, { passive: true })
+    main.addEventListener('pointerdown', halt)
+    main.addEventListener('wheel', halt, { passive: true })
+    return () => {
+      halt()
+      main.removeEventListener('scroll', merke)
+      main.removeEventListener('pointerdown', halt)
+      main.removeEventListener('wheel', halt)
+      main.scrollTop = 0
+    }
+  }, [ort.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  return wechsel.current.klasse
+}
+
 /** Alle Seiten. Das Sicherheitsnetz fängt Abstürze ab und wird beim Seitenwechsel zurückgesetzt. */
 function Seiten() {
   const ort = useLocation() // aktuelle Seite, z. B. "/schule"
   const tag = useTageswechsel()
+  const klasse = useSeitenwechsel()
   return (
     <Sicherheitsnetz key={`${ort.pathname}|${tag}`}>
       <Suspense fallback={null}>
-        <Routes>
-          <Route path="/" element={<HeuteSeite />} />
-          {module.map((m) => (
-            <Route key={m.id} path={`/${m.id}`} element={<m.Seite />} />
-          ))}
-          {/* Unterseiten der Bereiche, z. B. /fitness/gym */}
-          {module.flatMap((m) =>
-            (m.unterseiten ?? []).map((u) => <Route key={`${m.id}/${u.pfad}`} path={`/${m.id}/${u.pfad}`} element={<u.Seite />} />),
-          )}
-          <Route path="/mehr" element={<MehrSeite />} />
-          <Route path="/import" element={<ImportSeite />} />
-          <Route path="/backup" element={<BackupSeite />} />
-          <Route path="/kalender" element={<KalenderSeite />} />
-          <Route path="/erinnerungen" element={<ErinnerungenSeite />} />
-          <Route path="/einstellungen" element={<EinstellungenSeite />} />
-          <Route path="/einstellungen/:teil" element={<EinstellungenSeite />} />
-        </Routes>
+        <div className={klasse}>
+          <Routes>
+            <Route path="/" element={<HeuteSeite />} />
+            {module.map((m) => (
+              <Route key={m.id} path={`/${m.id}`} element={<m.Seite />} />
+            ))}
+            {/* Unterseiten der Bereiche, z. B. /fitness/gym */}
+            {module.flatMap((m) => (m.unterseiten ?? []).map((u) => <Route key={`${m.id}/${u.pfad}`} path={`/${m.id}/${u.pfad}`} element={<u.Seite />} />))}
+            <Route path="/mehr" element={<MehrSeite />} />
+            <Route path="/import" element={<ImportSeite />} />
+            <Route path="/backup" element={<BackupSeite />} />
+            <Route path="/kalender" element={<KalenderSeite />} />
+            <Route path="/erinnerungen" element={<ErinnerungenSeite />} />
+            <Route path="/einstellungen" element={<EinstellungenSeite />} />
+            <Route path="/einstellungen/:teil" element={<EinstellungenSeite />} />
+          </Routes>
+        </div>
       </Suspense>
     </Sicherheitsnetz>
   )

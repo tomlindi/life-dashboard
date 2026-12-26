@@ -31,7 +31,7 @@ interface Props {
   termine: Termin[]
   farbe: (k?: string) => string
   stufe: Stufe
-  ziel: { tag: string; nr: number } // dorthin scrollen, bei neuer nr erneut
+  ziel: { tag: string; nr: number; weich?: boolean } // dorthin scrollen, bei neuer nr erneut
   onTag: (tag: string) => void
   onSichtbar: (m: Monat) => void
 }
@@ -39,6 +39,7 @@ interface Props {
 export default function MonatsAnsicht({ termine, farbe, stufe, ziel, onTag, onSichtbar }: Props) {
   const [liste, setListe] = useState(() => ({ ab: monatPlus(monatVon(ziel.tag), -VORHER), anzahl: ANZAHL }))
   const box = useRef<HTMLDivElement>(null)
+  const zuletzt = useRef(ziel.nr) // nur ein neuer Befehl gleitet, alles andere springt
   const halten = useRef<string | null>(null) // nach "Frühere Monate" hier stehen bleiben
   const zielMonat = monatsId(monatVon(ziel.tag))
   const monate = useMemo(() => Array.from({ length: liste.anzahl }, (_, i) => monatPlus(liste.ab, i)), [liste])
@@ -48,7 +49,8 @@ export default function MonatsAnsicht({ termine, farbe, stufe, ziel, onTag, onSi
     const id = halten.current ?? zielMonat
     halten.current = null
     if (!monate.some((m) => monatsId(m) === id)) setListe({ ab: monatPlus(monatVon(ziel.tag), -VORHER), anzahl: ANZAHL })
-    else box.current?.querySelector(`[data-monat="${id}"]`)?.scrollIntoView({ block: 'start' })
+    else box.current?.querySelector(`[data-monat="${id}"]`)?.scrollIntoView({ block: 'start', behavior: ziel.weich && ziel.nr !== zuletzt.current ? 'smooth' : 'instant' })
+    zuletzt.current = ziel.nr
   }, [ziel.nr, liste.ab, stufe]) // eslint-disable-line react-hooks/exhaustive-deps -- nur auf Befehl scrollen
 
   // Welcher Monat steht oben? Am Ende der Liste kommen weitere dazu.
@@ -130,7 +132,7 @@ function Woche({ woche, termine, farbe, stufe, onTag }: { woche: (string | null)
             className={`tippbar z-10 flex flex-col items-center pt-1 `}
             style={{ height: ZEILE[stufe], gridColumn: i + 1, gridRow: 1 }}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full text-[17px]" style={{ background: tag === h ? ROT : undefined, color: tag === h ? '#fff' : i >= 5 ? 'var(--color-grau)' : undefined, fontWeight: tag === h ? 600 : 400 }}>
+            <span data-zahl={tag} className="flex h-8 w-8 items-center justify-center rounded-full text-[17px]" style={{ background: tag === h ? ROT : undefined, color: tag === h ? '#fff' : i >= 5 ? 'var(--color-grau)' : undefined, fontWeight: tag === h ? 600 : 400 }}>
               {Number(tag.slice(8))}
             </span>
             {stufe === 'kompakt' && <Punkte kalender={[...new Set(termine.filter((t) => liegtAm(t, tag)).map((t) => kalenderName(t.kalender)))]} farbe={farbe} />}

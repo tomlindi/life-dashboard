@@ -85,7 +85,7 @@ export default function HeuteSeite() {
       oben={<LogoZeile groesse={24} klasse="text-[15px]" />}
       aktionen={<Kopfleiste onEintrag={() => setEintragOffen(true)} />}
     >
-      <div className="grid grid-cols-12 gap-3 md:gap-4">
+      <div className="auftritt grid grid-cols-12 gap-3 md:gap-4">
         {/* Zurück aus "Life Sync"? Dann hier importieren */}
         <SyncRueckkehr className={SPANNE.voll} />
         {karten
