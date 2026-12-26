@@ -61,7 +61,7 @@ export function HeuteImKalender() {
           {liste.slice(0, MAX).map((t) => {
             const z = ganztaegigAm(t, tag) ? null : zeitAm(t, tag)
             return (
-              <Link key={t.id} to="/kalender" className="tippbar flex items-stretch gap-3 rounded-2xl bg-text/5 px-3 py-2.5">
+              <Link key={t.id} to={`/kalender?tag=${tag}`} className="tippbar flex items-stretch gap-3 rounded-2xl bg-text/5 px-3 py-2.5">
                 <span className="w-[52px] shrink-0 text-[13px] leading-[1.4] text-grau">
                   {z ? (
                     <>

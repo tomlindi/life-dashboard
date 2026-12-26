@@ -1,202 +1,301 @@
-// Kalender wie in Apples Kalender-App: Monatsansicht oben, Termine des gewählten Tages darunter.
-// Unter jedem Datum ein farbiger Punkt pro Kalender mit Terminen (höchstens 3, sonst "+"), darunter eine Legende.
-// Mehrtägige Termine erscheinen an jedem ihrer Tage (Punkte und Tagesliste), siehe mehrtaegig.ts.
-// Oben der Knopf "Kalender": Kalender ein-/ausblenden und ihre Farbe ändern (KalenderAuswahl.tsx).
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+// Kalender in drei Ebenen wie in der Kalender-App vom iPhone: Jahr → Monat → Tag. Oben links geht es eine Ebene zurück.
+//   • Monat: Kompakt, Gestapelt, Details (zum Durchscrollen) oder Liste (Monat oben, Tag darunter)
+//   • Tag: ein Tag, mehrere Tage (Handy 2, PC 7) oder Liste
+// Die Adresse /kalender?tag=JJJJ-MM-TT öffnet direkt einen Tag (Suche, Karte auf Heute).
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, Clock, MapPin, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LayoutList, Plus, Search, X } from 'lucide-react'
+import { lesbar, useAkzent } from '../../core/darstellung'
+import { heute, langesDatum, tagPlus } from '../../core/datum'
 import { db, type Termin } from '../../core/db'
-import { heute, langesDatum } from '../../core/datum'
-import TerminSheet from './TerminSheet'
-import KalenderAuswahl from './KalenderAuswahl'
-import { ganztaegigAm, liegtAm, tageDesTermins, tagNummer, zeitAm } from './mehrtaegig'
+import { useEinstellung } from '../../core/einstellungen'
+import AnsichtWahl, { type MonatsWahl, type TagesWahl } from './AnsichtWahl'
 import { ROT, kalenderName, useKalenderFarben } from './farben'
+import JahresAnsicht from './JahresAnsicht'
+import KalenderAuswahl from './KalenderAuswahl'
+import ListenAnsicht, { TerminZeile } from './ListenAnsicht'
+import { ganztaegigAm, liegtAm, tageDesTermins } from './mehrtaegig'
+import MonatsAnsicht, { Punkte, Wochentage } from './MonatsAnsicht'
+import { monatPlus, monatVon, monatsId, wocheMit, wochenImMonat, type Monat } from './raster'
+import TagesAnsicht, { Ganztags, Spaltenkopf, useWischen } from './TagesAnsicht'
+import TerminDetail from './TerminDetail'
+import TerminSheet from './TerminSheet'
 
-const WOCHENTAGE = ['M', 'D', 'M', 'D', 'F', 'S', 'S']
+type Ebene = 'jahr' | 'monat' | 'tag'
+const monatsName = (m: Monat) => new Date(m.jahr, m.monat, 1).toLocaleDateString('de-DE', { month: 'long' })
 
-/** Kleine runde Punkte (5 px) unter einem Datum: einer pro Kalender, höchstens 3, bei mehr ein "+". */
-function Punkte({ kalender, farbe }: { kalender: string[]; farbe: (k: string) => string }) {
-  const sortiert = [...kalender].sort((a, b) => a.localeCompare(b, 'de'))
-  return (
-    <span className="flex h-[5px] items-center gap-[3px]">
-      {sortiert.slice(0, 3).map((k) => (
-        <span key={k} className="h-[5px] w-[5px] rounded-full" style={{ background: farbe(k) }} />
-      ))}
-      {sortiert.length > 3 && <span className="text-[9px] font-bold leading-none text-grau">+</span>}
-    </span>
-  )
+/** Breit genug für eine ganze Woche? (wie Tailwinds "md") */
+function useBreit() {
+  const frage = '(min-width: 768px)'
+  const [breit, setBreit] = useState(() => matchMedia(frage).matches)
+  useEffect(() => {
+    const m = matchMedia(frage)
+    const neu = () => setBreit(m.matches)
+    m.addEventListener('change', neu)
+    return () => m.removeEventListener('change', neu)
+  }, [])
+  return breit
 }
 
 export default function KalenderSeite() {
-  const alleTermine = useLiveQuery(() => db.termine.orderBy('start').toArray(), []) ?? []
-  const { farbe, sichtbar, ausgeblendet } = useKalenderFarben()
-  // Ausgeblendete Kalender (Knopf "Kalender") verschwinden überall auf dieser Seite
-  const termine = alleTermine.filter((t) => sichtbar(t.kalender))
-  const [gewaehlt, setGewaehlt] = useState(heute())
-  const [monat, setMonat] = useState(() => ({ jahr: new Date().getFullYear(), monat: new Date().getMonth() }))
-  const [sheet, setSheet] = useState<{ offen: boolean; termin?: Termin }>({ offen: false })
-  const [auswahlOffen, setAuswahlOffen] = useState(false) // Blatt "Kalender"
+  useAkzent(ROT)
+  const [parameter, setParameter] = useSearchParams()
+  const vonAussen = parameter.get('tag')
+  const startTag = vonAussen && /^\d{4}-\d{2}-\d{2}$/.test(vonAussen) ? vonAussen : null
+  const [ebene, setEbene] = useState<Ebene>(startTag ? 'tag' : 'monat')
+  const [tag, setTag] = useState(startTag ?? heute())
+  const [monat, setMonat] = useState<Monat>(() => monatVon(startTag ?? heute())) // gerade sichtbar
+  const [ziel, setZiel] = useState({ tag: startTag ?? heute(), nr: 0 }) // dorthin scrollt die Monatsansicht
+  const [monatsWahl, setMonatsWahl] = useEinstellung<MonatsWahl>('kalenderMonat', 'details')
+  const [tagesWahl, setTagesWahl] = useEinstellung<TagesWahl>('kalenderTag', 'tag')
+  const [detail, setDetail] = useState<Termin | null>(null)
+  const [sheet, setSheet] = useState<{ termin?: Termin; tag: string; minute?: number } | null>(null)
+  const [wahlOffen, setWahlOffen] = useState(false)
+  const [kalenderOffen, setKalenderOffen] = useState(false)
+  const [suche, setSuche] = useState<string | null>(null)
+  const breit = useBreit()
 
-  // Pro Tag: welche Kalender haben dort Termine? (für die farbigen Punkte im Monatsraster)
-  // Mehrtägige Termine zählen an jedem ihrer Tage (siehe mehrtaegig.ts)
-  const kalenderProTag = new Map<string, Set<string>>()
-  for (const t of termine) {
-    for (const tag of tageDesTermins(t)) {
-      if (!kalenderProTag.has(tag)) kalenderProTag.set(tag, new Set())
-      kalenderProTag.get(tag)!.add(kalenderName(t.kalender))
-    }
+  // Neue Adresse, während die Seite schon offen ist (Suche)
+  useEffect(() => {
+    if (!startTag) return
+    setTag(startTag)
+    setMonat(monatVon(startTag))
+    setEbene('tag')
+    setSuche(null)
+    setParameter({}, { replace: true })
+  }, [startTag]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const alle = useLiveQuery(() => db.termine.orderBy('start').toArray(), [])
+  const { farbe, farben, sichtbar, ausgeblendet } = useKalenderFarben()
+  // Gleiche Liste behalten, solange sich nichts ändert: sonst zeichnet jeder Scrollschritt alle Monate neu
+  const termine = useMemo(() => (alle ?? []).filter((t) => sichtbar(t.kalender)), [alle, ausgeblendet.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stabileFarbe = useMemo(() => farbe, [JSON.stringify(farben)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const oeffneTag = useMemo(
+    () => (t: string) => {
+      setTag(t)
+      setMonat(monatVon(t))
+      setEbene('tag')
+      document.querySelector('main')?.scrollTo(0, 0)
+    },
+    [],
+  )
+  const belegt = useMemo(() => new Set(ebene === 'jahr' ? termine.flatMap(tageDesTermins) : []), [termine, ebene])
+
+  const zeigeMonat = (t: string) => {
+    setMonat(monatVon(t))
+    setTag(t)
+    setZiel((z) => ({ tag: t, nr: z.nr + 1 }))
+    setEbene('monat')
   }
-  const amTag = termine.filter((t) => liegtAm(t, gewaehlt))
-  // Oben als Balken: echte Ganztagstermine und mittlere Tage mehrtägiger Termine
-  const ganztags = amTag.filter((t) => ganztaegigAm(t, gewaehlt))
-  const mitZeit = amTag.filter((t) => !ganztaegigAm(t, gewaehlt))
-
-  // Monatsraster: vorne bis Montag auffüllen
-  const ersterTag = new Date(monat.jahr, monat.monat, 1)
-  const tageImMonat = new Date(monat.jahr, monat.monat + 1, 0).getDate()
-  const leerVorne = (ersterTag.getDay() + 6) % 7
-  const zellen: (string | null)[] = [
-    ...Array<null>(leerVorne).fill(null),
-    ...Array.from({ length: tageImMonat }, (_, i) => `${monat.jahr}-${String(monat.monat + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`),
-  ]
-  const monatsPraefix = `${monat.jahr}-${String(monat.monat + 1).padStart(2, '0')}`
-  const kalenderImMonat = [...new Set([...kalenderProTag].filter(([tag]) => tag.startsWith(monatsPraefix)).flatMap(([, k]) => [...k]))].sort((a, b) => a.localeCompare(b, 'de'))
-  const blaettern =(n: number) => setMonat(({ jahr, monat: m }) => ({ jahr: m + n < 0 ? jahr - 1 : m + n > 11 ? jahr + 1 : jahr, monat: (m + n + 12) % 12 }))
-
   function zuHeute() {
-    setGewaehlt(heute())
-    setMonat({ jahr: new Date().getFullYear(), monat: new Date().getMonth() })
+    if (ebene === 'tag') return waehleTag(heute())
+    zeigeMonat(heute())
   }
+  const waehleTag = (t: string) => {
+    setTag(t)
+    setMonat(monatVon(t))
+  }
+  function hoch() {
+    if (ebene === 'tag') zeigeMonat(tag)
+    else setEbene('jahr')
+  }
+
+  // Listen und Jahr fangen oben an (Monat und Stundenraster scrollen selbst an die richtige Stelle)
+  const vonOben = suche !== null || ebene === 'jahr' || (ebene === 'monat' ? monatsWahl : tagesWahl) === 'liste'
+  useLayoutEffect(() => {
+    if (vonOben) document.querySelector('main')?.scrollTo(0, 0)
+  }, [vonOben, ebene, suche === null])
+
+  const anzahl = tagesWahl === 'mehrere' ? (breit ? 7 : 2) : 1
+  const spaltenTage = anzahl === 7 ? wocheMit(tag) : Array.from({ length: anzahl }, (_, i) => tagPlus(tag, i))
+  const blaettern = (r: 1 | -1) => waehleTag(tagPlus(tag, r * anzahl))
+  const wochenWischen = useWischen((r) => waehleTag(tagPlus(tag, r * 7)))
+
+  const treffer = useMemo(() => {
+    const worte = (suche ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+    return worte.length ? termine.filter((t) => worte.every((w) => `${t.titel} ${t.ort ?? ''} ${t.notiz ?? ''} ${t.kalender ?? ''}`.toLowerCase().includes(w))) : []
+  }, [suche, termine])
+
+  const rund = 'tippbar flex h-10 w-10 items-center justify-center rounded-full'
+  const wochentageOben = suche === null && ((ebene === 'monat' && monatsWahl !== 'liste') || (ebene === 'tag' && tagesWahl === 'tag'))
 
   return (
-    <div className="px-4 pb-10 pt-3">
-      {/* Kopfzeile wie bei Apple: zurück, Kalender (ein-/ausblenden), Heute, + */}
-      <div className="mb-1 flex items-center justify-between">
-        <Link to="/" className="tippbar inline-flex min-h-10 items-center text-[17px]" style={{ color: ROT }}>
-          <ChevronLeft size={22} /> Heute
-        </Link>
-        <div className="flex items-center gap-1">
-          <button onClick={() => setAuswahlOffen(true)} className="tippbar flex min-h-10 flex-col items-center justify-center px-2 leading-tight" style={{ color: ROT }}>
-            <span className="text-[17px]">Kalender</span>
-            {ausgeblendet.length > 0 && <span className="text-[11px] text-grau">{ausgeblendet.length} ausgeblendet</span>}
-          </button>
-          <button onClick={zuHeute} className="tippbar min-h-10 px-3 text-[17px]" style={{ color: ROT }}>
-            Heute
-          </button>
-          <button onClick={() => setSheet({ offen: true })} className="tippbar flex h-10 w-10 items-center justify-center" style={{ color: ROT }} aria-label="Neuer Termin">
-            <Plus size={26} />
-          </button>
-        </div>
-      </div>
-
-      {/* Monat */}
-      <div className="mb-2 flex items-center justify-between">
-        <h1 className="text-[30px] font-bold">
-          {ersterTag.toLocaleDateString('de-DE', { month: 'long' })} <span style={{ color: ROT }}>{monat.jahr}</span>
-        </h1>
-        <div className="flex">
-          <button onClick={() => blaettern(-1)} className="tippbar flex h-10 w-10 items-center justify-center" style={{ color: ROT }} aria-label="Vorheriger Monat">
-            <ChevronLeft size={24} />
-          </button>
-          <button onClick={() => blaettern(1)} className="tippbar flex h-10 w-10 items-center justify-center" style={{ color: ROT }} aria-label="Nächster Monat">
-            <ChevronRight size={24} />
-          </button>
-        </div>
-      </div>
-
-      <div className="mb-4 grid grid-cols-7 text-center">
-        {WOCHENTAGE.map((w, i) => (
-          <span key={i} className="pb-1 text-[11px] font-semibold text-grau">
-            {w}
-          </span>
-        ))}
-        {zellen.map((tag, i) => {
-          if (!tag) return <span key={`leer-${i}`} />
-          const istHeute = tag === heute()
-          const istGewaehlt = tag === gewaehlt
-          const wochenende = i % 7 >= 5
-          return (
-            <button key={tag} onClick={() => setGewaehlt(tag)} className="tippbar flex h-12 flex-col items-center justify-center gap-0.5">
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[18px]"
-                style={{
-                  background: istGewaehlt ? (istHeute ? ROT : 'var(--color-text)') : 'transparent',
-                  color: istGewaehlt ? (istHeute ? '#fff' : 'var(--color-grund)') : istHeute ? ROT : wochenende ? '#8e8e93' : 'var(--color-text)',
-                  fontWeight: istHeute || istGewaehlt ? 600 : 400,
-                }}
-              >
-                {Number(tag.slice(8))}
-              </span>
-              <Punkte kalender={[...(kalenderProTag.get(tag) ?? [])]} farbe={farbe} />
+    <div className="px-4 pb-10">
+      {/* Bleibt beim Scrollen stehen. Deckend, weil Termine darunter durchlaufen */}
+      <header className="sticky top-0 z-20 -mx-4 border-b border-linie px-4 pt-2" style={{ background: `color-mix(in srgb, ${ROT} 9%, var(--color-grund))` }}>
+        {suche !== null ? (
+          <div className="flex items-center gap-2 pb-2">
+            <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-karte2 px-3">
+              <Search size={18} className="shrink-0 text-grau" />
+              <input autoFocus value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Termine suchen" aria-label="Termine suchen" className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-grau" />
+            </div>
+            <button onClick={() => setSuche(null)} className={rund} aria-label="Suche schließen">
+              <X size={22} />
             </button>
-          )
-        })}
-      </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between" style={{ color: lesbar(ROT) }}>
+              {ebene === 'jahr' ? (
+                <div className="flex items-center">
+                  <button onClick={() => setMonat(monatPlus(monat, -12))} className={`${rund} -ml-2`} aria-label="Voriges Jahr">
+                    <ChevronLeft size={24} />
+                  </button>
+                  <button onClick={() => setMonat(monatPlus(monat, 12))} className={rund} aria-label="Nächstes Jahr">
+                    <ChevronRight size={24} />
+                  </button>
+                </div>
+              ) : (
+                <button onClick={hoch} className="tippbar -ml-1.5 inline-flex min-h-10 items-center text-[17px]">
+                  <ChevronLeft size={24} /> {ebene === 'tag' ? monatsName(monat) : monat.jahr}
+                </button>
+              )}
+              <div className="-mr-2 flex items-center">
+                <button onClick={zuHeute} className="tippbar min-h-10 px-2.5 text-[17px]">
+                  Heute
+                </button>
+                {ebene !== 'jahr' && (
+                  <button onClick={() => setWahlOffen(true)} className={`${rund} relative`} aria-label="Ansicht wählen">
+                    <LayoutList size={21} />
+                    {ausgeblendet.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full" style={{ background: ROT }} aria-label={`${ausgeblendet.length} Kalender ausgeblendet`} />}
+                  </button>
+                )}
+                <button onClick={() => setSuche('')} className={rund} aria-label="Termine suchen">
+                  <Search size={21} />
+                </button>
+                <button onClick={() => setSheet({ tag: ebene === 'tag' || monatsWahl === 'liste' ? tag : heute() })} className={rund} aria-label="Neuer Termin">
+                  <Plus size={26} />
+                </button>
+              </div>
+            </div>
+            {ebene !== 'tag' && (
+              <h1 className="pb-1.5 text-[28px] font-bold leading-tight">
+                {ebene === 'jahr' ? <span style={{ color: monat.jahr === new Date().getFullYear() ? ROT : undefined }}>{monat.jahr}</span> : monatsName(monat)}
+              </h1>
+            )}
+            {wochentageOben && <Wochentage />}
+            {ebene === 'tag' && tagesWahl === 'tag' && (
+              <div {...wochenWischen}>
+                <div className="grid grid-cols-7 pt-0.5">
+                  {wocheMit(tag).map((t, i) => {
+                    const [da, h] = [t === tag, t === heute()]
+                    return (
+                      <button key={t} onClick={() => waehleTag(t)} aria-label={langesDatum(new Date(t + 'T12:00:00'))} aria-pressed={da} className="tippbar flex flex-col items-center pb-1">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full text-[18px]" style={{ background: da ? (h ? ROT : 'var(--color-text)') : undefined, color: da ? (h ? '#fff' : 'var(--color-grund)') : h ? ROT : i >= 5 ? 'var(--color-grau)' : undefined, fontWeight: da || h ? 600 : 400 }}>
+                          {Number(t.slice(8))}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <h1 className="pb-2 text-center text-[15px] font-semibold">{langesDatum(new Date(tag + 'T12:00:00'))}</h1>
+              </div>
+            )}
+            {ebene === 'tag' && tagesWahl === 'mehrere' && (
+              <Spaltenkopf
+                tage={spaltenTage}
+                onTag={(t) => {
+                  waehleTag(t)
+                  setTagesWahl('tag')
+                }}
+              />
+            )}
+            {ebene === 'tag' && tagesWahl === 'liste' && <h1 className="pb-2 text-[22px] font-bold">Ab {tag === heute() ? 'heute' : langesDatum(new Date(tag + 'T12:00:00'))}</h1>}
+            {ebene === 'tag' && tagesWahl !== 'liste' && <Ganztags tage={spaltenTage} termine={termine} farbe={farbe} onTermin={setDetail} />}
+          </>
+        )}
+      </header>
 
-      {/* Legende: alle Kalender, die in diesem Monat Termine haben */}
-      {kalenderImMonat.length > 0 && (
-        <div className="-mt-2 mb-4 flex flex-wrap gap-x-3 gap-y-1 px-1">
-          {kalenderImMonat.map((k) => (
-            <span key={k} className="flex items-center gap-1.5 text-[12px] text-grau">
-              <span className="h-[7px] w-[7px] rounded-full" style={{ background: farbe(k) }} />
-              {k}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Termine des gewählten Tages */}
-      <h2 className="mb-2 border-t border-linie pt-3 text-[17px] font-semibold">{langesDatum(new Date(gewaehlt + 'T12:00:00'))}</h2>
-
-      {ganztags.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => setSheet({ offen: true, termin: t })}
-          className="tippbar mb-1.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[15px] font-medium"
-          style={{ background: farbe(t.kalender) + '33', color: farbe(t.kalender) }}
-        >
-          <span className="min-w-0 flex-1 truncate">{t.titel}</span>
-          {/* Mehrtägig: "Tag 2 von 3" */}
-          {tagNummer(t, gewaehlt) && <span className="shrink-0 text-[12px] font-normal opacity-80">{tagNummer(t, gewaehlt)}</span>}
-          {t.sync && <Clock size={13} className="shrink-0 text-[#ffd60a]" />}
-        </button>
-      ))}
-
-      {amTag.length === 0 ? (
-        <p className="py-6 text-center text-[15px] text-grau">Keine Termine</p>
+      {suche !== null ? (
+        <ListenAnsicht termine={treffer} nurErsterTag farbe={farbe} onTermin={setDetail} onTag={(t) => (setSuche(null), oeffneTag(t))} leer={suche.trim() ? 'Nichts gefunden.' : 'Such nach Titel, Ort, Notiz oder Kalender.'} />
+      ) : ebene === 'jahr' ? (
+        <JahresAnsicht jahr={monat.jahr} belegt={belegt} onMonat={(m) => zeigeMonat(m.jahr === monatVon(heute()).jahr && m.monat === monatVon(heute()).monat ? heute() : `${monatsId(m)}-01`)} />
+      ) : ebene === 'monat' ? (
+        monatsWahl === 'liste' ? (
+          <MonatMitListe monat={monat} tag={tag} termine={termine} farbe={farbe} onMonat={setMonat} onTag={setTag} onTermin={setDetail} />
+        ) : (
+          <MonatsAnsicht termine={termine} farbe={stabileFarbe} stufe={monatsWahl} ziel={ziel} onTag={oeffneTag} onSichtbar={setMonat} />
+        )
+      ) : tagesWahl === 'liste' ? (
+        <ListenAnsicht termine={termine} ab={tag} farbe={farbe} onTermin={setDetail} onTag={waehleTag} leer="Keine Termine ab hier." />
       ) : (
-        <ul className="mb-4">
-          {mitZeit.map((t) => (
-            <li key={t.id}>
-              <button onClick={() => setSheet({ offen: true, termin: t })} className="tippbar flex w-full gap-3 border-b border-linie py-2.5 text-left">
-                {/* Uhrzeit für diesen Tag: bei mehrtägigen Terminen "ab 20:00" bzw. "bis 10:00" */}
-                <span className="w-12 shrink-0 text-right text-[13px] leading-tight">
-                  <span className="block">{zeitAm(t, gewaehlt).von}</span>
-                  {zeitAm(t, gewaehlt).bis && <span className="block text-grau">{zeitAm(t, gewaehlt).bis}</span>}
-                </span>
-                <span className="w-1 shrink-0 rounded-full" style={{ background: farbe(t.kalender) }} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-[16px] font-medium">
-                    <span className="truncate">{t.titel}</span>
-                    {t.sync && <Clock size={13} className="shrink-0 text-[#ffd60a]" />}
-                  </span>
-                  {(t.ort || t.kalender || tagNummer(t, gewaehlt)) && (
-                    <span className="flex items-center gap-1 truncate text-[13px] text-grau">
-                      {t.ort && <MapPin size={12} />}
-                      {[t.ort, t.kalender, tagNummer(t, gewaehlt)].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <TagesAnsicht tage={spaltenTage} termine={termine} farbe={farbe} onTermin={setDetail} onNeu={(t, minute) => setSheet({ tag: t, minute })} onBlaettern={blaettern} />
       )}
 
-
-      <KalenderAuswahl offen={auswahlOffen} onZu={() => setAuswahlOffen(false)} />
-      <TerminSheet offen={sheet.offen} termin={sheet.termin} tag={gewaehlt} onZu={() => setSheet({ offen: false })} />
+      <AnsichtWahl
+        offen={wahlOffen}
+        onZu={() => setWahlOffen(false)}
+        ebene={ebene === 'tag' ? 'tag' : 'monat'}
+        monat={monatsWahl}
+        tag={tagesWahl}
+        onMonat={(w) => {
+          setMonatsWahl(w)
+          setZiel((z) => ({ tag: `${monatsId(monat)}-01`, nr: z.nr + 1 }))
+        }}
+        onTag={setTagesWahl}
+        ausgeblendet={ausgeblendet.length}
+        onKalender={() => {
+          setWahlOffen(false)
+          setKalenderOffen(true)
+        }}
+      />
+      <KalenderAuswahl offen={kalenderOffen} onZu={() => setKalenderOffen(false)} />
+      <TerminDetail
+        termin={detail}
+        farbe={farbe}
+        onZu={() => setDetail(null)}
+        onBearbeiten={(t) => {
+          setDetail(null)
+          setSheet({ termin: t, tag })
+        }}
+      />
+      <TerminSheet offen={!!sheet} termin={sheet?.termin} tag={sheet?.tag ?? tag} minute={sheet?.minute} onZu={() => setSheet(null)} />
     </div>
+  )
+}
+
+/** Monatsansicht "Liste": ein Monat oben (wischen blättert), darunter die Termine des gewählten Tages. */
+function MonatMitListe({ monat, tag, termine, farbe, onMonat, onTag, onTermin }: { monat: Monat; tag: string; termine: Termin[]; farbe: (k?: string) => string; onMonat: (m: Monat) => void; onTag: (t: string) => void; onTermin: (t: Termin) => void }): ReactNode {
+  const wischen = useWischen((r) => onMonat(monatPlus(monat, r)))
+  const h = heute()
+  const amTag = termine.filter((t) => liegtAm(t, tag)).sort((a, b) => Number(ganztaegigAm(b, tag)) - Number(ganztaegigAm(a, tag)) || a.start.localeCompare(b.start))
+  return (
+    <>
+      <div {...wischen} className="pt-2">
+        <div className="mb-1 flex justify-end" style={{ color: lesbar(ROT) }}>
+          <button onClick={() => onMonat(monatPlus(monat, -1))} className="tippbar flex h-9 w-10 items-center justify-center" aria-label="Voriger Monat">
+            <ChevronLeft size={22} />
+          </button>
+          <button onClick={() => onMonat(monatPlus(monat, 1))} className="tippbar flex h-9 w-10 items-center justify-center" aria-label="Nächster Monat">
+            <ChevronRight size={22} />
+          </button>
+        </div>
+        <Wochentage />
+        <div className="grid grid-cols-7">
+          {wochenImMonat(monat)
+            .flat()
+            .map((t, i) => {
+              if (!t) return <span key={i} />
+              const da = t === tag
+              return (
+                <button key={t} onClick={() => onTag(t)} aria-label={langesDatum(new Date(t + 'T12:00:00'))} aria-pressed={da} className="tippbar flex h-12 flex-col items-center justify-center">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full text-[18px]" style={{ background: da ? (t === h ? ROT : 'var(--color-text)') : undefined, color: da ? (t === h ? '#fff' : 'var(--color-grund)') : t === h ? ROT : i % 7 >= 5 ? 'var(--color-grau)' : undefined, fontWeight: da || t === h ? 600 : 400 }}>
+                    {Number(t.slice(8))}
+                  </span>
+                  <Punkte kalender={[...new Set(termine.filter((x) => liegtAm(x, t)).map((x) => kalenderName(x.kalender)))]} farbe={farbe} />
+                </button>
+              )
+            })}
+        </div>
+      </div>
+      <h2 className="mb-1.5 mt-4 px-1 text-[13px] font-semibold" style={{ color: tag === h ? ROT : 'var(--color-grau)' }}>
+        {tag === h && 'Heute · '}
+        {langesDatum(new Date(tag + 'T12:00:00'))}
+      </h2>
+      <div className="rounded-3xl bg-karte px-4 py-1">
+        {amTag.length ? amTag.map((t, i) => <TerminZeile key={t.id} t={t} tag={tag} farbe={farbe} onTermin={onTermin} linie={i > 0} />) : <p className="py-5 text-center text-[15px] text-grau">Keine Termine</p>}
+      </div>
+    </>
   )
 }

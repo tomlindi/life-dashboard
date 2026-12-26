@@ -103,3 +103,6 @@ export function farbeFuer(name?: string): string {
 
 /** Apple-Rot für "heute" */
 export const ROT = '#ff453a'
+
+/** Schrift auf einer Fläche in Kalenderfarbe: Farbton bleibt erkennbar, hell wie dunkel gut lesbar (auch Gelb auf Gelb). */
+export const schriftAuf = (farbe: string) => `color-mix(in srgb, ${farbe} 38%, var(--color-text))`
