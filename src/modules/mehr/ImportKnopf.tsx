@@ -22,7 +22,7 @@ export default function ImportKnopf({ klein = false, titel = 'Aus Zwischenablage
       onFertig?.()
     } catch (e) {
       const keinZugriff = (e as Error).name === 'NotAllowedError'
-      setStatus({ ok: false, fehler: keinZugriff ? new Error('Kein Zugriff auf die Zwischenablage. Erlaube das Einfügen oder nutze „Mehr → Daten importieren“.') : e })
+      setStatus({ ok: false, fehler: keinZugriff ? new Error('Kein Zugriff auf die Zwischenablage. Erlaube das Einfügen oder nutze „Mehr → Einstellungen → Daten importieren“.') : e })
     }
     setLaeuft(false)
   }

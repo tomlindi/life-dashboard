@@ -32,7 +32,7 @@
   --glas-rand: rgb(255 255 255 / 0.14);
   --schatten-glas: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.14);
   --schatten-sheet: 0 -12px 48px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.18);
-  --leiste: rgb(18 18 18 / 0.62);
+  --leiste: rgb(22 22 26 / 0.95);
   --leiste-rand: rgb(255 255 255 / 0.15);
   --akzent: #0a84ff;
   --schein: 24%;
@@ -76,7 +76,7 @@ html[data-theme='hell'] {
   --glas-rand: rgb(255 255 255 / 0.75);
   --schatten-glas: 0 8px 32px rgb(0 0 0 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.9);
   --schatten-sheet: 0 -12px 48px rgb(0 0 0 / 0.15), inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --leiste: rgb(255 255 255 / 0.66);
+  --leiste: rgb(255 255 255 / 0.95);
   --leiste-rand: rgb(0 0 0 / 0.1);
   --schein: 20%;
   --text-misch: #000;
@@ -149,4 +149,29 @@ a:focus-visible {
 .tippbar:active {
   transform: scale(0.96);
   opacity: 0.8;
+}
+
+/* Von leer auf voll: Ringe und Balken füllen sich beim Erscheinen. Das Ziel ist jeweils der echte Wert am Element,
+   deshalb gibt es nur "from". Die Zahlen dazu zählt core/ui/Zaehler.tsx hoch (gleiche Dauer). */
+@keyframes fuell-ring {
+  from {
+    stroke-dasharray: 0 1000;
+  }
+}
+@keyframes fuell-balken {
+  from {
+    width: 0;
+  }
+}
+.fuell-ring {
+  animation: fuell-ring 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fuell-balken {
+  animation: fuell-balken 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fuell-ring,
+  .fuell-balken {
+    animation: none;
+  }
 }

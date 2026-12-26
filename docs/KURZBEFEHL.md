@@ -194,7 +194,7 @@ Diese Zeilen kannst du einfach mit allen anderen Zeilen (Termine mit `"typ":"ter
 
 **Erster Start:** iOS fragt einmal, ob der Kurzbefehl auf Health, Kalender und Erinnerungen zugreifen darf. Erlaube alles (bei Health: alle Kategorien, die du abfragst, z. B. Schritte, Schlaf, Gewicht, Herzfrequenz, Ruheherzfrequenz, HRV, Blutsauerstoff, Atemfrequenz, aktive Energie).
 
-**Testen:** Füge vor „In Zwischenablage kopieren“ kurz eine **„Schnellansicht“** ein. Dann siehst du den Text. Kopiere ihn notfalls und füge ihn in der App unter **Mehr → Daten importieren → Text einfügen** ein. Dort bekommst du eine verständliche Fehlermeldung, falls etwas nicht stimmt.
+**Testen:** Füge vor „In Zwischenablage kopieren“ kurz eine **„Schnellansicht“** ein. Dann siehst du den Text. Kopiere ihn notfalls und füge ihn in der App unter **Mehr → Einstellungen → Daten importieren → Text einfügen** ein. Dort bekommst du eine verständliche Fehlermeldung, falls etwas nicht stimmt.
 
 ---
 
@@ -254,7 +254,7 @@ Termine und Aufgaben zusammen, **ein JSON-Objekt pro Zeile**. Das Feld `"typ"` s
 ### Ablauf im Alltag
 1. In Life auf Heute oben rechts auf **↻** tippen (oder Einstellungen → Apple-Abgleich → **„Mit Apple abgleichen“**). Die Kurzbefehle-App öffnet sich und erledigt alles.
 2. Oben links auf **„◀ Life“** tippen (oder zurückwischen).
-3. Life zeigt **„Jetzt die aktuellen Apple-Daten übernehmen“** → **Importieren** → **Einfügen** (oder unter *Mehr → Daten importieren* → **„Life Sync einfügen“**). Danach steht da, wie viele Termine und Aufgaben übernommen wurden.
+3. Life zeigt **„Jetzt die aktuellen Apple-Daten übernehmen“** → **Importieren** → **Einfügen** (oder unter *Mehr → Einstellungen → Daten importieren* → **„Life Sync einfügen“**). Danach steht da, wie viele Termine und Aufgaben übernommen wurden.
 
 Einträge mit ⏳ sind in Life geändert, aber noch nicht von Apple bestätigt. Nach dem Import verschwindet das ⏳.
 
@@ -262,7 +262,7 @@ Einträge mit ⏳ sind in Life geändert, aber noch nicht von Apple bestätigt. 
 
 ## 2d. Automatisches Backup über „Life Sync“
 
-Ist in Life unter **Mehr → Backup → „Automatisch in iCloud sichern“** der Schalter an, gibt Life dem Kurzbefehl bei jedem Abgleich zusätzlich das komplette Backup mit. Weil das Backup zu groß für die Adresse ist, kommt es über die **Zwischenablage**. Das Wörterbuch hat dann zwei neue Schlüssel:
+Ist in Life unter **Mehr → Einstellungen → Backup → „Automatisch in iCloud sichern“** der Schalter an, gibt Life dem Kurzbefehl bei jedem Abgleich zusätzlich das komplette Backup mit. Weil das Backup zu groß für die Adresse ist, kommt es über die **Zwischenablage**. Das Wörterbuch hat dann zwei neue Schlüssel:
 
 ```json
 { "aktionen": [ … ], "backup": "{\"app\":\"life-dashboard\", …}", "backupName": "Life Backup Mi.json" }
@@ -283,7 +283,7 @@ Direkt **nach Schritt 1** („Wörterbuch abrufen“ von Kurzbefehl-Eingabe), al
 
 Wichtig: Bei **Schritt 2** (`aktionen` abrufen) muss als Eingabe weiter das **Wörterbuch** aus Schritt 1 stehen, nicht das Ergebnis der neuen Aktionen. Tippe dazu auf das Eingabefeld und wähle wieder *Wörterbuch*.
 
-Die Dateien liegen danach in der Dateien-App unter **iCloud Drive → Kurzbefehle → Life Backup**. Wiederherstellen: in Life **Mehr → Backup → „Backup wiederherstellen“** → Datei wählen.
+Die Dateien liegen danach in der Dateien-App unter **iCloud Drive → Kurzbefehle → Life Backup**. Wiederherstellen: in Life **Mehr → Einstellungen → Backup → „Backup wiederherstellen“** → Datei wählen.
 
 Gut zu wissen:
 - Life schickt die Änderungen wie bisher mit. Ohne die neuen Aktionen funktioniert der Abgleich weiter, es wird nur nichts gespeichert. Prüfe deshalb einmal in der Dateien-App, ob die Datei ankommt.

@@ -10,6 +10,7 @@ import Seitenleiste from './core/ui/Seitenleiste'
 import Suche from './core/ui/Suche'
 import { garminAutoAbgleich } from './core/garmin'
 import { heute } from './core/datum'
+import { raeumeEinmalAuf } from './core/aufraeumen'
 
 // "lazy": Die Mehr-Seite wird erst geladen, wenn man sie öffnet (hält den Start schnell)
 const MehrSeite = lazy(() => import('./modules/mehr/Seite'))
@@ -95,6 +96,7 @@ function Rahmen() {
 export default function App() {
   // Garmin: beim Öffnen und beim Zurückkehren in die App abgleichen (höchstens alle 5 Minuten)
   useEffect(() => {
+    void raeumeEinmalAuf()
     garminAutoAbgleich()
     const sichtbar = () => document.visibilityState === 'visible' && garminAutoAbgleich()
     document.addEventListener('visibilitychange', sichtbar)

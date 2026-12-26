@@ -8,6 +8,16 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.18.1 – 26.12.2026
+
+**Heute aufgeräumt.** Jede Info steht nur noch einmal da: Ringe mit Tipp, Termine, Aufgaben, Klausur (in den 14 Tagen davor), Gewohnheiten, dann Schritte, Wasser und Fokus. Timer, Geburtstage und Backup-Hinweis erscheinen nur bei Bedarf, der Wochenrückblick sonntags. Alles andere ist aus und lässt sich unter Einstellungen → Heute anpassen einschalten. Eine eigene Reihenfolge von früher wird dabei einmal zurückgesetzt.
+
+**Mehr in Gruppen.** Gesundheit, Schule & Zukunft und Alltag passen jetzt auf einen Bildschirm. Import, Backup und „Bereiche anzeigen“ stehen in den Einstellungen. Hobbys, Freunde und Stimmung sind ausgeblendet, die Daten bleiben.
+
+**Von leer auf voll.** Ringe und Balken füllen sich beim Öffnen einer Seite, die Zahlen in den Ringen zählen mit hoch. Mit „Bewegung reduzieren“ am iPhone steht alles sofort da.
+
+**Leiste unten.** Immer fünf Knöpfe, nichts scheint mehr durch.
+
 ## 1.18.0 – 25.12.2026
 
 **Echte Daten sind sicher.** Beispieldaten füllen nur noch leere Tage und überschreiben nichts mehr. Eine leere oder kaputte Backup-Datei wird abgelehnt, bevor etwas gelöscht wird.

@@ -12,6 +12,7 @@ import { useEinstellung } from '../../core/einstellungen'
 import Seite from '../../core/ui/Seite'
 import Karte from '../../core/ui/Karte'
 import Ring from '../../core/ui/Ring'
+import Zaehler from '../../core/ui/Zaehler'
 import { Haken, Leer, LoeschKnopf, PlusKnopf } from '../../core/ui/Formular'
 import { FachFormular, KlausurFormular, NoteFormular, TerminFormular } from './Formulare'
 import TerminSheet from '../kalender/TerminSheet'
@@ -189,7 +190,7 @@ export default function SchuleSeite() {
         <div className="flex items-center gap-5">
           <Ring fortschritt={(gesamt ?? 0) / 15} farbe={FARBE} groesse={112} dicke={14}>
             <div>
-              <p className="text-[26px] font-bold leading-none">{gesamt === null ? '–' : formatNote(gesamt)}</p>
+              <p className="text-[26px] font-bold leading-none">{gesamt === null ? '–' : <Zaehler wert={gesamt} stellen={1} text={formatNote} />}</p>
               <p className="mt-0.5 text-[11px] text-grau">Punkte</p>
             </div>
           </Ring>

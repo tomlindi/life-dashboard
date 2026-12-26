@@ -314,7 +314,7 @@ export default function FokusSeite() {
                 <div key={fach.id} className="flex items-center gap-2 text-[14px]">
                   <span className="w-24 shrink-0 truncate">{fach.name}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-karte2">
-                    <div className="h-full rounded-full" style={{ width: `${(minuten / maxFach) * 100}%`, background: fach.farbe }} />
+                    <div className="fuell-balken h-full rounded-full" style={{ width: `${(minuten / maxFach) * 100}%`, background: fach.farbe }} />
                   </div>
                   <span className="w-20 shrink-0 text-right font-semibold tabular-nums">{minutenText(minuten)}</span>
                 </div>

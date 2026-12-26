@@ -41,4 +41,4 @@ src/
 2. Neue Tabellen in `src/core/db.ts` als neue `this.version(3).stores({...})` eintragen.
 3. Den Bereich in `src/modules/index.ts` in die Liste aufnehmen.
 
-Ausblenden geht auch ohne Code: **Mehr → Bereiche anzeigen**.
+Ausblenden geht auch ohne Code: **Mehr → Einstellungen → Bereiche anzeigen**.
