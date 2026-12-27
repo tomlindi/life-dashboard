@@ -8,6 +8,14 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.23.0 – 27.12.2026
+
+**Belastung geht jetzt bis 100,** wie Erholung und Schlaf.
+
+- Harte Minuten zählen mehr: Zone 4 gibt 5 statt 4 Punkte pro Minute, Zone 5 gibt 7 statt 5.
+- Beim Gym zählt der höhere Wert aus Puls und Anstrengung, weil der Puls dort wenig sagt. Ohne Angabe gilt mittlere Anstrengung.
+- Ältere Trainings werden automatisch neu gerechnet.
+
 ## 1.22.0 – 26.12.2026
 
 **Alles bewegt sich.** Eine gemeinsame Feder wie bei iOS steckt jetzt in der ganzen App.

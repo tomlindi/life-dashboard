@@ -510,10 +510,12 @@ console.log('\n17. Garmin-Schlaf, Erholung, Warnung, Schlafenszeit, Belastung')
   pruefe('uhrAus(-30) = 23:30', uhrAus(-30), '23:30')
 
   // Belastung
-  pruefe('Belastung: Zonen 5/15/20/10/0 = 5+30+60+40 = 135', belastung({ dauerMin: 50, zonenMin: [5, 15, 20, 10, 0] }), 135)
+  pruefe('Belastung: Zonen 5/15/20/10/0 = 5+30+60+50 = 145', belastung({ dauerMin: 50, zonenMin: [5, 15, 20, 10, 0] }), 145)
   pruefe('Belastung: Ø Puls 150 (Zone 3) × 40 min = 120', belastung({ dauerMin: 40, pulsSchnitt: 150 }), 120)
   pruefe('Belastung: Anstrengung 6 × 60 min = 180, ohne Angabe 150', [belastung({ dauerMin: 60, anstrengung: 6 }), belastung({ dauerMin: 60 })], [180, 150])
-  pruefe('Tagesbelastung: 0, 120, 300 Punkte, nie über 21', [0, 120, 300, 9999].map(tagesBelastung), [0, 9.5, 16.3, 21])
+  pruefe('Belastung: Gym mit niedrigem Puls zählt nach Anstrengung, Laufen nicht', ['Gym', 'Laufen'].map((art) => belastung({ art, dauerMin: 60, zonenMin: [50, 10, 0, 0, 0], anstrengung: 8 })), [240, 70])
+  pruefe('Belastung: Schwimmen vom 27.12. = 139 Punkte = 50 von 100', [belastung({ art: 'Schwimmen', dauerMin: 57, zonenMin: [12.4, 10.3, 24, 6.8, 0] }), tagesBelastung(139)], [139, 50])
+  pruefe('Tagesbelastung: 0, 120, 300 Punkte, nie über 100', [0, 120, 300, 9999].map(tagesBelastung), [0, 45, 78, 100])
   pruefe('Wochenbewertung: 1,5-fach = zu viel, 1,0 = genau richtig, ohne Vergleich = zu wenig Daten', [wochenBewertung(600, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [400, 400, 400, 400]).bewertung, wochenBewertung(400, [0, 0, 0, 300]).bewertung], ['zu viel', 'genau richtig', 'zu wenig Daten'])
 }
 
