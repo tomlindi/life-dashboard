@@ -2,7 +2,7 @@
 // Rechnet nur (ohne Datenbank), siehe scripts/test-import.
 import type { Termin } from '../../core/db'
 import { tagPlus, tagVon, wocheVon } from '../../core/datum'
-import { ganztaegigAm, letzterTag } from './mehrtaegig'
+import { ganztaegigAm, letzterTag, liegtAm } from './mehrtaegig'
 
 type T = Pick<Termin, 'id' | 'start' | 'ende' | 'ganztaegig'>
 const zwei = (n: number) => String(n).padStart(2, '0')
@@ -27,6 +27,13 @@ export function wochenImMonat(m: Monat): (string | null)[][] {
   )
 }
 
+/** Kalenderwoche nach ISO 8601, wie in Deutschland üblich: Woche 1 ist die mit dem ersten Donnerstag im Jahr. */
+export function kalenderWoche(tag: string): number {
+  const donnerstag = tagPlus(wocheVon(tag), 3)
+  const tage = (Date.parse(donnerstag) - Date.parse(`${donnerstag.slice(0, 4)}-01-01`)) / 86_400_000
+  return Math.floor(tage / 7) + 1
+}
+
 /** Alle sieben Tage der Woche, in der ein Tag liegt. */
 export const wocheMit = (tag: string) => Array.from({ length: 7 }, (_, i) => tagPlus(wocheVon(tag), i))
 
@@ -36,10 +43,13 @@ export interface Teil<X> {
   breite: number // Anzahl Spalten
   spur: number
   balken: boolean // ganztägig oder über mehrere Tage
+  davor: boolean // geht schon vor dieser Zeile los
+  danach: boolean // geht nach dieser Zeile weiter
 }
 
 /**
- * Verteilt die Termine einer Woche auf Spuren (Zeilen unter dem Datum). Mehrtägige laufen als ein Balken durch und stehen oben.
+ * Verteilt die Termine einer Woche auf Spuren (Zeilen unter dem Datum). Lange laufen als ein Balken durch und stehen oben,
+ * dann ganztägige, dann nach Uhrzeit.
  * Was nicht in `max` Spuren passt, zählt pro Tag in `mehr` ("+2"). Dann bleibt die letzte Spur dafür frei.
  */
 export function spuren<X extends T>(woche: (string | null)[], termine: X[], max: number): { teile: Teil<X>[]; mehr: number[] } {
@@ -51,9 +61,9 @@ export function spuren<X extends T>(woche: (string | null)[], termine: X[], max:
     .map(({ t, a, b }) => {
       const von = spalten.find((s) => s.d >= a)!.i
       const bis = spalten.findLast((s) => s.d <= b)!.i
-      return { t, von, breite: bis - von + 1, spur: 0, balken: !!t.ganztaegig || a !== b }
+      return { t, von, breite: bis - von + 1, spur: 0, balken: !!t.ganztaegig || a !== b, davor: a < erster.d, danach: b > letzter.d }
     })
-    .sort((x, y) => Number(y.balken) - Number(x.balken) || (x.balken ? x.von - y.von || y.breite - x.breite : 0) || x.t.start.localeCompare(y.t.start))
+    .sort((x, y) => Number(y.balken) - Number(x.balken) || y.breite - x.breite || Number(!!y.t.ganztaegig) - Number(!!x.t.ganztaegig) || x.t.start.localeCompare(y.t.start))
   const belegt: boolean[][] = []
   for (const x of alle) {
     const frei = (s: number) => Array.from({ length: x.breite }, (_, i) => x.von + i).every((i) => !belegt[s]?.[i])
@@ -66,6 +76,45 @@ export function spuren<X extends T>(woche: (string | null)[], termine: X[], max:
   const versteckt = (x: Teil<X>) => x.spur >= max || (x.spur === max - 1 && voll.slice(x.von, x.von + x.breite).some(Boolean))
   const mehr = woche.map((_, i) => alle.filter((x) => versteckt(x) && x.von <= i && i < x.von + x.breite).length)
   return { teile: alle.filter((x) => !versteckt(x)), mehr }
+}
+
+/** Termine eines Tages in der Reihenfolge der kleinen Farbstreifen: ganztägige und mehrtägige zuerst, sonst nach Beginn. */
+export function amTag<X extends T>(tag: string, termine: X[]): X[] {
+  const oben = (t: X) => Number(!!t.ganztaegig || tagVon(t.start) !== letzterTag(t))
+  return termine.filter((t) => liegtAm(t, tag)).sort((a, b) => oben(b) - oben(a) || a.start.localeCompare(b.start))
+}
+
+/** Maße der Ansicht "Details" in px */
+export const DETAIL = { chip: 17, block: 43, luecke: 3, proTag: 7, spuren: 4 }
+
+/**
+ * Ansicht "Details": oben die Balken, darunter in jeder Spalte die Termine mit Uhrzeit, ohne Lücken.
+ * `hoehe` gilt für die ganze Woche. Was über `proTag` hinausgeht, zählt in `mehr`.
+ */
+export function detailWoche<X extends T>(woche: (string | null)[], termine: X[]) {
+  const einzeln = (t: X) => !t.ganztaegig && tagVon(t.start) === letzterTag(t)
+  const { teile, mehr } = spuren(woche, termine.filter((t) => !einzeln(t)), DETAIL.spuren)
+  const kaesten: { t: X; spalte: number; oben: number }[] = []
+  const rest: { spalte: number; n: number; oben: number }[] = []
+  let hoehe = 0
+  woche.forEach((tag, spalte) => {
+    if (!tag) return
+    const belegt = Math.max(0, ...teile.filter((x) => x.von <= spalte && spalte < x.von + x.breite).map((x) => x.spur + 1))
+    let y = belegt * (DETAIL.chip + DETAIL.luecke)
+    const liste = termine.filter((t) => einzeln(t) && tagVon(t.start) === tag).sort((a, b) => a.start.localeCompare(b.start))
+    const platz = DETAIL.proTag - belegt
+    for (const t of liste.slice(0, platz)) {
+      kaesten.push({ t, spalte, oben: y })
+      y += DETAIL.block + DETAIL.luecke
+    }
+    const n = mehr[spalte] + Math.max(0, liste.length - platz)
+    if (n) {
+      rest.push({ spalte, n, oben: y })
+      y += 14
+    }
+    hoehe = Math.max(hoehe, y)
+  })
+  return { balken: teile, kaesten, rest, hoehe }
 }
 
 export interface Block<X> {
