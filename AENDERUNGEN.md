@@ -8,6 +8,19 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.24.0 – 28.12.2026
+
+**Kalender sieht jetzt aus wie Apple Kalender in iOS 26.**
+
+- **Kompakt und Liste:** Unter jedem Tag steht ein Farbstreifen mit einem Stück pro Termin statt Punkten.
+- **Gestapelt:** zwei bis drei Balken pro Tag, bei mehr steht „+4“ darunter.
+- **Details:** Termine als Kästen mit Titel und Uhrzeit, ganztägige als Pille mit Symbol. Die Wochen wachsen mit dem vollsten Tag.
+- **Liste:** Termine ohne Karte, mit Trennlinien. Vergangenes ist blasser, Nächte zeigen am Morgen nur das Ende.
+- Kalenderwochen links am Rand, die aktuelle in Rot.
+- Runde Glasknöpfe oben, „Heute“ und die Kalenderauswahl schweben unten. Das Zeichen oben zeigt, welche Ansicht an ist.
+- Weißer bzw. schwarzer Grund ohne Farbschein, solange der Kalender offen ist.
+- Beim Öffnen steht die Woche von heute im Bild, auch wenn der Monat nicht ganz draufpasst.
+
 ## 1.23.0 – 27.12.2026
 
 **Belastung geht jetzt bis 100,** wie Erholung und Schlaf.

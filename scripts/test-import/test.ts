@@ -16,7 +16,7 @@ import { uebernimm, type ICloudTermin } from '../../src/core/icloud'
 import { leseBetrag } from '../../src/modules/geld/betrag'
 import { belastung, tagesBelastung, wochenBewertung } from '../../src/core/belastung'
 import { ladeNaechte } from '../../src/core/healthDaten'
-import { bloecke, monatPlus, spuren, wocheMit, wochenImMonat } from '../../src/modules/kalender/raster'
+import { bloecke, monatPlus, spuren, amTag, detailWoche, kalenderWoche, wocheMit, wochenImMonat } from '../../src/modules/kalender/raster'
 import { einfluesse, ruhepulsLage, wochenSchnitte, zonenSumme } from '../../src/core/koerper'
 import { liesePuls, lieseVo2, abgleichZeitraum, lieseAktivitaeten, lieseTage, passendesWorkout, pruefeWorkerUrl, speichereGarmin } from '../../src/core/garmin'
 import { ladeHealth, tageswerte } from '../../src/core/healthDaten'
@@ -456,6 +456,13 @@ console.log('\n16c. Kalender-Raster')
   const s2 = spuren(w, viele, 4)
   pruefe('Zu voll: 3 sichtbar, +3', [s2.teile.length, s2.mehr], [3, [0, 0, 0, 0, 3, 0, 0]])
   pruefe('Genau voll: alle sichtbar', [spuren(w, viele.slice(0, 4), 4).teile.length, spuren(w, viele.slice(0, 4), 4).mehr[4]], [4, 0])
+  const nacht = (tag: string) => T(`n${tag.slice(8)}`, tag, '21:30', tagPlus(tag, 1), '06:30')
+  const s3 = spuren(wocheMit('2026-12-09'), [nacht('2026-12-06'), nacht('2026-12-07'), nacht('2026-12-08'), nacht('2026-12-13')], 3)
+  pruefe('Nächte: volle Breite zuerst, am Rand angeschnitten', s3.teile.map((x) => [x.t.id, x.von, x.breite, x.spur, x.davor, x.danach]), [['n07', 0, 2, 0, false, false], ['n08', 1, 2, 1, false, false], ['n06', 0, 1, 1, true, false], ['n13', 6, 1, 0, false, true]])
+  pruefe('Farbstreifen: ganztägig und über Nacht vor Uhrzeit', amTag('2026-12-08', [T('s', '2026-12-08', '07:45', '2026-12-08', '13:00'), nacht('2026-12-08'), T('k', '2026-12-08', '00:00', '2026-12-09', '00:00', true), nacht('2026-12-07')]).map((t) => t.id), ['n07', 'k', 'n08', 's'])
+  const d1 = detailWoche(w, [urlaub, ...viele, T('v6', '2026-12-25', '20:00', '2026-12-25', '21:00'), T('v7', '2026-12-25', '21:00', '2026-12-25', '22:00')])
+  pruefe('Details: 7 pro Tag, dann +1, Höhe vom vollsten Tag', [d1.kaesten.length, d1.kaesten[1].oben, d1.rest, d1.hoehe], [7, 46, [{ spalte: 4, n: 1, oben: 322 }], 336])
+  pruefe('Kalenderwoche nach ISO', ['2026-12-07', '2026-12-28', '2027-01-03', '2027-01-04', '2024-12-30'].map(kalenderWoche), [50, 53, 53, 1, 1])
   const b = bloecke('2026-12-25', [T('x', '2026-12-25', '10:00', '2026-12-25', '12:00'), T('y', '2026-12-25', '11:00', '2026-12-25', '13:00'), T('z', '2026-12-25', '12:00', '2026-12-25', '13:00'), T('q', '2026-12-25', '15:00', '2026-12-25', '15:10'), T('n', '2026-12-24', '22:00', '2026-12-25', '02:00'), T('m', '2026-12-25', '23:00', '2026-12-26', '00:00'), urlaub])
   pruefe('Stundenraster: überschneidende nebeneinander, über Mitternacht, kurze mindestens 25 min', b.map((x) => [x.t.id, x.von, x.bis, x.spalte, x.spalten]), [['n', 0, 120, 0, 1], ['x', 600, 720, 0, 2], ['y', 660, 780, 1, 2], ['z', 720, 780, 0, 2], ['q', 900, 925, 0, 1], ['m', 1380, 1440, 0, 1]])
 }

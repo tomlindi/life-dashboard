@@ -84,6 +84,31 @@ html[data-theme='hell'] {
   color-scheme: light;
 }
 
+/* Kalender: ruhiger Grund ohne Schein, reines Weiß bzw. Schwarz wie bei Apple (KalenderSeite.tsx setzt data-flach) */
+:root {
+  --balken: 78%;
+}
+html[data-theme='hell'] {
+  --balken: 58%;
+}
+html[data-flach] {
+  --color-grund: #000;
+}
+html[data-flach][data-theme='hell'] {
+  --color-grund: #fff;
+}
+html[data-flach] #root {
+  background: var(--color-grund);
+}
+/* Schwebende Glasknöpfe im Kalender */
+.glaspille {
+  background: var(--leiste);
+  border: 1px solid var(--leiste-rand);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
 html,
 body,
 #root {
@@ -317,6 +342,7 @@ a:focus-visible {
 ::view-transition-group(zahl6) {
   z-index: 2;
 }
+::view-transition-group(pillen),
 ::view-transition-group(leiste) {
   z-index: 3;
 }

@@ -104,5 +104,8 @@ export function farbeFuer(name?: string): string {
 /** Apple-Rot für "heute" */
 export const ROT = '#ff453a'
 
+/** Farbe der Streifen und Balken im Monat: etwas heller als die Kalenderfarbe, im Dark Mode kräftiger (index.css -> --balken). */
+export const balkenFarbe = (farbe: string) => `color-mix(in srgb, ${farbe} var(--balken), var(--color-grund))`
+
 /** Schrift auf einer Fläche in Kalenderfarbe: Farbton bleibt erkennbar, hell wie dunkel gut lesbar (auch Gelb auf Gelb). */
 export const schriftAuf = (farbe: string) => `color-mix(in srgb, ${farbe} 38%, var(--color-text))`
