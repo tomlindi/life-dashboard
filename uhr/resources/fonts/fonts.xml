@@ -1,0 +1,6 @@
+<fonts>
+    <font id="Riesig" filename="riesig.fnt" antialias="true"/>
+    <font id="Gross" filename="gross.fnt" antialias="true"/>
+    <font id="Titel" filename="titel.fnt" antialias="true"/>
+    <font id="Klein" filename="klein.fnt" antialias="true"/>
+</fonts>

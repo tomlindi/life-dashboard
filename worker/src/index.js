@@ -1,7 +1,8 @@
-// LIFE-WORKER (Cloudflare): iCloud-Kalender und Mitteilungen für das Life Dashboard, ohne Kurzbefehle.
+// LIFE-WORKER (Cloudflare): iCloud-Kalender, Mitteilungen und Gym auf der Uhr für das Life Dashboard, ohne Kurzbefehle.
 // Einrichtung: docs/OHNE-KURZBEFEHLE.md. Braucht drei Secrets: APP_CODE, ICLOUD_MAIL, ICLOUD_PASSWORT.
 import { Fehler } from './fehler.js'
 import { holeKalender, holeTermin, loescheTermin, schreibeTermin } from './kalender.js'
+import { UHR_PFADE, uhrCode } from './uhr.js'
 export { Wecker } from './wecker.js'
 
 const HERKUNFT = ['https://tomlindi.github.io', 'http://localhost:5173']
@@ -23,12 +24,14 @@ const KALENDER = {
 async function antworte(request, env) {
   if ((env.APP_CODE ?? '').trim().length < 20) throw new Fehler('einrichtung', 500)
   const code = (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
-  if (!(await gleich(code, env.APP_CODE.trim()))) throw new Fehler('zugang', 401)
+  const pfad = new URL(request.url).pathname
+  // Die Uhr hat einen eigenen Code, der nur ihre zwei Pfade öffnet
+  const darf = (await gleich(code, env.APP_CODE.trim())) || (UHR_PFADE.includes(pfad) && (await gleich(code, await uhrCode(env.APP_CODE.trim()))))
+  if (!darf) throw new Fehler('zugang', 401)
   if (request.method !== 'POST') throw new Fehler('anfrage', 405)
   const daten = await request.json().catch(() => null)
   if (!daten || typeof daten !== 'object') throw new Fehler('anfrage', 400)
 
-  const pfad = new URL(request.url).pathname
   if (KALENDER[pfad]) {
     if (!env.ICLOUD_MAIL?.trim() || !env.ICLOUD_PASSWORT?.trim()) throw new Fehler('icloud_fehlt', 500)
     return KALENDER[pfad](env, daten)

@@ -2,7 +2,7 @@
 // Neuer Punkt: unten in GRUPPEN eintragen. Direkt auf der Übersicht stehen nur Darstellung und Wasserziel.
 import type { ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { BellRing, Camera, CalendarDays, ChevronRight, ClipboardPaste, HardDrive, House, LayoutGrid, Minus, Palette, PanelBottom, Plus, Watch, type LucideIcon } from 'lucide-react'
+import { BellRing, Camera, CalendarDays, ChevronRight, ClipboardPaste, Dumbbell, HardDrive, House, LayoutGrid, Minus, Palette, PanelBottom, Plus, Watch, type LucideIcon } from 'lucide-react'
 import { autoBackupAn } from '../../core/apple'
 import { useAusgeblendet, useEinstellung, useWasserziel } from '../../core/einstellungen'
 import { useDienst } from '../../core/dienst'
@@ -11,6 +11,7 @@ import { kiAnbieter } from '../../core/ki'
 import Karte from '../../core/ui/Karte'
 import Seite from '../../core/ui/Seite'
 import { WasserzielStepper } from '../ernaehrung/health'
+import { useUhrStand } from '../fitness/gym/uhr'
 import KalenderFarbenEinstellung from '../kalender/KalenderFarbenEinstellung'
 import SyncKnopf from '../kalender/SyncKnopf'
 import BereicheAnzeigen from './BereicheAnzeigen'
@@ -19,6 +20,7 @@ import DockSeiten from './DockSeiten'
 import FotoAnalyse from './FotoAnalyse'
 import { GarminEinstellung, useGarminVerbindung } from './Garmin'
 import GarminWorker from './GarminWorker'
+import GymUhr from './GymUhr'
 import HeuteAnpassen from './HeuteAnpassen'
 import OhneKurzbefehle from './OhneKurzbefehle'
 
@@ -84,6 +86,7 @@ const GRUPPEN: { name: string; punkte: Punkt[] }[] = [
     name: 'Verbindungen',
     punkte: [
       { zu: 'garmin', name: 'Garmin', icon: Watch, farbe: '#40c8e0', inhalt: () => (<><GarminEinstellung /><GarminWorker /></>) },
+      { zu: 'uhr', name: 'Gym auf der Uhr', icon: Dumbbell, farbe: '#0a84ff', inhalt: () => <GymUhr /> },
       { zu: 'direkt', name: 'Kalender & Timer direkt', icon: BellRing, farbe: '#ff9f0a', inhalt: () => <OhneKurzbefehle /> },
       { zu: 'apple', name: 'Kurzbefehl (Apple)', icon: CalendarDays, farbe: '#ff453a', inhalt: () => (<><AppleAbgleich /><TermineZeitraum /></>) },
       { zu: 'foto', name: 'Foto-Analyse', icon: Camera, farbe: '#a3e635', inhalt: () => <FotoAnalyse /> },
@@ -104,6 +107,7 @@ export default function EinstellungenSeite() {
   const [ausgeblendet] = useAusgeblendet()
   const garmin = useGarminVerbindung()
   const direkt = useDienst()
+  const uhr = useUhrStand()
 
   if (teil) {
     const punkt = GRUPPEN.flatMap((g) => g.punkte).find((p) => p.zu === teil)
@@ -115,6 +119,7 @@ export default function EinstellungenSeite() {
     bereiche: ausgeblendet.length ? `${ausgeblendet.length} aus` : '',
     garmin: garmin ? (garmin.letzterFehler ? 'Fehler' : 'verbunden') : 'aus',
     direkt: direkt ? (direkt.letzterFehler ? 'Fehler' : 'verbunden') : 'aus',
+    uhr: uhr ? (uhr.fehler ? 'Fehler' : 'an') : 'aus',
     foto: kiAnbieter() ? 'an' : 'aus',
   }
 

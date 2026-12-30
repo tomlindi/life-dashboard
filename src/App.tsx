@@ -12,6 +12,7 @@ import { garminAutoAbgleich } from './core/garmin'
 import { heute } from './core/datum'
 import { icloudAutoAbgleich } from './core/icloud'
 import { raeumeEinmalAuf } from './core/aufraeumen'
+import { beobachteFuerUhr, uhrAutoAbgleich } from './modules/fitness/gym/uhr'
 
 // "lazy": Die Mehr-Seite wird erst geladen, wenn man sie öffnet (hält den Start schnell)
 const MehrSeite = lazy(() => import('./modules/mehr/Seite'))
@@ -148,11 +149,14 @@ export default function App() {
       if (document.visibilityState !== 'visible') return
       garminAutoAbgleich()
       void icloudAutoAbgleich()
+      uhrAutoAbgleich()
     }
     abgleich()
     document.addEventListener('visibilitychange', abgleich)
     window.addEventListener('online', abgleich)
+    const uhrAus = beobachteFuerUhr()
     return () => {
+      uhrAus()
       document.removeEventListener('visibilitychange', abgleich)
       window.removeEventListener('online', abgleich)
     }
