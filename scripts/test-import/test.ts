@@ -602,11 +602,18 @@ console.log('\nFitness: Training, Ausdauer, Programme, Umzug aus Athlete Reboot'
   pruefe('Uhr: Programmtag zuerst, dann sichtbare Pläne, Ausdauer fehlt', paket.map((x) => [x.k, x.d ?? null, x.h ?? null]), [['g:prog:1:0', '2026-10-05', 'Mo · Woche 1'], ['p:p', null, null]])
   pruefe('Uhr: Übung mit Werten vom letzten Mal', paket[1].u[0], { i: 'bank', n: 'Bankdrücken', m: 'reps', z: [2, 6, 8, 150], s: [[62.5, 8, 1], [62.5, 8, 0], [62.5, 8, 0]] })
   const jetztSek = Math.floor(Date.now() / 1000) + 7200 // nach allen Trainings von oben
-  const vonUhr = { id: 'u1-1', k: 'g:prog:1:0', t: 'Push', s: jetztSek - 3480, e: jetztSek, u: [{ i: 'bank', m: 'reps', z: [2, 6, 8, 150], s: [[40, 10, 1], [65, 8, 0], [65, 8, 0]] }, { i: 'klimm', m: 'reps', z: [1, 5, 5, 60], s: [[-1, 9, 0]] }, { i: 'plank', m: 'time', z: [1, 30, 45, 60], s: [[-1, 40, 0]] }] }
+  const vonUhr = { id: 'u1-1', k: 'g:prog:1:0', t: 'Push', s: jetztSek - 3480, e: jetztSek, h: [118, 156], hz: [600, 1200, 900, 90, 0], u: [{ i: 'bank', m: 'reps', z: [2, 6, 8, 150], s: [[40, 10, 1], [65, 8, 0], [65, 8, 0]] }, { i: 'klimm', m: 'reps', z: [1, 5, 5, 60], s: [[-1, 9, 0]] }, { i: 'plank', m: 'time', z: [1, 30, 45, 60], s: [[-1, 40, 0]] }] }
   await db.programme.put(prog)
   pruefe('Uhr: einmal gespeichert, nochmal gesendet übersprungen', [await speichereVonUhr([vonUhr, null, { id: 'x', u: [] }]), await speichereVonUhr([vonUhr])], [1, 0])
   const u = (await db.gymEinheiten.get('uhr-u1-1'))!
   pruefe('Uhr: Plan, Programmtag, Bewertung, Dauer', [u.planId, u.programm, u.bewertung, (await db.workouts.get('gym:uhr-u1-1'))?.dauerMin], ['p', { id: 'prog', woche: 1, tag: 0 }, 'gut', 58])
+  const wu = await db.workouts.get('gym:uhr-u1-1')
+  pruefe('Uhr: Puls kommt mit', [wu?.pulsSchnitt, wu?.pulsMax, wu?.zonenMin], [118, 156, [10, 20, 15, 1.5, 0]])
+  await speichereVonUhr([{ ...vonUhr, id: 'u1-2', h: [-1, -1] }])
+  const ohne = await db.workouts.get('gym:uhr-u1-2')
+  pruefe('Uhr: ohne Messung kein Puls', [ohne?.pulsSchnitt ?? null, ohne?.pulsMax ?? null], [null, null])
+  await db.gymEinheiten.delete('uhr-u1-2')
+  await db.workouts.delete('gym:uhr-u1-2')
   pruefe('Uhr: Aufwärmsatz zählt nicht, Körpergewicht und Zeit stimmen', [volumen(u), satzText(u.uebungen[1].saetze[0]), satzText(u.uebungen[2].saetze[0], u.uebungen[2].messung)], [1040, 'KG × 9', '40 s'])
   pruefe('Uhr: danach ist der Programmtag weg und das neue Gewicht drin', uhrPaket(await uhrDaten(), '2026-10-05', '2026-10-05').map((x) => [x.k, x.u[0].s[1]]), [['p:p', [65, 8, 0]]])
   pruefe('Uhr: Unbrauchbares wird verworfen', [einheitVonUhr({ ...vonUhr, e: 5 }, []), einheitVonUhr('x', [])], [null, null])

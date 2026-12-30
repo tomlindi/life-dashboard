@@ -5,6 +5,8 @@ import Toybox.Time;
 // Ein laufendes Training. Alles steht in einem Dictionary, damit es sich nach jedem Satz speichern lässt.
 //   "u": Übungen mit "i" Kennung, "n" Name, "m" Messart, "z" Ziel [Sätze, von, bis, Pause], "s" Sätze
 //   Satz: [kg, Wiederholungen, 1 = Aufwärmsatz, 1 = erledigt], -1 = kein Wert
+//   "h": Puls als [Summe, Anzahl Messungen, höchster]
+//   "hz": Sekunden in Pulszone 1 bis 5
 //   "p" und "q": Nummer der aktuellen Übung und des aktuellen Satzes
 class Training {
 
@@ -33,6 +35,8 @@ class Training {
             "t" => einheit["t"],
             "s" => jetzt,
             "u" => uebungen,
+            "h" => [0, 0, 0],
+            "hz" => [0, 0, 0, 0, 0],
             "p" => 0,
             "q" => 0
         };
@@ -42,8 +46,33 @@ class Training {
         return mT;
     }
 
-    function titel() {
-        return mT["t"];
+    function merkePuls(p, zonen) {
+        var h = mT["h"];
+        if (p == null || p <= 0 || h == null) {
+            return;
+        }
+        h[0] += p;
+        h[1]++;
+        if (p > h[2]) {
+            h[2] = p;
+        }
+        if (zonen == null || zonen.size() < 6 || mT["hz"] == null || p < zonen[0]) {
+            return;
+        }
+        var z = 0;
+        while (z < 4 && p > zonen[z + 1]) {
+            z++;
+        }
+        mT["hz"][z]++;
+    }
+
+    // [Durchschnitt, höchster], -1 = nicht gemessen
+    function pulsWerte() {
+        var h = mT["h"];
+        if (h == null || h[1] == 0) {
+            return [-1, -1];
+        }
+        return [Math.round(h[0] / h[1].toFloat()).toNumber(), h[2]];
     }
 
     function uebungen() {
@@ -221,7 +250,7 @@ class Training {
                 uebungen.add({ "i" => u["i"], "m" => u["m"], "z" => u["z"], "s" => saetze });
             }
         }
-        return { "id" => mT["id"], "k" => mT["k"], "t" => mT["t"], "s" => mT["s"], "e" => Time.now().value(), "u" => uebungen };
+        return { "id" => mT["id"], "k" => mT["k"], "t" => mT["t"], "s" => mT["s"], "e" => Time.now().value(), "h" => pulsWerte(), "hz" => mT["hz"], "u" => uebungen };
     }
 
     // Neue Gewichte gleich in die gespeicherten Pläne übernehmen, falls bis zum nächsten Mal kein Netz da ist.

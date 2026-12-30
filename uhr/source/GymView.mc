@@ -1,5 +1,3 @@
-import Toybox.Activity;
-import Toybox.ActivityRecording;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -8,6 +6,7 @@ import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
+import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 const START = 0;    // Einheit wählen
@@ -47,13 +46,19 @@ class GymView extends WatchUi.View {
     var mEndeUm = 0;        // Ende von Pause oder Countdown, Millisekunden der Uhr
     var mLaenge = 1;        // Gesamtlänge in Sekunden
     var mGewarnt = false;
-    var mAufnahme = null;
+    var mZonen = null;      // Pulszonen aus dem Garmin-Profil: [Beginn Zone 1, Ende Zone 1 bis 5]
+    var mHalb = false;      // Puls nur bei jedem zweiten Takt, also einmal pro Sekunde
 
     function initialize() {
         View.initialize();
         mAbgleich = new Abgleich(self);
         mEinheiten = Lager.einheiten();
         mWahl = vorschlag();
+        try {
+            mZonen = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+        } catch (e) {
+            mZonen = null;
+        }
     }
 
     function onLayout(dc) {
@@ -65,7 +70,7 @@ class GymView extends WatchUi.View {
         var rest = Lager.laufend();
         if (rest != null) {
             mTraining = new Training(null, rest);
-            aufnehmen();
+            sensor(true);
             mSeite = mTraining.weiter() ? SATZ : ENDE;
         }
         mAbgleich.start();
@@ -84,11 +89,7 @@ class GymView extends WatchUi.View {
             mTimer.stop();
             mTimer = null;
         }
-        if (mAufnahme != null) {
-            mAufnahme.stop();
-            mAufnahme.save();
-            mAufnahme = null;
-        }
+        sensor(false);
     }
 
     function seite() {
@@ -134,6 +135,10 @@ class GymView extends WatchUi.View {
     // ---- Ablauf ----
 
     function takt() {
+        mHalb = !mHalb;
+        if (mHalb && mTraining != null && mSeite != ENDE) {
+            mTraining.merkePuls(puls(), mZonen);
+        }
         if (mSeite == PAUSE || mSeite == HALTEN) {
             var rest = restSek();
             if (mSeite == PAUSE && rest <= 10 && rest > 0 && !mGewarnt && mLaenge > 15) {
@@ -181,7 +186,7 @@ class GymView extends WatchUi.View {
                 mTraining = new Training(mEinheiten[mWahl], null);
                 mTraining.weiter();
                 Lager.setzeLaufend(mTraining.daten());
-                aufnehmen();
+                sensor(true);
                 vibriere(1);
                 mSeite = SATZ;
             }
@@ -278,11 +283,6 @@ class GymView extends WatchUi.View {
         if (mTraining.stand()[0] > 0) {
             Lager.einreihen(mTraining.ergebnis());
             Lager.setzeEinheiten(mTraining.merkeWerte(Lager.einheiten()));
-            if (mAufnahme != null) {
-                mAufnahme.stop();
-                mAufnahme.save();
-                mAufnahme = null;
-            }
             schluss();
             mAbgleich.start();
         } else {
@@ -291,34 +291,29 @@ class GymView extends WatchUi.View {
     }
 
     function verwerfen() {
-        if (mAufnahme != null) {
-            mAufnahme.stop();
-            mAufnahme.discard();
-            mAufnahme = null;
-        }
         schluss();
     }
 
     function schluss() {
+        sensor(false);
         Lager.setzeLaufend(null);
         mTraining = null;
         mSeite = START;
         plaeneNeu();
     }
 
-    // Zeichnet nebenbei eine Krafttraining-Aktivität auf: Puls und Kalorien landen in Garmin Connect
-    function aufnehmen() {
+    // Pulsmesser an oder aus. Bewusst keine Garmin-Aktivität: die würde bei Garmin Connect und Strava landen.
+    function sensor(an) {
         try {
-            Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
-            mAufnahme = ActivityRecording.createSession({
-                :name => mTraining.titel(),
-                :sport => Activity.SPORT_TRAINING,
-                :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
-            });
-            mAufnahme.start();
+            Sensor.setEnabledSensors(an ? [Sensor.SENSOR_HEARTRATE] : []);
         } catch (e) {
-            mAufnahme = null;
+            // dann eben ohne Puls
         }
+    }
+
+    function puls() {
+        var info = Sensor.getInfo();
+        return info == null ? null : info.heartRate;
     }
 
     // ---- Zeichnen ----
@@ -394,9 +389,9 @@ class GymView extends WatchUi.View {
             var kg = mTraining.wert(0);
             text(dc, 195, 226, mKlein, WEISS, kurz(dc, mTraining.uebung()["n"], 290));
             text(dc, 195, 256, mKlein, GRAU, mTraining.satzText() + (kg > 0 ? " · " + kgText(kg) + " kg" : ""));
-            var puls = Activity.getActivityInfo();
-            if (puls != null && puls.currentHeartRate != null) {
-                text(dc, 195, 290, mKlein, ROT, "Puls " + puls.currentHeartRate);
+            var p = puls();
+            if (p != null) {
+                text(dc, 195, 290, mKlein, ROT, "Puls " + p);
             }
             text(dc, 195, 330, mKlein, BLAU, "Tippen +15 s");
         } else {

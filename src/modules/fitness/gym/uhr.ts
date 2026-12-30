@@ -108,6 +108,14 @@ export function einheitVonUhr(roh: unknown, programme: Programm[]): GymEinheit |
   return { ...e, bewertung: schlageBewertungVor(e) }
 }
 
+/** Puls des ganzen Trainings, "h": [Durchschnitt, höchster], "hz": Sekunden in Zone 1 bis 5. Ältere Uhr-Versionen schicken ihn nicht. */
+function pulsVonUhr(roh: unknown): Pick<Workout, 'pulsSchnitt' | 'pulsMax' | 'zonenMin'> {
+  const [schnitt, max] = istObjekt(roh) && Array.isArray(roh.h) ? roh.h.map(wert) : []
+  if (!schnitt || !max) return {}
+  const zonen = istObjekt(roh) && Array.isArray(roh.hz) ? roh.hz.map((s) => Math.round((wert(s) ?? 0) / 6) / 10) : []
+  return { pulsSchnitt: schnitt, pulsMax: max, ...(zonen.length === 5 && zonen.some((m) => m > 0) ? { zonenMin: zonen } : {}) }
+}
+
 /** Speichert Trainings von der Uhr samt Eintrag in der Workout-Liste. Schon bekannte werden übersprungen. */
 export async function speichereVonUhr(trainings: unknown[]): Promise<number> {
   let neu = 0
@@ -117,7 +125,7 @@ export async function speichereVonUhr(trainings: unknown[]): Promise<number> {
       const e = einheitVonUhr(roh, programme)
       if (!e || (await db.gymEinheiten.get(e.id))) continue
       await db.gymEinheiten.add(e)
-      await db.workouts.put({ id: `gym:${e.id}`, quelle: 'manuell', art: 'Gym', start: e.start, dauerMin: Math.max(1, Math.round((Date.parse(e.ende!) - Date.parse(e.start)) / 60000)) })
+      await db.workouts.put({ id: `gym:${e.id}`, quelle: 'manuell', art: 'Gym', start: e.start, dauerMin: Math.max(1, Math.round((Date.parse(e.ende!) - Date.parse(e.start)) / 60000)), ...pulsVonUhr(roh) })
       neu++
     }
   })

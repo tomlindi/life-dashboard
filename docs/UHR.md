@@ -8,7 +8,7 @@ Dazwischen steht der Life-Worker (`worker/src/uhr.js`). Trainiert wird auch ohne
 - **Gewicht oder Wiederholungen antippen:** links weniger, rechts mehr, beim Gewicht wischen für 0,5 kg.
 - **In der Pause tippen:** +15 s. Am Ende vibriert die Uhr.
 - **Zurück:** Menü mit anderer Übung, Satz dazu, Beenden, Verwerfen.
-- Nebenbei nimmt die Uhr ein Krafttraining auf. Life führt beides zu einem Eintrag zusammen.
+- Die Uhr misst den Puls und schickt Durchschnitt, Höchstwert und Pulszonen (aus dem Garmin-Profil) mit. Es entsteht keine Garmin-Aktivität, also landet nichts in Garmin Connect oder Strava.
 
 ## Einrichten (einmal)
 1. **Life-Worker** muss verbunden sein (Mehr → Einstellungen → Kalender & Timer direkt) und `src/uhr.js` kennen.
