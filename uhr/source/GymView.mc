@@ -6,6 +6,7 @@ import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
+import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 const START = 0;    // Einheit wählen
@@ -45,6 +46,7 @@ class GymView extends WatchUi.View {
     var mEndeUm = 0;        // Ende von Pause oder Countdown, Millisekunden der Uhr
     var mLaenge = 1;        // Gesamtlänge in Sekunden
     var mGewarnt = false;
+    var mZonen = null;      // Pulszonen aus dem Garmin-Profil: [Beginn Zone 1, Ende Zone 1 bis 5]
     var mHalb = false;      // Puls nur bei jedem zweiten Takt, also einmal pro Sekunde
 
     function initialize() {
@@ -52,6 +54,11 @@ class GymView extends WatchUi.View {
         mAbgleich = new Abgleich(self);
         mEinheiten = Lager.einheiten();
         mWahl = vorschlag();
+        try {
+            mZonen = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+        } catch (e) {
+            mZonen = null;
+        }
     }
 
     function onLayout(dc) {
@@ -130,7 +137,7 @@ class GymView extends WatchUi.View {
     function takt() {
         mHalb = !mHalb;
         if (mHalb && mTraining != null && mSeite != ENDE) {
-            mTraining.merkePuls(puls());
+            mTraining.merkePuls(puls(), mZonen);
         }
         if (mSeite == PAUSE || mSeite == HALTEN) {
             var rest = restSek();

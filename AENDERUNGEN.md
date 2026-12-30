@@ -10,7 +10,7 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 
 ## 1.25.1 – 30.12.2026
 
-- **Gym auf der Uhr ohne Garmin-Aktivität:** Nichts landet mehr in Garmin Connect oder Strava. Durchschnitts- und Höchstpuls kommen direkt von der Uhr.
+- **Gym auf der Uhr ohne Garmin-Aktivität:** Nichts landet mehr in Garmin Connect oder Strava. Puls und Pulszonen kommen direkt von der Uhr.
 
 ## 1.25.0 – 30.12.2026
 
