@@ -1,0 +1,5 @@
+// Kopie davon als source/Zugang.mc, mit der Adresse und dem Uhr-Code aus Life. Kommt nie ins Repository.
+module Zugang {
+    const URL = "";
+    const CODE = "";
+}

@@ -8,6 +8,15 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.25.0 – 30.12.2026
+
+**Gym auf der Uhr.** Deine Pläne kommen auf die Garmin, die Sätze danach von selbst in den Verlauf.
+
+- Unter Mehr → Einstellungen → „Gym auf der Uhr“ einschalten. Läuft über den Life-Worker.
+- Die Uhr schlägt den Programmtag von heute vor, mit den Gewichten vom letzten Mal, und vibriert am Pausenende.
+- Trainiert wird auch ohne Netz, das Training kommt später nach.
+- Anleitung: `docs/UHR.md`
+
 ## 1.24.0 – 28.12.2026
 
 **Kalender sieht jetzt aus wie Apple Kalender in iOS 26.**

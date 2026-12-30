@@ -2,6 +2,7 @@
 // Ein Durable Object, weil es genau einmal existiert und pünktlich geweckt werden kann (Alarm).
 import { DurableObject } from 'cloudflare:workers'
 import { Fehler } from './fehler.js'
+import { uhr } from './uhr.js'
 import { neuerSchluessel, sende } from './push.js'
 
 const MAX_GERAETE = 5
@@ -41,6 +42,7 @@ export class Wecker extends DurableObject {
 
   async #bearbeite(pfad, daten) {
     const lager = this.ctx.storage
+    if (pfad.startsWith('/uhr/')) return uhr(lager, pfad, daten)
     switch (pfad) {
       case '/push/schluessel':
         return { schluessel: (await this.schluessel()).oeffentlich }
