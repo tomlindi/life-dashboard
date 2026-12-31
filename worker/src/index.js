@@ -25,7 +25,7 @@ async function antworte(request, env) {
   if ((env.APP_CODE ?? '').trim().length < 20) throw new Fehler('einrichtung', 500)
   const code = (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
   const pfad = new URL(request.url).pathname
-  // Die Uhr hat einen eigenen Code, der nur ihre zwei Pfade öffnet
+  // Die Uhr hat einen eigenen Code, der nur ihre Pfade öffnet
   const darf = (await gleich(code, env.APP_CODE.trim())) || (UHR_PFADE.includes(pfad) && (await gleich(code, await uhrCode(env.APP_CODE.trim()))))
   if (!darf) throw new Fehler('zugang', 401)
   if (request.method !== 'POST') throw new Fehler('anfrage', 405)

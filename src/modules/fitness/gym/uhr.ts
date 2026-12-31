@@ -3,10 +3,11 @@
 // „Kein Wert“ ist −1.
 import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
-import { db, type EinheitUebung, type GymEinheit, type GymPlan, type Messung, type Programm, type Satz, type Uebung, type Workout } from '../../../core/db'
+import { db, holeEinstellung, type EinheitUebung, type GymEinheit, type GymPlan, type Messung, type Programm, type Satz, type Uebung, type Workout } from '../../../core/db'
 import { neueId } from '../../../core/datum'
 import { DienstFehler, dienst, frageDienst } from '../../../core/dienst'
 import { WOCHENTAGE, gymPlanFuerWoche, laeuftProgramm, programmWoche, wochenTage } from '../programme'
+import { UHR_HEUTE, ausdauerPaket, type UhrHeute } from '../ausdauerUhr'
 import { baueUebung, leseBereich, schlageBewertungVor } from './daten'
 
 type UhrMessung = 'reps' | 'time' | 'distance'
@@ -191,7 +192,16 @@ export function uhrAbgleich(): Promise<number> {
       if (ids.length) await frageDienst('/uhr/weg', { ids })
       const [uebungen, plaene, programme, einheiten, workouts] = await Promise.all([db.uebungen.toArray(), db.gymPlaene.toArray(), db.programme.toArray(), db.gymEinheiten.toArray(), db.workouts.toArray()])
       await frageDienst('/uhr/plaene', { einheiten: uhrPaket({ uebungen, plaene, programme, einheiten, workouts }) })
-      if (uhrStand()) setzeUhrStand({ letzter: Date.now() })
+      const [ausdauer, gewaehlt] = await Promise.all([db.ausdauerPlaene.toArray(), holeEinstellung<UhrHeute | null>(UHR_HEUTE, null)])
+      // Ein alter Worker kennt nur die Gym-Pläne. Die sind dann trotzdem schon auf der Uhr.
+      const fehler = await frageDienst('/uhr/ausdauer-setzen', { plaene: ausdauerPaket({ plaene: ausdauer, programme, einheiten, workouts, gewaehlt }) }).then(
+        () => undefined,
+        (e) => {
+          if (e instanceof DienstFehler && e.code === 'anfrage') return 'Gym klappt. Für Ausdauer-Pläne muss dein Life-Worker einmal aktualisiert werden.'
+          throw e
+        },
+      )
+      if (uhrStand()) setzeUhrStand({ letzter: Date.now(), fehler })
       return neu
     } catch (e) {
       const text = e instanceof DienstFehler && e.code === 'anfrage' ? 'Dein Life-Worker kennt die Uhr noch nicht. Er muss einmal aktualisiert werden.' : (e as Error).message
@@ -214,8 +224,14 @@ export function beobachteFuerUhr(): () => void {
   let warte: number | undefined
   let erste = true
   const abo = liveQuery(async () => {
-    const [plaene, programme, fertig] = await Promise.all([db.gymPlaene.toArray(), db.programme.toArray(), db.gymEinheiten.filter((e) => !!e.ende).count()])
-    return JSON.stringify([plaene, programme, fertig])
+    const [plaene, programme, fertig, ausdauer, gewaehlt] = await Promise.all([
+      db.gymPlaene.toArray(),
+      db.programme.toArray(),
+      db.gymEinheiten.filter((e) => !!e.ende).count(),
+      db.ausdauerPlaene.toArray(),
+      db.einstellungen.get(UHR_HEUTE),
+    ])
+    return JSON.stringify([plaene, programme, fertig, ausdauer, gewaehlt])
   })
   let vorher = ''
   const s = abo.subscribe({

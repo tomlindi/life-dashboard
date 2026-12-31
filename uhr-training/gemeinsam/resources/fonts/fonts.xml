@@ -1,0 +1,6 @@
+<fonts>
+    <font id="Gross" filename="gross.fnt" antialias="true"/>
+    <font id="Mittel" filename="mittel.fnt" antialias="true"/>
+    <font id="Text" filename="text.fnt" antialias="true"/>
+    <font id="Klein" filename="klein.fnt" antialias="true"/>
+</fonts>
