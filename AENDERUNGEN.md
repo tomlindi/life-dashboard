@@ -8,6 +8,13 @@ Die aktuelle Version steht in der App ganz unten unter Mehr → Einstellungen.
 - Nur anschauen (am PC): `git checkout v1.0.0`, danach `npm run dev`. Zurück zur neuesten mit `git checkout main`.
 - Online wirklich zurücksetzen: `git revert --no-edit v1.0.0..HEAD` und `git push`. Dabei entstehen neue Commits, die alles seit v1.0.0 rückgängig machen. Der Verlauf bleibt erhalten, und GitHub Pages baut automatisch die alte Version.
 
+## 1.26.0 – 31.12.2026
+
+**Ausdauer-Pläne auf der Uhr.** Laufen, Rad und Schwimmen mit deinem Plan, Haken und Pausen.
+
+- Im Ausdauer-Plan gibt es „Heute auf die Uhr“. Programmtage kommen von selbst mit.
+- Neue Trainingsseiten für die Garmin, Anleitung in docs/UHR-TRAINING.md. Braucht den neuen Life-Worker.
+
 ## 1.25.1 – 30.12.2026
 
 - **Gym auf der Uhr ohne Garmin-Aktivität:** Nichts landet mehr in Garmin Connect oder Strava. Puls und Pulszonen kommen direkt von der Uhr.

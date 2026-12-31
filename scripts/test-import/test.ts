@@ -37,6 +37,7 @@ import { importiereAthlete, istAthleteBackup } from '../../src/modules/fitness/a
 import { geschaffteMeter, laufMs, neuerAusdauerPlan, pausiere, phasenAus, planText, schalteWeiter, speichereLauf, starteLauf, weiter as laufWeiter } from '../../src/modules/fitness/ausdauer'
 import { gymWoche, kraftIndex, neueBestwerte, sitzungen, verlaufPunkte } from '../../src/modules/fitness/fortschritt'
 import { ausdauerPlanFuerWoche, gymPlanFuerWoche, neuesProgramm, programmWoche, wochenTage } from '../../src/modules/fitness/programme'
+import { ausdauerPaket, schalteHeute } from '../../src/modules/fitness/ausdauerUhr'
 import { einheitVonUhr, speichereVonUhr, uhrPaket } from '../../src/modules/fitness/gym/uhr'
 import { beendeTraining, satzText, schlageBewertungVor, standardUebungenAnlegen, starteTraining, uebungNachName, uebungTauschen, volumen, zielStand } from '../../src/modules/fitness/gym/daten'
 // ---------- Mini-Testwerkzeug ----------
@@ -595,6 +596,17 @@ console.log('\nFitness: Training, Ausdauer, Programme, Umzug aus Athlete Reboot'
   pruefe('Woche 3: +1 Satz, +2 Intervalle, Auslaufen +20 %', [gymPlanFuerWoche((await db.gymPlaene.get('p'))!, prog, 3).uebungen[0].saetze, ausdauerPlanFuerWoche(plan, prog, 3).abschnitte.map((a) => a.wdh ?? a.menge.wert)], [3, [725, 8, 365]])
   pruefe('Leichtere Woche 4: halb so viele Intervalle', ausdauerPlanFuerWoche(plan, prog, 4).abschnitte[1].wdh, 5)
   pruefe('Wochentage: erledigt und verpasst', wochenTage(prog, 1, [{ ...e, programm: { id: 'prog', woche: 1, tag: 0 } }], [], '2026-10-09').map((t) => [t.tag, t.stand]), [[0, 'erledigt'], [2, 'verpasst']])
+
+  // Ausdauer auf der Uhr
+  const technik = { id: 'technik', name: 'Technik × 2', art: 'Schwimmen', sortierung: 5, abschnitte: [{ id: 'a', name: 'Kraul – locker', menge: { einheit: 'strecke' as const, wert: 100 }, wdh: 8, pause: { einheit: 'zeit' as const, wert: 30 } }] }
+  const yoga = { ...technik, id: 'yoga', art: 'Yoga' }
+  const apD = { plaene: [plan, technik, yoga], programme: [prog], einheiten: [], workouts: [], gewaehlt: { datum: '2026-10-06', ids: ['technik', 'yoga'] } }
+  const ap = ausdauerPaket(apD, '2026-10-05', '2026-10-06')
+  pruefe('Ausdauer-Uhr: Auswahl zuerst, dann Programmtag, Yoga und Gym fehlen', ap.map((x) => [x.d, x.a, x.t]), [['2026-10-06', 5, 'Technik x 2'], ['2026-10-07', 1, 'Neuer Ausdauer-Plan']])
+  pruefe('Ausdauer-Uhr: Abschnitt mit Pause', ap[0].p, [['Kraul - locker', [100, 1], 8, [30, 0], 'Pause']])
+  pruefe('Ausdauer-Uhr: Auswahl gilt nur an dem Tag, Vergangenes fällt weg', ausdauerPaket(apD, '2026-10-05', '2026-10-08'), [])
+  const h1 = schalteHeute(apD.plaene, 'technik', null, H)
+  pruefe('Ausdauer-Uhr: an, zweiter Plan derselben Sportart ersetzt, aus', [h1.ids, schalteHeute([...apD.plaene, { ...technik, id: 't2' }], 't2', h1, H).ids, schalteHeute(apD.plaene, 'technik', h1, H).ids], [['technik'], ['t2'], []])
 
   // Gym auf der Uhr
   const uhrDaten = async (programme = [{ ...prog, gymExtraSatz: false }]) => ({ uebungen: await db.uebungen.toArray(), plaene: [...(await db.gymPlaene.toArray()), { id: 'weg', name: 'Alt', sortierung: 9, ausgeblendet: true, uebungen: [{ id: 'y', uebungId: 'bank', saetze: 1, wdh: '5', pauseSek: 60 }] }], programme, einheiten: await db.gymEinheiten.toArray(), workouts: await db.workouts.toArray() })

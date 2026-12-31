@@ -4,11 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, ChevronLeft, X } from 'lucide-react'
 import { db, type AusdauerAbschnitt, type AusdauerPlan, type Menge } from '../../core/db'
-import { neueId } from '../../core/datum'
+import { heute, neueId } from '../../core/datum'
 import Karte from '../../core/ui/Karte'
 import { Chips } from '../../core/ui/Formular'
 import { SPORTARTEN, sportart } from './arten'
 import { abschnittText, planText } from './ausdauer'
+import { UHR_HEUTE, UHR_SPORT, schalteHeute, type UhrHeute } from './ausdauerUhr'
+import { useUhrStand } from './gym/uhr'
+import { useEinstellung } from '../../core/einstellungen'
 import { FARBE, PlusMinus, HAUPTKNOPF } from './Bausteine'
 import { lesbar, useAkzent } from '../../core/darstellung'
 import { useLauf, useStart } from './daten'
@@ -66,6 +69,8 @@ export default function AusdauerPlanSeite() {
   const navigate = useNavigate()
   const start = useStart()
   const [lauf] = useLauf()
+  const uhr = useUhrStand()
+  const [gewaehlt, setGewaehlt] = useEinstellung<UhrHeute | null>(UHR_HEUTE, null)
   useAkzent(FARBE)
   const plan = useLiveQuery(async () => (await db.ausdauerPlaene.get(id)) ?? null, [id])
   if (plan === undefined) return null
@@ -78,6 +83,7 @@ export default function AusdauerPlanSeite() {
 
   const aendere = (fn: (p: AusdauerPlan) => void) => void db.ausdauerPlaene.where('id').equals(id).modify(fn)
   const abschnitt = (i: number, neu: Partial<AusdauerAbschnitt>) => aendere((p) => void Object.assign(p.abschnitte[i], neu))
+  const aufUhr = gewaehlt?.datum === heute() && gewaehlt.ids.includes(id)
   const symbol = 'tippbar flex h-11 w-10 items-center justify-center text-grau disabled:opacity-20'
 
   return (
@@ -102,6 +108,17 @@ export default function AusdauerPlanSeite() {
         >
           Starten
         </button>
+        {uhr && UHR_SPORT[plan.art] && (
+          <button
+            onClick={async () => setGewaehlt(schalteHeute(await db.ausdauerPlaene.toArray(), id, gewaehlt))}
+            disabled={!aufUhr && !plan.abschnitte.length}
+            aria-pressed={aufUhr}
+            className="tippbar min-h-12 rounded-2xl bg-karte text-[16px] font-semibold disabled:opacity-40"
+            style={{ color: aufUhr ? '#30d158' : FARBE }}
+          >
+            {aufUhr ? '✓ Heute auf der Uhr' : 'Heute auf die Uhr'}
+          </button>
+        )}
         <Karte>
           <Chips optionen={SPORTARTEN.map((s) => s.name).filter((n) => n !== 'Gym')} wert={plan.art} onWahl={(art) => aendere((p) => void (p.art = art))} farbe={sportart(plan.art).farbe} />
         </Karte>
